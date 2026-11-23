@@ -9,9 +9,12 @@ const crossPackageImports = {
 };
 
 // Every Node built-in, bare and node:-prefixed (taken from Node itself, not a hand list).
+// Matched as an exact specifier regex: gitignore-style patterns would also match local
+// files that share a built-in's name (e.g. './constants', './events').
 const nodeBuiltins = [...new Set(builtinModules.map((m) => m.replace(/^node:/, '')))];
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const nodeBuiltinImports = {
-  group: ['node:*', ...nodeBuiltins, ...nodeBuiltins.map((m) => `${m}/*`)],
+  regex: `^(node:.*|(${nodeBuiltins.map(escapeRegex).join('|')})(/.*)?)$`,
   message: 'The engine and contracts must not use Node APIs.',
 };
 

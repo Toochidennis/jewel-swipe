@@ -1,0 +1,16 @@
+{
+  "fixtureId": "command.new-run-sample",
+  "contractsVersion": "0.1.0",
+  "kind": "command",
+  "normative": false,
+  "specRefs": ["04 D", "02 R10"],
+  "description": "SAMPLE NewRun command.",
+  "notes": "runId is supplied by the browser shell (04 D); seed is a uint32.",
+  "data": {
+    "type": "NewRun",
+    "runId": "run-0001",
+    "seed": 4294967295,
+    "rulesVersion": "2.0",
+    "balanceVersion": "2.0"
+  }
+}

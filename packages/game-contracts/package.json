@@ -5,9 +5,13 @@
   "type": "module",
   "description": "Shared Prismline contracts: interfaces, commands, events and data types used by the engine and the web app.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fixtures/*": "./fixtures/*"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
   }
 }

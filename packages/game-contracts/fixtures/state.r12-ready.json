@@ -1,0 +1,39 @@
+{
+  "fixtureId": "state.r12-ready",
+  "contractsVersion": "0.1.0",
+  "kind": "state",
+  "normative": false,
+  "specRefs": ["02 R12", "02 R10", "02 R01"],
+  "description": "Starting READY board of the canonical R12 causal example.",
+  "notes": "Bars A=1, B=2, C=3 (y=9) and D=4 (y=8) are exactly as specified in 02 R12. seed, prngState, runId and the locked nextRow are SAMPLE values: R12 specifies none of them.",
+  "data": {
+    "schemaVersion": 1,
+    "rulesVersion": "2.0",
+    "balanceVersion": "2.0",
+    "runId": "fixture-r12",
+    "seed": 12,
+    "prngState": { "algorithm": "sfc32", "words": [1, 2, 3, 4] },
+    "phase": "READY",
+    "turnNumber": 0,
+    "bars": [
+      { "id": 1, "x": 0, "y": 9, "length": 2, "styleId": 0 },
+      { "id": 2, "x": 2, "y": 9, "length": 2, "styleId": 1 },
+      { "id": 3, "x": 6, "y": 9, "length": 2, "styleId": 2 },
+      { "id": 4, "x": 2, "y": 8, "length": 2, "styleId": 3 }
+    ],
+    "nextRow": {
+      "previewId": 1,
+      "bars": [
+        { "x": 0, "length": 1, "styleId": 4 },
+        { "x": 2, "length": 3, "styleId": 0 },
+        { "x": 6, "length": 2, "styleId": 1 }
+      ]
+    },
+    "score": 0,
+    "rowsClearedTotal": 0,
+    "level": 1,
+    "gameOverReason": null,
+    "nextBarId": 5,
+    "nextPreviewId": 2
+  }
+}

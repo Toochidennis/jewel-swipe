@@ -1,0 +1,16 @@
+{
+  "fixtureId": "command.r12-slide-b",
+  "contractsVersion": "0.1.0",
+  "kind": "command",
+  "normative": true,
+  "specRefs": ["02 R12", "02 R09 step 1", "04 D"],
+  "description": "The R12 move: slide bar B (id 2) from x=2 to x=4, against state.r12-ready.",
+  "notes": "blockId and targetX are from 02 R12; runId and expectedTurn match state.r12-ready.",
+  "data": {
+    "type": "SubmitMove",
+    "runId": "fixture-r12",
+    "expectedTurn": 0,
+    "blockId": 2,
+    "targetX": 4
+  }
+}
