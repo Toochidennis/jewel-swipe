@@ -1,0 +1,37 @@
+# Prismline Issue Register
+
+Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later review findings and bugs (`BUG_NNN.md`).
+**Status values:**
+- `RESOLVED` (decision or fix recorded)
+- `OPEN (Gate N)` (must close before gate N)
+- `PENDING USER DECISION`
+- `DEFERRED (Gate N)` (scheduled verification)
+
+| ID | Sev | Summary | Status | Resolution / owner |
+|---|---|---|---|---|
+| C-01 | BLOCKER | Obsolete spec paths | RESOLVED | ADR-0001, `architecture/PATH_MAPPING.md` (CR-002); independent review at Gate 0 |
+| C-02 | BLOCKER | Pack CLAUDE/AGENTS/MASTER files not shipped; 16 says to overwrite repo files | RESOLVED | ADR-0002 |
+| C-03 | BLOCKER | Gate 0 lists Playwright and script slots | RESOLVED (approved deviation) | ADR-0003; `test:e2e` DEFERRED (before Gate 4), `test:replay` DEFERRED (Gate 2), `simulate:seeds` DEFERRED (Gate 3) |
+| C-04 | BLOCKER | 04 §I freeze vs Gate 3 freeze | RESOLVED | ADR-0004 |
+| C-05 | BLOCKER | Missing schemas for Gate 0 fixtures | RESOLVED for Gate 0, pending review and owner approval | ADR-0008, `contracts/CONTRACT_V0.md`, `packages/game-contracts` 0.1.0 |
+| C-06 | IMPORTANT | Clear/gravity order errata in 04 F, 05 E | RESOLVED | ADR-0005, `errata/ERRATA.md` E-001, E-002 |
+| C-07 | IMPORTANT | Deadlock only reachable on an empty board | PENDING USER DECISION | `analysis/DEADLOCK_ANALYSIS.md` (proof plus exhaustive test), ADR-0009 |
+| C-08 | IMPORTANT | Event cardinality and placement | RESOLVED (proposed) | CONTRACT_V0 §5; confirmed by Gate 2 golden fixtures |
+| C-09 | IMPORTANT | Command validation, rejection shape | RESOLVED (proposed) | CONTRACT_V0 §4 |
+| C-10 | IMPORTANT | Gate 2 needs preview and score before Gate 3 | OPEN (Gate 2) | Decide the preview source (injected or stub) and whether score events are in the Gate 2 fixtures |
+| C-11 | IMPORTANT | Generator definition gaps | OPEN (Gate 3) | Versioned balance sheet |
+| C-12 | IMPORTANT | Candidate-simulation recursion boundary | OPEN (Gate 3) | Proposal P7 |
+| C-13 | IMPORTANT | Preview id timing; `styleId` / cosmetic PRNG | PARTIAL | Id timing resolved (CONTRACT_V0 §1). `styleId` source OPEN (Gate 3) |
+| C-14 | IMPORTANT | Curated initial board | OPEN (Gate 2/3) | — |
+| C-15 | IMPORTANT | Tutorial scripted previews | OPEN (before Gate 3 freeze) | — |
+| C-16 | IMPORTANT | Canonical serialization, checksum | PARTIAL | `canonicalJson` RESOLVED; checksum OPEN (Gate 3) |
+| C-17 | IMPORTANT | Engine purity doesn't block `Date`/`Math.random`/timers | OPEN (Gate 1) | Proposal P5, Claude-owned repo fix |
+| C-18 | IMPORTANT | 10k-seed protocol | OPEN (Gate 3) | — |
+| C-19 | IMPORTANT | GAME_OVER save/restore policy | OPEN (Gate 3/4) | `RestoreResult` typed; policy undecided |
+| C-20 | IMPORTANT | Visual rubric scorer and anchors | OPEN (Gate 5) | — |
+| C-21 | IMPORTANT | `apps/web` unit tests outside root Vitest and coverage | OPEN (Gate 4) | — |
+| C-22 | IMPORTANT | Escalation policy vs 07 | RESOLVED | ADR-0006; CLAUDE.md updated |
+| C-23–C-30 | MINOR | Wording, naming, terminology | OPEN (advisory) | Folded into CR/errata as the gates touch them. C-26 naming handled by PATH_MAPPING row 4 |
+| C-31 | MINOR | Documentation locations | RESOLVED | ADR-0007 |
+| T-01 | MINOR | The metaswarm Codex adapter fails on Windows for large diffs (prompt is one command-line argument; exit 126) | OPEN (tooling) | Workaround: review from an anchor worktree with an empty diff. Plugin unchanged |
+| T-02 | MAJOR (fixed) | The ESLint Node-built-in rule matched local files named like built-ins (e.g. `./constants`) | RESOLVED (Gate 0) | Exact-specifier regex in `eslint.config.js`; verified by probe |

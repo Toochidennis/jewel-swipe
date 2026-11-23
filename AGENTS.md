@@ -39,6 +39,12 @@ If it fails acceptance criteria, investigate, research better approaches, redesi
 - GPT-6 Luna at xhigh is used only after the user gives a real, task-specific instruction to use it. It is never an automatic escalation.
 - Don't call `codex exec` or the metaswarm adapter directly for project work; delegations go through `scripts/codex-route.sh`.
 
+## Specification
+
+- Game specification: `docs/prismline/spec-v2/` (read-only; `02_CANONICAL_RULES_V2.md` governs game behavior). Read its paths through `docs/prismline/architecture/PATH_MAPPING.md`. The spec's `src/presentation`, `src/ui`, `src/input` and `src/audio` are `apps/web/src/*`.
+- Errata: `docs/prismline/errata/ERRATA.md`. Animate in the **engine's event order**: gravity before clears (E-002).
+- Engine/UI contract: `@prismline/game-contracts` (`docs/prismline/contracts/CONTRACT_V0.md`). Preliminary until it is frozen as 1.0.0 at Gate 3; Gate 4 UI work starts only after that.
+
 ## Research and problem-solving protocol
 
 When you hit an unfamiliar technical problem or an unsatisfactory design:

@@ -287,7 +287,7 @@ Metaswarm's `routing.default_implementer` has no notion of ownership: with Codex
 - In parallel implementation each agent works in its own git worktree and branch (`claude/<task>`, `codex/<task>`). Nothing overwrites the other's work except controlled integration (a PR or reviewed merge). Either agent may propose a replacement on its own branch.
 - Reviews judge against documented acceptance criteria (spec, DoD, rubric) and follow the delivery-scope severity rules. A rejection cites the criterion it fails.
 - A failed review produces actionable findings. The owner investigates, corrects, retests and resubmits.
-- After 2 failed attempts by the owner, the orchestrator reassesses: the spec, the task split, the context given, or reassignment within Claude's model tiers. It reports to the user. This replaces the external-tools skill's automatic hand-over to another implementer. Luna still needs the user's explicit, task-specific instruction.
+- Failing criteria are iterated per spec `08` (investigate, research, fix or rebuild, retest). Gates are never waived. **After two unsuccessful implementation attempts**, the orchestrator investigates the cause, documents the failure (`docs/prismline/issues/`), and **requests the owner's decision** if changing owner, scope or strategy is necessary (ADR-0006). Metaswarm's coder model escalation (Sonnet → Opus) is not a change of owner, scope or strategy. This replaces the external-tools skill's automatic hand-over to another implementer. Never escalate to Luna automatically.
 
 ### Monorepo
 
@@ -316,6 +316,20 @@ Playwright is mandatory before any UI development. At the start of the UI phase,
 - visual regression after redesigns
 
 UI work is never complete because it compiles or passes unit tests. Claude reviews the screenshots and behavior independently. If the UI fails acceptance criteria, Codex investigates, researches better approaches, redesigns and retests.
+
+### Specification and project records
+
+- **Authoritative game specification:** `docs/prismline/spec-v2/` (Master Handoff Pack v2.0, byte-identical to the supplied pack; hashes in `MANIFEST.json`). Never edit it. Rule changes go through a change request (`docs/prismline/changes/`) and owner approval. `02_CANONICAL_RULES_V2.md` governs game behavior.
+- **This file and `AGENTS.md` govern agent operations** (ADR-0002). The pack's own `CLAUDE.md`/`AGENTS.md`/`MASTER_ALL_IN_ONE.md` were never shipped and are not used.
+- **Read spec paths through** `docs/prismline/architecture/PATH_MAPPING.md`: `src/core` → `packages/game-engine`, contracts → `packages/game-contracts`, presentation/ui/input/audio → `apps/web/src/*`.
+- **Records:**
+  - decisions: `docs/prismline/decisions/DECISIONS.md`
+  - errata: `docs/prismline/errata/ERRATA.md`
+  - issues: `docs/prismline/issues/ISSUE_REGISTER.md`
+  - contract: `docs/prismline/contracts/` (`CONTRACT_V0.md`, `CHANGELOG.md`)
+  - audits: `docs/prismline/reviews/`
+  - gate plans and reports: `reports/PHASE_<N>_PLAN.md`, `reports/PHASE_<N>_GATE_REPORT.md`
+- **Gate discipline** (spec `07`): one gate at a time; never start the next gate without the owner's explicit approval.
 
 ### Research and problem-solving protocol
 
