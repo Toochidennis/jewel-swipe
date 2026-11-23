@@ -1,0 +1,91 @@
+{
+  "package": "Project Prismline Master Handoff Pack",
+  "version": "2.0",
+  "created_date": "2026-11-23",
+  "source_baseline": "Prismline_Preproduction_v1; changes CR-001 and phase gate consolidation",
+  "authoritative_rules": "02_CANONICAL_RULES_V2.md",
+  "single_file_master": "MASTER_ALL_IN_ONE.md",
+  "status": "planning specs only; engine/UI verification not yet executed",
+  "files": {
+    "00_READ_ME_FIRST.md": {
+      "sha256": "08d500d30c7ebc0558e434a3faaed036e805b82dd20370977c0fb4309c7bd75a",
+      "bytes": 6328
+    },
+    "01_PRODUCT_GDD.md": {
+      "sha256": "4b4804a3182d802aecc55e070f61631ff72b8c1d19dfc28cea40ed412bda01d0",
+      "bytes": 4607
+    },
+    "02_CANONICAL_RULES_V2.md": {
+      "sha256": "9a29562c31d10f506a22b3d07b5845e7c43d553707fb88a3c4351ad913d1d0f5",
+      "bytes": 12013
+    },
+    "03_SCORING_GENERATION_FAIRNESS.md": {
+      "sha256": "8f8d300d0439cc2e6f21dadfaf4d1274ad4e78b691ac4d3b16996dcbfa57c90d",
+      "bytes": 8952
+    },
+    "04_ARCHITECTURE_API_CONTRACT.md": {
+      "sha256": "e45d9ae4c41c232d7812f9e251a0da3cabb69d2a6ded9c4e4a75616767ba9ea7",
+      "bytes": 8295
+    },
+    "05_UI_UX_MOTION_AUDIO.md": {
+      "sha256": "e26dd4a31ba77e4f3061e709ac7484c088a6d14dc2fafd41d425374326b8a797",
+      "bytes": 7836
+    },
+    "06_QA_RELEASE_RISKS.md": {
+      "sha256": "530780ce7df6a691c7a341d6ccc4a71ca17b5e0d4a00c843a560f19316b07fbc",
+      "bytes": 7947
+    },
+    "07_PHASE_GATED_ROADMAP.md": {
+      "sha256": "63285fd6299eb741ece59000e203b5c53e08369450b0e730987ccf33294833e7",
+      "bytes": 8522
+    },
+    "08_VERIFICATION_FAILURE_PROTOCOL.md": {
+      "sha256": "b7e112492f5a380746114b0b986d4f211a8e6449049e44e0dc5d9e0edb49dd74",
+      "bytes": 5599
+    },
+    "09_CLAUDE_ENGINE_LEAD.md": {
+      "sha256": "59e0f3f287e96d99045ce1f89b2e525e328d4ac6a6dcf6cf733c3066461a1bf7",
+      "bytes": 3593
+    },
+    "10_CODEX_UI_ANIMATION.md": {
+      "sha256": "561d758284fa07307d90931129d4c1dbe85fd4430c4e881e73546c2630556584",
+      "bytes": 4077
+    },
+    "11_ACCEPTANCE_TESTS_AND_FIXTURES.md": {
+      "sha256": "28c67aab80b76f0d2966648e7e449254893f4dea3ebc65bf33c4c8b6e8e9ac91",
+      "bytes": 6204
+    },
+    "12_DECISION_REGISTER_AND_SOURCES.md": {
+      "sha256": "31717cb00bd7859d4fb1bdcecd185629eb6aa34a72279b55be9435043a49f8a1",
+      "bytes": 8144
+    },
+    "13_RELEASE_CHECKLIST.md": {
+      "sha256": "8c294fbaaf1966b6d6ab7f4528a36816225e73c880ad8c92dde7a3715ad720e6",
+      "bytes": 4225
+    },
+    "14_HANDOFF_REPORT_TEMPLATES.md": {
+      "sha256": "3d39cd6d637fc7f252c15bd5b5f52b150f6497e7dff456d282d782ddedac31d6",
+      "bytes": 3333
+    },
+    "15_RESEARCH_EVIDENCE_STATUS.md": {
+      "sha256": "cd73b06c4752c6cdf2f07f667dea6b493d1e823f9586d1fbc77d03372563ea76",
+      "bytes": 2707
+    },
+    "16_AGENT_START_MESSAGES.md": {
+      "sha256": "4aab91826a623843fad9fe060b0a9c5234930f8610013a1466844a7962a80f0f",
+      "bytes": 3269
+    },
+    "AGENTS.md": {
+      "sha256": "260d511bb6672466804230e18bf759543183fca1f3546306bdf6afe3a9e1b120",
+      "bytes": 841
+    },
+    "CLAUDE.md": {
+      "sha256": "d6b4b057d5cb5a502a2d8fdb489097849e2b9a9c3a17895911abd4d759942c24",
+      "bytes": 856
+    },
+    "MASTER_ALL_IN_ONE.md": {
+      "sha256": "7efa2d5e0a2c8517e0aef798fe481f0d7ef488023cb9c6de324addad3a62b390",
+      "bytes": 110170
+    }
+  }
+}
