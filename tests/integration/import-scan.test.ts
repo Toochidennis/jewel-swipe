@@ -33,6 +33,27 @@ describe('import scanner', () => {
   });
 
   it.each([
+    'const m = await import(`../../packages/game-contracts/src/index`);',
+    'const m = await import(`./scenes/${name}`);',
+    'const m = await import(specifier);',
+    'const m = require(`fs`);',
+    "const m = require('./a' + name);",
+  ])('flags non-literal dynamic specifier %s in any workspace', (source) => {
+    expect(findViolations(source, web).map((v) => v.kind)).toContain('non-literal specifier');
+    expect(findViolations(source, pure).map((v) => v.kind)).toContain('non-literal specifier');
+  });
+
+  it.each([
+    'export const label = "window";',
+    "export const hint = 'use document mode';",
+    "// import { readFileSync } from 'fs';",
+    "/* const p = await import('phaser'); */",
+    '/** Renders to the window, via the web app. */',
+  ])('ignores strings and comments: %s', (source) => {
+    expect(findViolations(source, pure)).toEqual([]);
+  });
+
+  it.each([
     "import { getEngineInfo } from '@prismline/game-engine';",
     "import type { EngineEvent } from '@prismline/game-contracts';",
     "import { helper } from './helper';",

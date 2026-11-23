@@ -24,10 +24,20 @@ const dynamicImport = (pattern) => [
   `ImportExpression[source.value=${pattern}]`,
   `CallExpression[callee.name='require'][arguments.0.value=${pattern}]`,
 ];
-const crossPackageSyntax = dynamicImport(crossPackageDynamic).map((selector) => ({
-  selector,
-  message: 'Import other workspaces by package name (@prismline/...), not by relative path.',
-}));
+const crossPackageSyntax = [
+  ...dynamicImport(crossPackageDynamic).map((selector) => ({
+    selector,
+    message: 'Import other workspaces by package name (@prismline/...), not by relative path.',
+  })),
+  // Template literals and computed specifiers can't be checked, so they aren't allowed.
+  ...[
+    "ImportExpression[source.type!='Literal']",
+    "CallExpression[callee.name='require'][arguments.0.type!='Literal']",
+  ].map((selector) => ({
+    selector,
+    message: 'Dynamic import() and require() must use a plain string literal specifier.',
+  })),
+];
 const pureSyntax = [
   ...crossPackageSyntax,
   ...dynamicImport(slash('^phaser(/|$)')).map((selector) => ({

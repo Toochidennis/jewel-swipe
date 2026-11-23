@@ -1,7 +1,8 @@
 import { builtinModules } from 'node:module';
 import { posix } from 'node:path';
 
-export type ViolationKind = 'phaser' | 'node builtin' | 'browser global' | 'cross-workspace path';
+export type ViolationKind =
+  'phaser' | 'node builtin' | 'browser global' | 'cross-workspace path' | 'non-literal specifier';
 
 export interface Violation {
   readonly kind: ViolationKind;
@@ -19,25 +20,67 @@ export interface ScanOptions {
 
 const builtins = new Set(builtinModules.flatMap((m) => [m, m.split('/')[0] ?? m]));
 
-const specifierPatterns = [
-  /\bfrom\s*['"]([^'"]+)['"]/g, // import ... from 'x', export ... from 'x'
-  /\bimport\s*['"]([^'"]+)['"]/g, // import 'x'
-  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g, // import('x')
-  /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g, // require('x')
-];
-
 const browserGlobals =
   /\b(window|document|navigator|localStorage|sessionStorage|requestAnimationFrame|performance)\b/;
 
-function specifiers(source: string): string[] {
-  return specifierPatterns.flatMap((pattern) =>
-    [...source.matchAll(pattern)].map((m) => m[1] ?? ''),
-  );
+interface Masked {
+  /** Comments blanked; strings intact (for reading import specifiers). */
+  readonly noComments: string;
+  /** Comments and string/template contents blanked (for identifier checks). */
+  readonly codeOnly: string;
 }
 
-function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+/**
+ * Blanks comments, and separately string contents, keeping offsets. A small
+ * lexer rather than regexes, so "//" inside a string or a quote inside a comment
+ * can't hide code. Regex literals are not special-cased.
+ */
+function mask(source: string): Masked {
+  let noComments = '';
+  let codeOnly = '';
+  let i = 0;
+  const blank = (ch: string) => (ch === '\n' ? '\n' : ' ');
+  while (i < source.length) {
+    const ch = source[i] ?? '';
+    const next = source[i + 1] ?? '';
+    if (ch === '/' && (next === '/' || next === '*')) {
+      const end =
+        next === '/'
+          ? (() => {
+              const nl = source.indexOf('\n', i);
+              return nl === -1 ? source.length : nl;
+            })()
+          : (() => {
+              const close = source.indexOf('*/', i + 2);
+              return close === -1 ? source.length : close + 2;
+            })();
+      const blanked = [...source.slice(i, end)].map(blank).join('');
+      noComments += blanked;
+      codeOnly += blanked;
+      i = end;
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== ch) j += source[j] === '\\' ? 2 : 1;
+      const end = Math.min(j + 1, source.length);
+      const literal = source.slice(i, end);
+      noComments += literal;
+      codeOnly += ch + [...literal.slice(1, -1)].map(blank).join('') + (end > i + 1 ? ch : '');
+      i = end;
+    } else {
+      noComments += ch;
+      codeOnly += ch;
+      i += 1;
+    }
+  }
+  return { noComments, codeOnly };
 }
+
+const staticPatterns = [
+  /\bfrom\s*(['"])([^'"]+)\1/g, // import ... from 'x', export ... from 'x'
+  /\bimport\s*(['"])([^'"]+)\1/g, // import 'x'
+];
+const dynamicCall = /\b(import|require)\s*\(\s*/g;
+const quotedLiteral = /^(['"])([^'"\n]*)\1\s*\)/;
 
 function isNodeBuiltin(specifier: string): boolean {
   if (specifier.startsWith('node:')) return true;
@@ -54,8 +97,24 @@ function crossesWorkspace(specifier: string, options: ScanOptions): boolean {
 
 /** Finds architecture violations in one TypeScript source file. */
 export function findViolations(source: string, options: ScanOptions): Violation[] {
+  const { noComments, codeOnly } = mask(source);
   const violations: Violation[] = [];
-  for (const specifier of specifiers(source)) {
+  const specifiers = staticPatterns.flatMap((p) =>
+    [...noComments.matchAll(p)].map((m) => m[2] ?? ''),
+  );
+
+  for (const call of noComments.matchAll(dynamicCall)) {
+    const rest = noComments.slice((call.index ?? 0) + call[0].length);
+    const literal = quotedLiteral.exec(rest);
+    if (literal) {
+      specifiers.push(literal[2] ?? '');
+    } else {
+      // import(`x`), import(name), require('a' + b): can't be checked, so not allowed
+      violations.push({ kind: 'non-literal specifier', detail: rest.slice(0, 40) });
+    }
+  }
+
+  for (const specifier of specifiers) {
     if (crossesWorkspace(specifier, options)) {
       violations.push({ kind: 'cross-workspace path', detail: specifier });
     }
@@ -66,8 +125,9 @@ export function findViolations(source: string, options: ScanOptions): Violation[
       violations.push({ kind: 'node builtin', detail: specifier });
     }
   }
+
   if (options.pure) {
-    const match = browserGlobals.exec(stripComments(source));
+    const match = browserGlobals.exec(codeOnly);
     if (match) violations.push({ kind: 'browser global', detail: match[1] ?? '' });
   }
   return violations;
