@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# PRISMLINE_CODEX_SHIM — standard Codex tier: GPT-6.1 Sol, always medium. See ../shim-lib.sh.
+SHIM_MODEL="gpt-6.1-sol"
+SHIM_EFFORT="medium"
+source "$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)/shim-lib.sh"

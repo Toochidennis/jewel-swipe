@@ -1,0 +1,13 @@
+{
+  "name": "@prismline/game-contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Prismline contracts: interfaces, commands, events and data types used by the engine and the web app.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

@@ -1,0 +1,9 @@
+# Prismline project-scoped Codex config.
+# Applies to Codex run directly in this folder. Metaswarm delegations go through
+# scripts/codex-route.sh, which pins model and effort with -m / -c regardless of this file.
+# NOTE: Codex only loads this file when the project is trusted in ~/.codex/config.toml:
+#   [projects.'c:\users\ikech\projects\prismline']
+#   trust_level = "trusted"
+model = "gpt-6.1-sol"
+model_reasoning_effort = "medium"   # Sol always runs at medium in this project
+web_search = "live"

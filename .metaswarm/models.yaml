@@ -1,0 +1,37 @@
+# metaswarm models v1 — one place to set each phase's model
+# Prismline Claude routing (see CLAUDE.md "Claude model routing"):
+#   Opus 5.5   — orchestration, architecture, planning, reviews, quality gates
+#   Sonnet 5.5 — research, routine coding, PR shepherding, knowledge curation
+#   Haiku 5.5  — simple retrieval/extraction/summaries: project agent
+#                .claude/agents/prismline-retriever.md (not a metaswarm role)
+# The coder defaults to Sonnet. The orchestrator passes model "opus" when it
+# spawns the coder for complex engine work, and the escalation below moves a
+# coder to Opus after 2 failures.
+# Codex: roles.<role>.codex is what the adapter resolves, but
+# scripts/codex-route.sh pins the real model and effort (Sol medium; Luna xhigh
+# only for a task the user explicitly authorized). Gemini is disabled.
+roles:
+  design-reviewer:
+    claude: claude-opus-5-5
+    codex: gpt-6.1-sol
+  plan-reviewer:
+    claude: claude-opus-5-5
+    codex: gpt-6.1-sol
+  researcher:
+    claude: claude-sonnet-5-5
+  planner:
+    claude: claude-opus-5-5
+  coder:
+    claude: claude-sonnet-5-5
+    codex: gpt-6.1-sol
+  adversarial-reviewer:
+    claude: claude-opus-5-5
+    codex: gpt-6.1-sol
+  pr-shepherd-agent:
+    claude: claude-sonnet-5-5
+  knowledge-curator-agent:
+    claude: claude-sonnet-5-5
+escalation:
+  coder:
+    after_failures: 2
+    claude: opus   # an alias: metaswarm passes it as the Agent tool's per-call model, which only takes aliases (verified: opus -> claude-opus-5-5)

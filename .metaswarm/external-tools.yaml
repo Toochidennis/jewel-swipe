@@ -1,0 +1,23 @@
+# External Tools Configuration (Prismline)
+# roles.<role>.codex in .metaswarm/models.yaml is overridden: scripts/codex-route.sh pins the Codex model.
+
+adapters:
+  codex:
+    enabled: true
+    timeout_seconds: 600             # pass --timeout 600 to codex-route.sh; the adapter defaults to 300
+    sandbox: none                    # docker | platform | none
+    auth_env_var: "OPENAI_API_KEY"   # Codex is logged in via `codex login`; key is optional
+  gemini:
+    enabled: false                   # Disabled for Prismline
+
+routing:
+  # Documented values only. This setting can't express Prismline's ownership split
+  # (Codex: UI/animation; Claude: engine); CLAUDE.md "Ownership, routing and
+  # cross-agent review" overrides it, and all Codex calls go through
+  # scripts/codex-route.sh, not the adapter directly.
+  default_implementer: "cheapest-available"
+  escalation_order: ["codex", "claude"]
+
+budget:
+  per_task_usd: 2.00
+  per_session_usd: 20.00

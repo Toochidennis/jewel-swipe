@@ -1,0 +1,5 @@
+# Shell scripts must keep LF endings: with core.autocrlf=true, a CRLF checkout
+# (e.g. in a git worktree) breaks bash. The Codex shims have no .sh extension.
+*.sh text eol=lf
+scripts/codex-shim/*/codex text eol=lf
+.husky/* text eol=lf
