@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { findViolations } from './import-scan';
+
+const pure = { pure: true };
+const web = { pure: false };
+
+describe('import scanner', () => {
+  it.each([
+    ["import * as Phaser from 'phaser';", 'phaser'],
+    ["import 'phaser/src/core';", 'phaser'],
+    ["const p = await import('phaser');", 'phaser'],
+    ["const p = require('phaser');", 'phaser'],
+    ["import { randomUUID } from 'crypto';", 'node builtin'],
+    ["import { EventEmitter } from 'node:events';", 'node builtin'],
+    ["import { inspect } from 'util';", 'node builtin'],
+    ["const fs = await import('node:fs');", 'node builtin'],
+    ["const fs = require('fs/promises');", 'node builtin'],
+    ['const w = window.innerWidth;', 'browser global'],
+    ["document.getElementById('x');", 'browser global'],
+    ['requestAnimationFrame(tick);', 'browser global'],
+  ])('flags %s in pure packages', (source, kind) => {
+    expect(findViolations(source, pure).map((v) => v.kind)).toContain(kind);
+  });
+
+  it.each([
+    "import { x } from '../../packages/game-engine/src/index';",
+    "import { x } from '../../../packages/game-contracts/src';",
+    "const m = await import('../../packages/game-engine/src/index');",
+    "const m = require('../../apps/web/src/main');",
+  ])('flags cross-workspace relative import %s in any workspace', (source) => {
+    expect(findViolations(source, web).map((v) => v.kind)).toContain('cross-workspace path');
+    expect(findViolations(source, pure).map((v) => v.kind)).toContain('cross-workspace path');
+  });
+
+  it.each([
+    "import { getEngineInfo } from '@prismline/game-engine';",
+    "import type { EngineEvent } from '@prismline/game-contracts';",
+    "import { helper } from './helper';",
+    "import { helper } from '../internal/helper';",
+    'const windowSize = 3; // a name containing "window" is fine',
+  ])('allows %s in pure packages', (source) => {
+    expect(findViolations(source, pure)).toEqual([]);
+  });
+
+  it('allows Phaser and browser globals in the web app', () => {
+    expect(findViolations("import * as Phaser from 'phaser';\nwindow.focus();", web)).toEqual([]);
+  });
+});

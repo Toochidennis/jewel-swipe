@@ -21,6 +21,8 @@ Codex works in this project alongside Claude Code, delegated by metaswarm throug
 
 ## UI quality gate (Playwright)
 
+Playwright is mandatory before any UI development: at the start of the UI phase, install `@playwright/test` and **Chromium first** (`npx playwright install chromium`), to save disk space, before writing UI code.
+
 UI work isn't done because it compiles or passes unit tests. From the UI phase on, every UI change needs Playwright evidence:
 - real-browser screenshots, mobile and desktop viewports
 - touch and drag

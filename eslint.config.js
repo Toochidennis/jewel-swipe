@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
@@ -6,6 +7,38 @@ const crossPackageImports = {
   group: ['**/packages/**', '**/apps/**', '../../*', '../../../*'],
   message: 'Import other workspaces by package name (@prismline/...), not by relative path.',
 };
+
+// Every Node built-in, bare and node:-prefixed (taken from Node itself, not a hand list).
+const nodeBuiltins = [...new Set(builtinModules.map((m) => m.replace(/^node:/, '')))];
+const nodeBuiltinImports = {
+  group: ['node:*', ...nodeBuiltins, ...nodeBuiltins.map((m) => `${m}/*`)],
+  message: 'The engine and contracts must not use Node APIs.',
+};
+
+// no-restricted-imports only sees static imports; these selectors cover
+// dynamic import() and require() with a string literal. esquery regexes can't
+// contain a literal "/", so slash() writes "/" as \x2F.
+const slash = (pattern) => `/${pattern.replaceAll('/', '\\x2F')}/`;
+const crossPackageDynamic = slash('^\\.\\.?/(.*/)?(packages|apps)/|^(\\.\\./){2,}');
+const dynamicImport = (pattern) => [
+  `ImportExpression[source.value=${pattern}]`,
+  `CallExpression[callee.name='require'][arguments.0.value=${pattern}]`,
+];
+const crossPackageSyntax = dynamicImport(crossPackageDynamic).map((selector) => ({
+  selector,
+  message: 'Import other workspaces by package name (@prismline/...), not by relative path.',
+}));
+const pureSyntax = [
+  ...crossPackageSyntax,
+  ...dynamicImport(slash('^phaser(/|$)')).map((selector) => ({
+    selector,
+    message: 'The engine and contracts must not depend on Phaser.',
+  })),
+  ...dynamicImport(slash(`^(node:|(${nodeBuiltins.join('|')})(/|$))`)).map((selector) => ({
+    selector,
+    message: 'The engine and contracts must not use Node APIs.',
+  })),
+];
 
 export default tseslint.config(
   {
@@ -27,6 +60,7 @@ export default tseslint.config(
     files: ['packages/**/*.ts', 'apps/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [crossPackageImports] }],
+      'no-restricted-syntax': ['error', ...crossPackageSyntax],
     },
   },
   {
@@ -42,13 +76,11 @@ export default tseslint.config(
               group: ['phaser', 'phaser/*'],
               message: 'The engine and contracts must not depend on Phaser.',
             },
-            {
-              group: ['node:*', 'fs', 'path', 'os', 'child_process'],
-              message: 'The engine and contracts must not use Node APIs.',
-            },
+            nodeBuiltinImports,
           ],
         },
       ],
+      'no-restricted-syntax': ['error', ...pureSyntax],
       'no-restricted-globals': [
         'error',
         'window',

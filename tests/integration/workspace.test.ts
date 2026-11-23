@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONTRACTS_VERSION } from '@prismline/game-contracts';
 import { getEngineInfo } from '@prismline/game-engine';
+import { findViolations } from './import-scan';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -57,6 +58,21 @@ describe('workspace wiring', () => {
   });
 });
 
+describe('workspace boundaries', () => {
+  it('never imports another workspace by relative path (static or dynamic)', () => {
+    for (const ws of workspaces) {
+      for (const file of tsFiles(`${ws}/src`)) {
+        const source = readFileSync(join(root, file), 'utf8');
+        const posixFile = file.split(sep).join('/');
+        expect(
+          findViolations(source, { pure: false, file: posixFile, workspace: ws }),
+          posixFile,
+        ).toEqual([]);
+      }
+    }
+  });
+});
+
 describe('engine and contracts purity', () => {
   it('has no runtime dependencies outside @prismline', () => {
     for (const ws of pureWorkspaces) {
@@ -68,13 +84,15 @@ describe('engine and contracts purity', () => {
     }
   });
 
-  it('never imports Phaser or uses browser globals in source', () => {
-    const forbidden =
-      /from\s+['"]phaser|import\(\s*['"]phaser|\b(window|document|navigator|localStorage|requestAnimationFrame)\./;
+  it('never imports Phaser or Node built-ins, or uses browser globals, in source', () => {
     for (const ws of pureWorkspaces) {
       for (const file of tsFiles(`${ws}/src`)) {
         const source = readFileSync(join(root, file), 'utf8');
-        expect(forbidden.test(source), relative(root, join(root, file))).toBe(false);
+        const posixFile = file.split(sep).join('/');
+        expect(
+          findViolations(source, { pure: true, file: posixFile, workspace: ws }),
+          posixFile,
+        ).toEqual([]);
       }
     }
   });
