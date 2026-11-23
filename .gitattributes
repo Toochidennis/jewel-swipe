@@ -3,3 +3,6 @@
 *.sh text eol=lf
 scripts/codex-shim/*/codex text eol=lf
 .husky/* text eol=lf
+
+# Imported specification: store the original bytes (CRLF) exactly; hashes in MANIFEST.json
+docs/prismline/spec-v2/** -text

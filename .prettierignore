@@ -13,3 +13,5 @@ bin/
 scripts/
 # Prose documents are reviewed by hand
 *.md
+# Imported specification documents are stored byte-for-byte
+docs/prismline/
