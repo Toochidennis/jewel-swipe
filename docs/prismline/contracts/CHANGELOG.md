@@ -2,6 +2,22 @@
 
 Every contract change is recorded here (ADR-0004). **BREAKING** marks changes that require consumers to change. The contract is preliminary (`0.x`) until it is frozen as `1.0.0` at Gate 3.
 
+## 0.2.0 — Gate 0 review round 1 (2026-11-23)
+Fixes from the independent Gate 0 reviews (Claude R-02..R-11, Codex X-01..X-03):
+- Validators never throw on hostile input: arithmetic and comparison checks run only after their numeric checks pass (X-01, R-02).
+- Arrays must be dense (no holes or extra properties). Only **own** fields satisfy required-field checks (X-02, X-03, R-03).
+- `canonicalJson` throws `ContractError` for sparse arrays, non-plain objects (Date, Map, Set, class instances) and cycles (R-04).
+- Transcript cross-checks (R-05):
+  - `pointsAwarded` must follow 02 R07 for the wave.
+  - `RowAdvanced.previewId = RowInserted.previewId`.
+  - `PreviewLocked.previewId > RowInserted.previewId`.
+  - `LevelChanged` needs a `RowsCleared` in the same turn.
+- **Stricter state (BREAKING for hand-made states)** (R-06):
+  - GAME_OVER needs `turnNumber ≥ 1`.
+  - `nextRow.previewId` must equal `nextPreviewId − 1`.
+- **BREAKING:** the accepted `NewRunResult` now carries `rejection: null`, like `MoveResult` (R-11).
+- Documented edge cases (R-07): `enumerateLegalMoves` with an unknown `blockId` returns `[]`; a malformed command is `MALFORMED_COMMAND`.
+
 ## 0.1.0 — Gate 0 (2026-11-23) — preliminary contract
 - **BREAKING** (vs the foundation placeholder `0.0.0`): removed the generic `EngineCommand<T>` / `EngineEvent<T>` envelopes. Replaced by the typed `GameCommand` union and the `GameEvent` union. The event envelope now has `{type, turn, sequence, payload}`, where `sequence` is the 0-based position within a turn (it was a stream-wide position). No consumer used the removed types.
 - Added the full type set for state, commands, results, events and fixtures (`CONTRACT_V0.md`).

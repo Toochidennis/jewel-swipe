@@ -1,6 +1,6 @@
-# Prismline Preliminary Engine/UI Contract — v0.1.0
+# Prismline Preliminary Engine/UI Contract — v0.2.0
 
-**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.1.0` · **Status:** PRELIMINARY (Gate 0, ADR-0004). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
+**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.2.0` · **Status:** PRELIMINARY (Gate 0, ADR-0004). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
 
 **Scope:** this contract fixes *representation*: ids, shapes, ordering, serialization and validation. It does **not** define gameplay. Gameplay is `02_CANONICAL_RULES_V2.md` (and `03` for scoring/generation). Every choice below is labelled:
 - **[REP]** representation only; no effect on game behavior.
@@ -16,7 +16,7 @@ Executable form: `src/types.ts` (types), `src/validate.ts` (runtime validators),
 |---|---|---|
 | `BarId` | Positive integer, unique within a run. Allocated in ascending order from `state.nextBarId`; never reused. "Sorted block IDs" (02 R04) means ascending numeric order. | [REP] |
 | Inserted-row bar ids | Assigned at insertion (02 R06), ascending by x. The preview carries no bar ids, which satisfies both 02 R06 and 03 C. | [REP] |
-| `PreviewId` | Positive integer from `state.nextPreviewId`, fixed when the preview is locked (02 R06 "Its ID … remain[s] fixed"). | [REP] |
+| `PreviewId` | Positive integer from `state.nextPreviewId`, fixed when the preview is locked (02 R06 "Its ID … remain[s] fixed"). In READY, `nextRow.previewId = nextPreviewId − 1`. | [REP] |
 | `RunId` | 1–64 chars of `[A-Za-z0-9_-]`, supplied by the browser shell (04 D). | [REP] |
 | Event id | The pair `(turn, sequence)`. `turn` = accepted-turn number (0 for NewRun events); `sequence` = 0-based position in that turn's transcript (04 E "unique, ordered IDs per turn"). | [REP] |
 | Field naming | Spec names are kept: commands and events use `blockId` for a `Bar`'s id (02 R09, 04 D/F). | [REP] |
@@ -65,11 +65,19 @@ Checks run in this order; **the first failing check is reported** (`REJECTION_PR
 | 9 | `PATH_BLOCKED` | `invalid` | SubmitMove |
 | 10 | `NOT_DEADLOCKED` | `invalid` | AdvanceRow |
 
-**Rejected `MoveResult`:** `state` is **the identical input object**, `events = []`, `rejection = {reason, message}`, no PRNG use. This satisfies both 02 R09 step 2 ("return equivalent state … ideally the same immutable state") and 04 D (audit C-09). **Accepted:** a new resolved `state`, the turn's `events`, `rejection: null`. Spec test mapping: GM-01 → `OUT_OF_BOUNDS`; GM-02 → `PATH_BLOCKED`; GM-04 → `NO_OP`; GM-05 → `STALE_TURN` / `WRONG_RUN`.
+**Rejected `MoveResult`:** `state` is **the identical input object**, `events = []`, `rejection = {reason, message}`, no PRNG use. This satisfies both 02 R09 step 2 ("return equivalent state … ideally the same immutable state") and 04 D (audit C-09). **Accepted:** a new resolved `state`, the turn's `events`, `rejection: null`. Spec test mapping: GM-01 → `OUT_OF_BOUNDS`; GM-02 → `PATH_BLOCKED`; GM-04 → `NO_OP`; GM-05 → `STALE_TURN` / `WRONG_RUN`. GM-03 is discussed below (it needs an owner decision).
+
+**Edge cases:**
+- `enumerateLegalMoves(state, blockId)` with an id that isn't on the board returns `[]`.
+- A command that fails `validateCommand`, including a wrong `type` passed to `validateSubmitMove`, is `MALFORMED_COMMAND`.
 
 ### API by gate (`GameEngineApi`)
 - **Gate 1:** `enumerateLegalMoves(state, blockId?)` (sorted by blockId, then targetX; empty in GAME_OVER); `validateSubmitMove`, `validateAdvanceRow` (return the `Rejection` the full call would give, or `null`). Pure and non-mutating. This lets Gate 1 prove legality without the Gate 2 transaction.
 - **Gate 2:** `submitMove`, `advanceRow`.
+
+**GM-03 and Gate 1 (PENDING USER DECISION, issue C-32).** 11 GM-03 (Gate 1) expects "one committed turn; X changes exactly once". But a committed turn under 02 R09 includes gravity, clears and the one rising row (R11: "Exactly one rising row per accepted action"), and 07 places those in Gate 2. The spec itself splits GM-03 across two gates. Not decided here. Options for the owner:
+- **(A) Recommended:** at Gate 1, verify GM-03's legality half: a 3-cell slide with a free path is accepted (`validateSubmitMove → null`), and a pure, internal board step changes that bar's X exactly once. The "one committed turn / turnNumber + 1" half is verified at Gate 2 through `submitMove`. No public partial `submitMove` exists.
+- **(B)** Build a full `submitMove` at Gate 1. That pulls Gate 2 scope (gravity, insertion) and a preview source (C-10) forward.
 - **Gate 3:** `newRun`, `restoreRun`, `getStateSnapshot`.
 
 ## 5. Events
@@ -94,8 +102,10 @@ Envelope `{type, turn, sequence, payload}`. Payloads follow 04 F:
 
 The validator checks structure and numbering, not physics. Whether the falls and clears are *correct* is proven by Gate 2 golden fixtures.
 
+**NewRun transcript** (turn 0): proposed `PreviewLocked` (sequence 0) [+ `DeadlockDetected`]. Its grammar and validator are **[OPEN] Gate 3**, together with the curated start (C-14). `validateTranscript` covers accepted turns only.
+
 ## 6. Serialization and determinism [REP]
-- **Canonical JSON** (`canonicalJson`): object keys sorted by UTF-16 code unit, no whitespace, safe integers only (anything else throws `ContractError`). Two equal states or transcripts serialize to identical strings (02 R10 "byte-identical … after consistent serialization").
+- **Canonical JSON** (`canonicalJson`): plain objects and dense arrays only, object keys sorted by UTF-16 code unit, no whitespace, safe integers only. Anything else (fractions, sparse arrays, Date/Map/Set/class instances, cycles, undefined, functions, bigint) throws `ContractError`. Two equal states or transcripts serialize to identical strings (02 R10 "byte-identical … after consistent serialization").
 - All contract numbers are integers; no floats anywhere in state or events.
 - **The state is the save snapshot.** `RestoreResult` returns either `ok` or `incompatible` with reason `UNSUPPORTED_SCHEMA | UNSUPPORTED_VERSION | INVALID_SNAPSHOT` (02 R10 "fail with a recoverable message").
 

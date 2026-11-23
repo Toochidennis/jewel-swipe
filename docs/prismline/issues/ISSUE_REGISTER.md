@@ -35,3 +35,6 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | C-31 | MINOR | Documentation locations | RESOLVED | ADR-0007 |
 | T-01 | MINOR | The metaswarm Codex adapter fails on Windows for large diffs (prompt is one command-line argument; exit 126) | OPEN (tooling) | Workaround: review from an anchor worktree with an empty diff. Plugin unchanged |
 | T-02 | MAJOR (fixed) | The ESLint Node-built-in rule matched local files named like built-ins (e.g. `./constants`) | RESOLVED (Gate 0) | Exact-specifier regex in `eslint.config.js`; verified by probe |
+| C-32 | MAJOR | 11 GM-03 (Gate 1, "one committed turn") vs 07: a committed turn includes Gate 2 work (02 R09, R11) | PENDING USER DECISION | CONTRACT_V0 §4. Recommended option A: legality half at Gate 1, commit half at Gate 2 |
+| G0-R1 | MAJOR/MINOR (fixed) | Gate 0 review round 1: validators could throw (X-01/R-02); sparse arrays / inherited fields (X-02/X-03/R-03); canonicalJson strictness (R-04); transcript and state cross-checks (R-05/R-06); API edge cases (R-07, R-11) | RESOLVED (contract 0.2.0) | `review-fixes.test.ts`; CHANGELOG 0.2.0 |
+| G0-R1b | MINOR (fixed) | NewRun transcript grammar undefined (R-08); dangling ADR reference (R-09); deadlock table counts not asserted (R-10) | RESOLVED | R-08 recorded as OPEN Gate 3 in CONTRACT_V0 §5 |

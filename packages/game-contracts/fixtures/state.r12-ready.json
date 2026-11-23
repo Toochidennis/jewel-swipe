@@ -1,6 +1,6 @@
 {
   "fixtureId": "state.r12-ready",
-  "contractsVersion": "0.1.0",
+  "contractsVersion": "0.2.0",
   "kind": "state",
   "normative": false,
   "specRefs": ["02 R12", "02 R10", "02 R01"],

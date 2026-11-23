@@ -20,6 +20,9 @@ type Fields = Record<string, unknown>;
 
 const isRecord = (v: unknown): v is Fields =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A dense array: no holes and no extra properties (JSON arrays always qualify). */
+const isList = (v: unknown): v is unknown[] =>
+  Array.isArray(v) && Object.keys(v).length === v.length;
 const isInt = (v: unknown): v is number => Number.isSafeInteger(v);
 const inRange = (v: unknown, min: number, max: number): v is number =>
   isInt(v) && v >= min && v <= max;
@@ -41,15 +44,20 @@ function check(condition: boolean, message: string, issues: Issues): void {
 }
 
 function checkKeys(obj: Fields, keys: readonly string[], path: string, issues: Issues): void {
-  for (const k of keys) check(k in obj, `${path}: missing field "${k}"`, issues);
+  for (const k of keys) check(Object.hasOwn(obj, k), `${path}: missing field "${k}"`, issues);
   for (const k of Object.keys(obj))
     check(keys.includes(k), `${path}: unexpected field "${k}"`, issues);
 }
 
 /** Strictly ascending integers in [min, max]; optionally non-empty. */
 function isAscending(v: unknown, min: number, max: number, nonEmpty: boolean): v is number[] {
-  if (!Array.isArray(v) || (nonEmpty && v.length === 0)) return false;
-  return v.every((n, i) => inRange(n, min, max) && (i === 0 || n > v[i - 1]));
+  if (!isList(v) || (nonEmpty && v.length === 0)) return false;
+  let previous = min - 1;
+  for (const n of v) {
+    if (!inRange(n, min, max) || n <= previous) return false;
+    previous = n;
+  }
+  return true;
 }
 
 // ------------------------------------------------------------------ bars and rows
@@ -88,7 +96,7 @@ export function validateRowDefinition(
   checkKeys(value, ['previewId', 'bars'], path, issues);
   check(isPositive(value.previewId), `${path}.previewId: expected positive integer`, issues);
   const bars = value.bars;
-  if (!Array.isArray(bars)) {
+  if (!isList(bars)) {
     issues.push(`${path}.bars: expected array`);
     return done(value, issues);
   }
@@ -231,14 +239,19 @@ export function validateGameState(value: unknown): ValidationResult<GameState> {
       if (!row.ok) issues.push(...row.issues);
       else if (isPositive(s.nextPreviewId)) {
         check(
-          row.value.previewId < s.nextPreviewId,
-          'nextRow.previewId: must be below nextPreviewId',
+          row.value.previewId === s.nextPreviewId - 1,
+          'nextRow.previewId: must equal nextPreviewId - 1 (the most recently allocated preview id)',
           issues,
         );
       }
     }
   } else if (s.phase === 'GAME_OVER') {
     check(s.nextRow === null, 'nextRow: must be null when phase is GAME_OVER', issues);
+    check(
+      !isNonNegative(s.turnNumber) || s.turnNumber >= 1,
+      'turnNumber: must be at least 1 when phase is GAME_OVER',
+      issues,
+    );
     check(
       s.gameOverReason === 'TOP_ROW_OCCUPIED',
       'gameOverReason: expected "TOP_ROW_OCCUPIED" when phase is GAME_OVER',
@@ -258,7 +271,7 @@ function checkPrng(p: unknown, issues: Issues): void {
   check(p.algorithm === 'sfc32', 'prngState.algorithm: expected "sfc32"', issues);
   const words = p.words;
   check(
-    Array.isArray(words) && words.length === 4 && words.every(isUint32),
+    isList(words) && words.length === 4 && words.every(isUint32),
     'prngState.words: expected 4 unsigned 32-bit integers',
     issues,
   );
@@ -266,7 +279,7 @@ function checkPrng(p: unknown, issues: Issues): void {
 
 /** Returns the bars when every bar is structurally valid, else null (board checks are skipped). */
 function checkBars(value: unknown, issues: Issues): readonly Bar[] | null {
-  if (!Array.isArray(value)) {
+  if (!isList(value)) {
     issues.push('bars: expected array');
     return null;
   }
@@ -354,7 +367,7 @@ const PAYLOAD_CHECKS: Readonly<
     check: (p, i) => {
       positive(p, 'tickNumber', i);
       const moves = p.moves;
-      if (!Array.isArray(moves) || moves.length === 0) {
+      if (!isList(moves) || moves.length === 0) {
         i.push('payload.moves: expected non-empty array');
         return;
       }
@@ -388,11 +401,9 @@ const PAYLOAD_CHECKS: Readonly<
     keys: ['from', 'to', 'delta'],
     check: (p, i) => {
       for (const k of ['from', 'to', 'delta']) nonNegative(p, k, i);
-      check(
-        p.to === (p.from as number) + (p.delta as number),
-        'payload: to must equal from + delta',
-        i,
-      );
+      if (isNonNegative(p.from) && isNonNegative(p.to) && isNonNegative(p.delta)) {
+        check(p.to === p.from + p.delta, 'payload: to must equal from + delta', i);
+      }
     },
   },
   LevelChanged: {
@@ -400,11 +411,9 @@ const PAYLOAD_CHECKS: Readonly<
     check: (p, i) => {
       positive(p, 'fromLevel', i);
       positive(p, 'toLevel', i);
-      check(
-        (p.toLevel as number) > (p.fromLevel as number),
-        'payload: toLevel must exceed fromLevel',
-        i,
-      );
+      if (isPositive(p.fromLevel) && isPositive(p.toLevel)) {
+        check(p.toLevel > p.fromLevel, 'payload: toLevel must exceed fromLevel', i);
+      }
     },
   },
   BoardShiftedUp: {
@@ -417,19 +426,21 @@ const PAYLOAD_CHECKS: Readonly<
         i,
       );
       const rowsOk = (v: unknown, min: number, max: number): v is number[] =>
-        Array.isArray(v) && v.every((n) => inRange(n, min, max));
+        isList(v) && v.every((n) => inRange(n, min, max));
       check(rowsOk(fromRows, 1, LAST_Y), `payload.fromRows: expected integers 1..${LAST_Y}`, i);
       check(rowsOk(toRows, 0, LAST_Y - 1), `payload.toRows: expected integers 0..${LAST_Y - 1}`, i);
-      if (!Array.isArray(barIds) || !Array.isArray(fromRows) || !Array.isArray(toRows)) return;
+      if (!isList(barIds) || !isList(fromRows) || !isList(toRows)) return;
       if (barIds.length !== fromRows.length || barIds.length !== toRows.length) {
         i.push('payload: barIds, fromRows and toRows must have the same length');
         return;
       }
-      check(
-        fromRows.every((r, k) => toRows[k] === r - 1),
-        'payload: toRows[i] must equal fromRows[i] - 1',
-        i,
-      );
+      if (rowsOk(fromRows, 1, LAST_Y) && rowsOk(toRows, 0, LAST_Y - 1)) {
+        check(
+          fromRows.every((r, k) => toRows[k] === r - 1),
+          'payload: toRows[i] must equal fromRows[i] - 1',
+          i,
+        );
+      }
     },
   },
   RowInserted: {
@@ -437,7 +448,7 @@ const PAYLOAD_CHECKS: Readonly<
     check: (p, i) => {
       positive(p, 'previewId', i);
       const bars = p.bars;
-      if (!Array.isArray(bars) || bars.length === 0) {
+      if (!isList(bars) || bars.length === 0) {
         i.push('payload.bars: expected non-empty array');
         return;
       }
@@ -492,7 +503,9 @@ function checkFall(m: unknown, path: string, issues: Issues): void {
     `${path}.fromY: expected integer 0..${LAST_Y - 1}`,
     issues,
   );
-  check(m.toY === (m.fromY as number) + 1, `${path}: toY must equal fromY + 1`, issues);
+  if (inRange(m.fromY, 0, LAST_Y - 1)) {
+    check(m.toY === m.fromY + 1, `${path}: toY must equal fromY + 1`, issues);
+  }
 }
 
 export function validateEvent(value: unknown): ValidationResult<GameEvent> {
@@ -528,7 +541,7 @@ const ENDINGS = new Set([
  * [falls/waves], [LevelChanged], then GameEnded or PreviewLocked [+ deadlock event].
  */
 export function validateTranscript(value: unknown): ValidationResult<readonly GameEvent[]> {
-  if (!Array.isArray(value) || value.length === 0) {
+  if (!isList(value) || value.length === 0) {
     return { ok: false, issues: ['transcript: expected non-empty array'] };
   }
   const issues: Issues = [];
@@ -582,6 +595,30 @@ export function validateTranscript(value: unknown): ValidationResult<readonly Ga
     'DeadlockCleared is only valid after RowAdvanced',
     issues,
   );
+  const inserted = events[shift + 1];
+  const advanced = events[1];
+  const locked = events.find((e) => e.type === 'PreviewLocked');
+  if (inserted?.type === 'RowInserted') {
+    if (advanced?.type === 'RowAdvanced') {
+      check(
+        advanced.payload.previewId === inserted.payload.previewId,
+        'RowAdvanced.previewId must equal RowInserted.previewId',
+        issues,
+      );
+    }
+    if (locked?.type === 'PreviewLocked') {
+      check(
+        locked.payload.previewId > inserted.payload.previewId,
+        'PreviewLocked.previewId must exceed RowInserted.previewId',
+        issues,
+      );
+    }
+  }
+  check(
+    !types.includes('LevelChanged') || types.includes('RowsCleared'),
+    'LevelChanged requires a RowsCleared in the same turn',
+    issues,
+  );
   checkCounters(events, issues);
   return done(value, issues);
 }
@@ -598,6 +635,13 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
     } else if (e.type === 'RowsCleared') {
       wave++;
       check(e.payload.waveIndex === wave, `events[${i}]: waveIndex must be ${wave}`, issues);
+      const rows = e.payload.rowIndices.length;
+      const points = 100 * rows * Math.min(e.payload.waveIndex, 5) + 50 * Math.max(0, rows - 1);
+      check(
+        e.payload.pointsAwarded === points,
+        `events[${i}]: pointsAwarded must be ${points} (02 R07)`,
+        issues,
+      );
       const next = events[i + 1];
       if (next?.type !== 'ScoreChanged') {
         issues.push(`events[${i}]: RowsCleared must be followed by its ScoreChanged`);
@@ -663,7 +707,7 @@ export function validateFixture(value: unknown): ValidationResult<ContractFixtur
   );
   check(typeof f.normative === 'boolean', 'fixture.normative: expected boolean', issues);
   check(
-    Array.isArray(f.specRefs) && f.specRefs.length > 0 && f.specRefs.every(isText),
+    isList(f.specRefs) && f.specRefs.length > 0 && f.specRefs.every(isText),
     'fixture.specRefs: expected non-empty array of strings',
     issues,
   );

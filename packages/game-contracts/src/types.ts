@@ -1,5 +1,5 @@
 /**
- * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.1.0).
+ * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.2.0).
  * Semantics: docs/prismline/contracts/CONTRACT_V0.md. Canon: docs/prismline/spec-v2/02 and 04.
  */
 
@@ -148,6 +148,7 @@ export type NewRunResult =
       readonly status: 'accepted';
       readonly state: GameState;
       readonly events: readonly GameEvent[];
+      readonly rejection: null;
     }
   | {
       readonly status: 'invalid' | 'version_mismatch';
@@ -171,9 +172,15 @@ export type RestoreResult =
  * getStateSnapshot (generator, save/replay).
  */
 export interface GameEngineApi {
-  /** Every legal slide (02 R02), sorted by blockId then targetX; empty in GAME_OVER. */
+  /**
+   * Every legal slide (02 R02), sorted by blockId then targetX. Empty in GAME_OVER, and
+   * empty when `blockId` is given but no bar has that id.
+   */
   enumerateLegalMoves(state: GameState, blockId?: BarId): readonly LegalMove[];
-  /** The rejection `submitMove` would return, or null if the move would be accepted. */
+  /**
+   * The rejection `submitMove` would return, or null if the move would be accepted.
+   * A command that fails `validateCommand` (including a wrong `type`) is MALFORMED_COMMAND.
+   */
   validateSubmitMove(state: GameState, command: SubmitMoveCommand): Rejection | null;
   /** The rejection `advanceRow` would return, or null if Advance Row would be accepted. */
   validateAdvanceRow(state: GameState, command: AdvanceRowCommand): Rejection | null;

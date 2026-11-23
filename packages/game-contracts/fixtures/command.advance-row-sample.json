@@ -1,6 +1,6 @@
 {
   "fixtureId": "command.advance-row-sample",
-  "contractsVersion": "0.1.0",
+  "contractsVersion": "0.2.0",
   "kind": "command",
   "normative": false,
   "specRefs": ["02 R08", "04 D"],

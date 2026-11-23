@@ -93,6 +93,30 @@ describe('deadlock analysis (C-07): exhaustive over all 8-cell rows', () => {
     expect(new Set(rows.map((r) => JSON.stringify(r))).size).toBe(rows.length);
   });
 
+  it('matches every count published in DEADLOCK_ANALYSIS.md §3', () => {
+    const full = rows.filter((r) => emptyCells(r) === 0);
+    const empty = rows.filter((r) => barCount(r) === 0);
+    const mixed = rows.filter((r) => barCount(r) > 0 && emptyCells(r) > 0);
+    const stuck = rows.filter((r) => legalSlideCount(r) === 0);
+    expect({
+      total: rows.length,
+      full: full.length,
+      empty: empty.length,
+      mixed: mixed.length,
+      grammar: rows.filter(isGrammarRow).length,
+      zeroSlides: stuck.length,
+      mixedZeroSlides: mixed.filter((r) => legalSlideCount(r) === 0).length,
+    }).toEqual({
+      total: 1532,
+      full: 108,
+      empty: 1,
+      mixed: 1423,
+      grammar: 1039,
+      zeroSlides: 109,
+      mixedZeroSlides: 0,
+    });
+  });
+
   it('LEMMA: every row with at least one bar and one empty cell has a legal slide', () => {
     const counterexamples = rows.filter(
       (r) => barCount(r) > 0 && emptyCells(r) > 0 && legalSlideCount(r) === 0,
