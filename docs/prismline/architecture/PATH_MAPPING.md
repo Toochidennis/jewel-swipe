@@ -35,6 +35,7 @@ The `apps/web/src` subfolders in rows 9–14 don't exist yet. Codex creates them
 |---|---|---|
 | 07:58, 09:35, 14:20, 16:5 | `reports/PHASE_<N>_GATE_REPORT.md` | **`reports/PHASE_<N>_GATE_REPORT.md` at the repo root (kept as specified, ADR-0007)** |
 | 14:4 | `reports/PHASE_N_PLAN.md` | `reports/PHASE_<N>_PLAN.md` |
+| 07:10, 07:58, 08:20 | "save logs", "raw log attachments" | `reports/logs/PHASE_<N>/` |
 | 14:50 | `issues/BUG_NNN.md` | `docs/prismline/issues/BUG_NNN.md`, indexed in `docs/prismline/issues/ISSUE_REGISTER.md` |
 | 14:66 | `changes/CR_NNN.md` | `docs/prismline/changes/CR_NNN.md` (CR-001 is in the spec; CR-002 is this document) |
 | 07:19 "change log" | change log | `docs/prismline/contracts/CHANGELOG.md` (contracts) and git history |

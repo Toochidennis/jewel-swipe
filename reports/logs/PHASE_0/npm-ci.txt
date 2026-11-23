@@ -1,0 +1,4 @@
+# npm ci --prefer-offline (2026-11-23T16:20:51Z, node v26.3.0, npm 11.16.0, MINGW64_NT-10.0-26200)
+
+added 150 packages in 2m
+exit=0

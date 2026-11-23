@@ -1,0 +1,47 @@
+# npm run test:codex-route (2026-11-23T16:23:20Z, HEAD 63b8a6c)
+
+> test:codex-route
+> bash scripts/codex-route.test.sh
+
+warning: in the working copy of 'f.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'f.txt', LF will be replaced by CRLF the next time Git touches it
+PASS: sol review exits 0
+PASS: sol review invokes codex exec
+PASS: sol review: exactly one -m gpt-6.1-sol
+PASS: sol review: effort medium
+PASS: sol review: read-only sandbox preserved
+PASS: sol review: stdin closed
+PASS: sol review: JSON reports gpt-6.1-sol
+PASS: sol implement: --full-auto mapped to --sandbox workspace-write
+PASS: sol implement in worktree: sol medium
+PASS: sol shim replaces adapter -m/--model
+PASS: sol shim keeps allowed args
+PASS: sol shim passes prompt last, after --
+PASS: shim refuses --dangerously-bypass-approvals-and-sandbox
+PASS: shim refuses --yolo
+PASS: shim refuses -s danger-full-access
+PASS: shim refuses --sandbox=danger-full-access
+PASS: shim refuses attached -sdanger-full-access
+PASS: shim refuses -c effort override
+PASS: shim refuses attached -c effort override
+PASS: shim refuses --config=... override
+PASS: shim refuses -p profile
+PASS: shim refuses attached -mMODEL
+PASS: shim refuses -- separator from caller
+PASS: shim refuses global option before exec
+PASS: shim refuses unknown subcommand
+PASS: shim refuses exec with no prompt
+PASS: shim skips another checkout's shim
+PASS: no static luna shim in repo
+PASS: luna without --authorize refused
+PASS: authorized luna: luna xhigh
+PASS: authorized luna: JSON reports gpt-6-luna
+PASS: luna authorization logged
+PASS: ephemeral luna shim removed after run
+PASS: unknown tier refused
+PASS: health: ready, model gpt-6.1-sol
+PASS: adapter validation errors pass through
+PASS: fails closed when the sol shim isn't resolvable
+
+37 passed, 0 failed
+exit=0

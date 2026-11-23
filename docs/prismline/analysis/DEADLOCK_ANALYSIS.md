@@ -34,7 +34,7 @@ So **"still deadlocked after advancing" (02 R08 last bullet) is unreachable**, a
 | Mixed rows (≥1 bar, ≥1 empty) | 1,423 | **0** |
 | Grammar-valid incoming rows (1–3 empty, ≥1 bar of length 1–2) | 1,039 | **0** |
 
-The test also checks the Lemma's witness: in every mixed row, some bar can move exactly one cell into an adjacent empty cell. **Result: 5/5 tests pass.**
+The test also checks the Lemma's witness: in every mixed row, some bar can move exactly one cell into an adjacent empty cell. The test also asserts every count in this table. **Result: 6/6 tests pass** (Gate 0, contract 0.2.1).
 
 **Limits of this evidence:**
 - It is exhaustive for single rows, which is the whole state space that matters for legality, since R02 is row-local. The board-level step is the argument in §2, not an enumeration of all boards.

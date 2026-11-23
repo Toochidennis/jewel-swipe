@@ -39,3 +39,10 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | G0-R1 | MAJOR/MINOR (fixed) | Gate 0 review round 1: validators could throw (X-01/R-02); sparse arrays / inherited fields (X-02/X-03/R-03); canonicalJson strictness (R-04); transcript and state cross-checks (R-05/R-06); API edge cases (R-07, R-11) | RESOLVED (contract 0.2.0) | `review-fixes.test.ts`; CHANGELOG 0.2.0 |
 | G0-R1b | MINOR (fixed) | NewRun transcript grammar undefined (R-08); dangling ADR reference (R-09); deadlock table counts not asserted (R-10) | RESOLVED | R-08 recorded as OPEN Gate 3 in CONTRACT_V0 §5 |
 | G0-R2 | MAJOR/MINOR (fixed) | Gate 0 review round 2: hole plus extra property passed the density check (Codex Y-01, Claude S-01); throwing getters and proxies (Y-02/S-02); inherited transcript wrapper field (Y-03); RowInserted grammar and Advance ending (S-03); API gating and precondition labels (S-04/S-05); stale records (S-06) | RESOLVED (contract 0.2.1) | `review-fixes.test.ts` (round 2) |
+| F-01 | MINOR | Transcript grammar: every RowsCleared needs a BarsFell since the last action, insertion or wave (02 R03 slide-only clear; Claude round 3 T-01) | OPEN (Gate 2) | Add before Gate 2 golden fixtures |
+| F-02 | MINOR | Transcript: inserted ids must be new; shifted ids must not include removed ids (T-02) | OPEN (Gate 2) | — |
+| F-03 | MINOR | State: score consistency with R07 (0 iff no rows; ≥ 100·rows; multiple of 50) (T-03) | OPEN (Gate 3, restore validation) | — |
+| F-04 | NIT | PreviewLocked id should equal RowInserted id + 1 (T-04) | OPEN (Gate 2) | — |
+| F-05 | MINOR | `validateGameState` accepts objects with non-plain prototypes that `canonicalJson` rejects (Codex round 3 Z-02) | OPEN (Gate 1) | Require plain objects in isRecord |
+| G0-R3 | MINOR/NIT (fixed) | Round 3 records: deadlock test count (T-05/Z-03); R12 command normativity wording (T-06); NewRun rejection rows (T-07); log location (T-08) | RESOLVED | Documentation only |
+

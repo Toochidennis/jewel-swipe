@@ -56,10 +56,10 @@ Checks run in this order; **the first failing check is reported** (`REJECTION_PR
 | # | Reason | Status | Applies to |
 |---|---|---|---|
 | 1 | `MALFORMED_COMMAND` | `invalid` | all |
-| 2 | `UNSUPPORTED_VERSION` (state's schema/rules/balance version not supported by the engine) | `version_mismatch` | all |
-| 3 | `WRONG_RUN` | `invalid` | all |
-| 4 | `STALE_TURN` (`expectedTurn ≠ turnNumber`) | `invalid` | all |
-| 5 | `GAME_OVER` | `invalid` | all |
+| 2 | `UNSUPPORTED_VERSION` (state's schema/rules/balance version not supported by the engine; for NewRun, the command's versions) | `version_mismatch` | all |
+| 3 | `WRONG_RUN` | `invalid` | SubmitMove, AdvanceRow |
+| 4 | `STALE_TURN` (`expectedTurn ≠ turnNumber`) | `invalid` | SubmitMove, AdvanceRow |
+| 5 | `GAME_OVER` | `invalid` | SubmitMove, AdvanceRow |
 | 6 | `UNKNOWN_BLOCK` | `invalid` | SubmitMove |
 | 7 | `NO_OP` (`targetX = x`) | `no_op` | SubmitMove |
 | 8 | `OUT_OF_BOUNDS` (`targetX < 0` or `> W − length`) | `invalid` | SubmitMove |
@@ -129,7 +129,7 @@ The validator checks structure and numbering, not physics. Whether the falls and
 | Fixture | Normative | Content |
 |---|---|---|
 | `state.r12-ready` | no (bars are from 02 R12; seed, PRNG and preview are samples) | R12 starting board |
-| `command.r12-slide-b` | **yes** | R12 move: B 2→4 |
+| `command.r12-slide-b` | **yes** (relative to `state.r12-ready`'s id assignment) | R12 move: B 2→4 |
 | `transcript.r12-sample` | no | R12 turn: B moves, D falls, row 9 clears for 100 (from the spec); then a sample insertion and preview |
 | `state.game-over-sample`, `command.new-run-sample`, `command.advance-row-sample` | no | schema samples |
 
