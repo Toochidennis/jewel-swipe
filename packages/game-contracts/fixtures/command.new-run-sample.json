@@ -1,6 +1,6 @@
 {
   "fixtureId": "command.new-run-sample",
-  "contractsVersion": "0.2.0",
+  "contractsVersion": "0.2.1",
   "kind": "command",
   "normative": false,
   "specRefs": ["04 D", "02 R10"],

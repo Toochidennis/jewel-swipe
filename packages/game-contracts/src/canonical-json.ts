@@ -9,7 +9,13 @@ export class ContractError extends Error {
  * strings, so states and transcripts can be compared byte for byte.
  */
 export function canonicalJson(value: unknown): string {
-  return encode(value, new Set());
+  try {
+    return encode(value, new Set());
+  } catch (error) {
+    if (error instanceof ContractError) throw error;
+    // e.g. RangeError from extreme nesting, TypeError from a revoked proxy
+    throw new ContractError('canonicalJson: value could not be serialized');
+  }
 }
 
 function encode(value: unknown, path: Set<object>): string {
@@ -39,7 +45,10 @@ function encode(value: unknown, path: Set<object>): string {
 }
 
 function encodeArray(value: unknown[], path: Set<object>): string {
-  if (Object.keys(value).length !== value.length) {
+  // An index loop, not every(): array methods skip holes.
+  let dense = Object.keys(value).length === value.length;
+  for (let i = 0; i < value.length; i++) if (!Object.hasOwn(value, i)) dense = false;
+  if (!dense) {
     throw new ContractError('canonicalJson: sparse array or array with extra properties');
   }
   return `[${value.map((v) => encode(v, path)).join(',')}]`;

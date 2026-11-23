@@ -292,7 +292,7 @@ describe('validateTranscript (accepted-turn event grammar, 02 R09)', () => {
       ev('TurnStarted', { turnNumber: 4 }),
       ev('RowAdvanced', { previewId: 4 }),
       ev('BoardShiftedUp', { barIds: [], fromRows: [], toRows: [] }),
-      ev('RowInserted', { previewId: 4, bars: [insert(9, 0), insert(10, 2, 2)] }),
+      ev('RowInserted', { previewId: 4, bars: [insert(9, 0, 1), insert(10, 2, 4)] }),
       ev('PreviewLocked', {
         previewId: 5,
         rowDefinition: { previewId: 5, bars: [segment(0, 2), segment(3, 4)] },
@@ -308,7 +308,7 @@ describe('validateTranscript (accepted-turn event grammar, 02 R09)', () => {
       ev('MoveCommitted', { blockId: 2, fromX: 0, toX: 1 }),
       ev('BarsFell', { tickNumber: 1, moves: [fall(3, 2)] }),
       ev('BoardShiftedUp', { barIds: [2, 3], fromRows: [9, 9], toRows: [8, 8] }),
-      ev('RowInserted', { previewId: 4, bars: [insert(9, 0)] }),
+      ev('RowInserted', { previewId: 4, bars: [insert(9, 0, 2), insert(10, 3, 4)] }),
       ev('BarsFell', { tickNumber: 2, moves: [fall(2, 8)] }),
       ev('RowsCleared', cleared({ waveIndex: 1 })),
       ev('ScoreChanged', { from: 900, to: 1000, delta: 100 }),

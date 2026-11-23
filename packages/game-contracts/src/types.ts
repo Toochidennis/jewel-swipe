@@ -1,5 +1,5 @@
 /**
- * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.2.0).
+ * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.2.1).
  * Semantics: docs/prismline/contracts/CONTRACT_V0.md. Canon: docs/prismline/spec-v2/02 and 04.
  */
 
@@ -167,9 +167,11 @@ export type RestoreResult =
 
 /**
  * The engine's public API shape, implemented in @prismline/game-engine.
- * Gate 1: enumerateLegalMoves, validateSubmitMove, validateAdvanceRow (pure, non-mutating).
- * Gate 2: submitMove, advanceRow (full turn transaction). Gate 3: newRun, restoreRun,
- * getStateSnapshot (generator, save/replay).
+ * Proposed gating (Option A, PENDING owner decision C-32): Gate 1 enumerateLegalMoves,
+ * validateSubmitMove, validateAdvanceRow (pure, non-mutating); Gate 2 submitMove, advanceRow
+ * (full turn transaction); Gate 3 newRun, restoreRun, getStateSnapshot.
+ * Precondition (all methods except restoreRun): `state` satisfies validateGameState.
+ * Behavior for an invalid state is unspecified; restoreRun is the validating entry point.
  */
 export interface GameEngineApi {
   /**

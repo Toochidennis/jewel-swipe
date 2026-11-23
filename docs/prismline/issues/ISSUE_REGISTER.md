@@ -13,7 +13,7 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | C-02 | BLOCKER | Pack CLAUDE/AGENTS/MASTER files not shipped; 16 says to overwrite repo files | RESOLVED | ADR-0002 |
 | C-03 | BLOCKER | Gate 0 lists Playwright and script slots | RESOLVED (approved deviation) | ADR-0003; `test:e2e` DEFERRED (before Gate 4), `test:replay` DEFERRED (Gate 2), `simulate:seeds` DEFERRED (Gate 3) |
 | C-04 | BLOCKER | 04 §I freeze vs Gate 3 freeze | RESOLVED | ADR-0004 |
-| C-05 | BLOCKER | Missing schemas for Gate 0 fixtures | RESOLVED for Gate 0, pending review and owner approval | ADR-0008, `contracts/CONTRACT_V0.md`, `packages/game-contracts` 0.1.0 |
+| C-05 | BLOCKER | Missing schemas for Gate 0 fixtures | RESOLVED for Gate 0, pending review and owner approval | ADR-0008, `contracts/CONTRACT_V0.md`, `packages/game-contracts` 0.2.x |
 | C-06 | IMPORTANT | Clear/gravity order errata in 04 F, 05 E | RESOLVED | ADR-0005, `errata/ERRATA.md` E-001, E-002 |
 | C-07 | IMPORTANT | Deadlock only reachable on an empty board | PENDING USER DECISION | `analysis/DEADLOCK_ANALYSIS.md` (proof plus exhaustive test), ADR-0009 |
 | C-08 | IMPORTANT | Event cardinality and placement | RESOLVED (proposed) | CONTRACT_V0 §5; confirmed by Gate 2 golden fixtures |
@@ -38,3 +38,4 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | C-32 | MAJOR | 11 GM-03 (Gate 1, "one committed turn") vs 07: a committed turn includes Gate 2 work (02 R09, R11) | PENDING USER DECISION | CONTRACT_V0 §4. Recommended option A: legality half at Gate 1, commit half at Gate 2 |
 | G0-R1 | MAJOR/MINOR (fixed) | Gate 0 review round 1: validators could throw (X-01/R-02); sparse arrays / inherited fields (X-02/X-03/R-03); canonicalJson strictness (R-04); transcript and state cross-checks (R-05/R-06); API edge cases (R-07, R-11) | RESOLVED (contract 0.2.0) | `review-fixes.test.ts`; CHANGELOG 0.2.0 |
 | G0-R1b | MINOR (fixed) | NewRun transcript grammar undefined (R-08); dangling ADR reference (R-09); deadlock table counts not asserted (R-10) | RESOLVED | R-08 recorded as OPEN Gate 3 in CONTRACT_V0 §5 |
+| G0-R2 | MAJOR/MINOR (fixed) | Gate 0 review round 2: hole plus extra property passed the density check (Codex Y-01, Claude S-01); throwing getters and proxies (Y-02/S-02); inherited transcript wrapper field (Y-03); RowInserted grammar and Advance ending (S-03); API gating and precondition labels (S-04/S-05); stale records (S-06) | RESOLVED (contract 0.2.1) | `review-fixes.test.ts` (round 2) |

@@ -7,9 +7,12 @@ import {
   ContractError,
   validateCommand,
   validateEvent,
+  validateFixture,
   validateGameState,
+  validateRowDefinition,
   validateTranscript,
 } from '../src/index';
+import transcript from '../fixtures/transcript.r12-sample.json' with { type: 'json' };
 import { gameOverState, r12Events, readyState } from './helpers';
 
 type Json = ReturnType<typeof JSON.parse>;
@@ -135,6 +138,82 @@ describe('R-06: unreachable states', () => {
     s.nextPreviewId = 5;
     expect(issues(validateGameState(s))).toContain(
       'nextRow.previewId: must equal nextPreviewId - 1',
+    );
+  });
+});
+
+describe('Gate 0 review round 2 (Codex Y-01..Y-03, Claude S-01..S-03)', () => {
+  const padded = <T>(items: T[], hole: number): T[] => {
+    const a = [...items];
+    Reflect.deleteProperty(a, hole);
+    (a as unknown as Record<string, unknown>).extra = 1;
+    return a;
+  };
+
+  it('Y-01 / S-01: a hole padded by an extra property is still rejected, never thrown', () => {
+    const s = readyState();
+    s.prngState.words = padded([1, 2, 3, 4], 1);
+    expect(issues(validateGameState(s))).toContain('prngState.words');
+    const t = readyState();
+    t.bars = padded(t.bars, 1);
+    expect(() => validateGameState(t)).not.toThrow();
+    expect(issues(validateGameState(t))).toContain('bars: expected array');
+    expect(() => canonicalJson(padded([1, 2, 3], 1))).toThrow(ContractError);
+  });
+
+  it('Y-02 / S-02: throwing getters and revoked proxies become issues, not exceptions', () => {
+    const getter = {
+      get type(): string {
+        throw new Error('getter');
+      },
+    };
+    expect(issues(validateCommand(getter))).toContain('command: value could not be read');
+    expect(issues(validateEvent(getter))).toContain('event: value could not be read');
+    const revocable = Proxy.revocable({}, {});
+    revocable.revoke();
+    const proxy = revocable.proxy;
+    expect(issues(validateCommand(proxy))).toContain('command: value could not be read');
+    expect(issues(validateGameState(proxy))).toContain('state: value could not be read');
+    expect(issues(validateEvent(proxy))).toContain('event: value could not be read');
+    expect(issues(validateTranscript([proxy]))).toContain('transcript: value could not be read');
+    expect(issues(validateFixture(proxy))).toContain('fixture: value could not be read');
+    expect(issues(validateRowDefinition(proxy))).toContain('row: value could not be read');
+  });
+
+  it('S-02: canonicalJson wraps any other failure (e.g. deep nesting, revoked proxy) in ContractError', () => {
+    let deep: unknown = 0;
+    for (let i = 0; i < 200_000; i++) deep = [deep];
+    expect(() => canonicalJson(deep)).toThrow(ContractError);
+    const revocable = Proxy.revocable({}, {});
+    revocable.revoke();
+    expect(() => canonicalJson(revocable.proxy)).toThrow(ContractError);
+  });
+
+  it('Y-03: the transcript fixture wrapper needs an own events field', () => {
+    const fixture = JSON.parse(JSON.stringify(transcript));
+    fixture.data = Object.create({ events: fixture.data.events });
+    expect(issues(validateFixture(fixture))).toContain('missing field "events"');
+  });
+
+  it('S-03: RowInserted geometry must satisfy the incoming-row grammar', () => {
+    const full = ev('RowInserted', {
+      previewId: 1,
+      bars: [
+        { id: 5, x: 0, y: 9, length: 4, styleId: 0 },
+        { id: 6, x: 4, y: 9, length: 4, styleId: 0 },
+      ],
+    });
+    expect(issues(validateEvent(full))).toContain('payload.bars: must have 1-3 empty cells');
+  });
+
+  it('S-03: an Advance turn that survives reports DeadlockDetected or DeadlockCleared', () => {
+    const e = r12Events().filter(
+      (x: Json) => !['BarsFell', 'RowsCleared', 'ScoreChanged'].includes(x.type),
+    );
+    e[1] = { ...e[1], type: 'RowAdvanced', payload: { previewId: 1 } };
+    const renumbered = e.map((x: Json, i: number) => ({ ...x, sequence: i }));
+    expect(issues(validateTranscript(renumbered))).toContain(
+      'an Advance turn must end with DeadlockDetected or DeadlockCleared after PreviewLocked',
     );
   });
 });

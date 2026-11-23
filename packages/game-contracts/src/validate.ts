@@ -1,6 +1,6 @@
 /**
  * Runtime validators for the preliminary contract. They check shape and the canonical
- * state invariants (02 R01, R06, R07, R08, R11). They never mutate or throw, and they
+ * state invariants (02 R01, R06, R07, R08, R11). They never mutate or throw (see guarded), and they
  * implement no movement, gravity or clearing.
  */
 import { BOARD_HEIGHT, BOARD_WIDTH, CONTRACTS_VERSION, SCHEMA_VERSION } from './constants';
@@ -21,8 +21,11 @@ type Fields = Record<string, unknown>;
 const isRecord = (v: unknown): v is Fields =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A dense array: no holes and no extra properties (JSON arrays always qualify). */
-const isList = (v: unknown): v is unknown[] =>
-  Array.isArray(v) && Object.keys(v).length === v.length;
+const isList = (v: unknown): v is unknown[] => {
+  if (!Array.isArray(v) || Object.keys(v).length !== v.length) return false;
+  for (let i = 0; i < v.length; i++) if (!Object.hasOwn(v, i)) return false;
+  return true;
+};
 const isInt = (v: unknown): v is number => Number.isSafeInteger(v);
 const inRange = (v: unknown, min: number, max: number): v is number =>
   isInt(v) && v >= min && v <= max;
@@ -87,10 +90,7 @@ function checkSpan(s: Fields, path: string, issues: Issues): void {
   }
 }
 
-export function validateRowDefinition(
-  value: unknown,
-  path = 'row',
-): ValidationResult<RowDefinition> {
+function rowImpl(value: unknown, path: string): ValidationResult<RowDefinition> {
   if (!isRecord(value)) return { ok: false, issues: [`${path}: expected object`] };
   const issues: Issues = [];
   checkKeys(value, ['previewId', 'bars'], path, issues);
@@ -187,7 +187,7 @@ const STATE_KEYS = [
   'nextPreviewId',
 ];
 
-export function validateGameState(value: unknown): ValidationResult<GameState> {
+function stateImpl(value: unknown): ValidationResult<GameState> {
   if (!isRecord(value)) return { ok: false, issues: ['state: expected object'] };
   const s = value;
   const issues: Issues = [];
@@ -235,7 +235,7 @@ export function validateGameState(value: unknown): ValidationResult<GameState> {
     check(s.gameOverReason === null, 'gameOverReason: must be null when phase is READY', issues);
     if (s.nextRow === null) issues.push('nextRow: required when phase is READY');
     else {
-      const row = validateRowDefinition(s.nextRow, 'nextRow');
+      const row = rowImpl(s.nextRow, 'nextRow');
       if (!row.ok) issues.push(...row.issues);
       else if (isPositive(s.nextPreviewId)) {
         check(
@@ -308,7 +308,7 @@ const hasKey = <T extends object>(obj: T, key: unknown): key is keyof T =>
   typeof key === 'string' && Object.hasOwn(obj, key);
 
 /** Shape only. A well-formed command can still be rejected by the engine (e.g. OUT_OF_BOUNDS). */
-export function validateCommand(value: unknown): ValidationResult<GameCommand> {
+function commandImpl(value: unknown): ValidationResult<GameCommand> {
   if (!isRecord(value)) return { ok: false, issues: ['command: expected object'] };
   const type = value.type;
   if (!hasKey(COMMAND_KEYS, type)) {
@@ -466,13 +466,17 @@ const PAYLOAD_CHECKS: Readonly<
         return prev === undefined || (b.id > prev.id && b.x >= prev.x + prev.length);
       });
       check(ordered, 'payload.bars: ids and x must be strictly ascending and non-overlapping', i);
+      if (ordered) {
+        const segments = list.map((b) => ({ x: b.x, length: b.length, styleId: b.styleId }));
+        i.push(...issuesOf(rowImpl({ previewId: 1, bars: segments }, 'payload.bars')));
+      }
     },
   },
   PreviewLocked: {
     keys: ['previewId', 'rowDefinition'],
     check: (p, i) => {
       positive(p, 'previewId', i);
-      const row = validateRowDefinition(p.rowDefinition, 'payload.rowDefinition');
+      const row = rowImpl(p.rowDefinition, 'payload.rowDefinition');
       if (!row.ok) i.push(...row.issues);
       else
         check(
@@ -508,7 +512,7 @@ function checkFall(m: unknown, path: string, issues: Issues): void {
   }
 }
 
-export function validateEvent(value: unknown): ValidationResult<GameEvent> {
+function eventImpl(value: unknown): ValidationResult<GameEvent> {
   if (!isRecord(value)) return { ok: false, issues: ['event: expected object'] };
   const issues: Issues = [];
   checkKeys(value, ['type', 'turn', 'sequence', 'payload'], 'event', issues);
@@ -540,13 +544,13 @@ const ENDINGS = new Set([
  * TurnStarted, MoveCommitted|RowAdvanced, [falls/waves], BoardShiftedUp, RowInserted,
  * [falls/waves], [LevelChanged], then GameEnded or PreviewLocked [+ deadlock event].
  */
-export function validateTranscript(value: unknown): ValidationResult<readonly GameEvent[]> {
+function transcriptImpl(value: unknown): ValidationResult<readonly GameEvent[]> {
   if (!isList(value) || value.length === 0) {
     return { ok: false, issues: ['transcript: expected non-empty array'] };
   }
   const issues: Issues = [];
   value.forEach((e: unknown, i) => {
-    const r = validateEvent(e);
+    const r = eventImpl(e);
     if (!r.ok) issues.push(...r.issues.map((m) => `events[${i}]: ${m}`));
   });
   if (issues.length > 0) return done(value, issues);
@@ -593,6 +597,11 @@ export function validateTranscript(value: unknown): ValidationResult<readonly Ga
   check(
     !ending.endsWith('DeadlockCleared') || action === 'RowAdvanced',
     'DeadlockCleared is only valid after RowAdvanced',
+    issues,
+  );
+  check(
+    action !== 'RowAdvanced' || ending !== 'PreviewLocked',
+    'an Advance turn must end with DeadlockDetected or DeadlockCleared after PreviewLocked',
     issues,
   );
   const inserted = events[shift + 1];
@@ -682,19 +691,19 @@ const FIXTURE_KEYS = [
 ];
 
 function dataIssues(kind: unknown, data: unknown): readonly string[] | null {
-  if (kind === 'state') return issuesOf(validateGameState(data));
-  if (kind === 'command') return issuesOf(validateCommand(data));
+  if (kind === 'state') return issuesOf(stateImpl(data));
+  if (kind === 'command') return issuesOf(commandImpl(data));
   if (kind !== 'transcript') return null;
   if (!isRecord(data)) return ['expected object'];
   const issues: Issues = [];
-  check('events' in data, 'missing field "events"', issues);
+  check(Object.hasOwn(data, 'events'), 'missing field "events"', issues);
   for (const k of Object.keys(data)) check(k === 'events', `unexpected field "${k}"`, issues);
-  return [...issues, ...issuesOf(validateTranscript(data.events))];
+  return [...issues, ...issuesOf(transcriptImpl(data.events))];
 }
 
 const issuesOf = (r: ValidationResult<unknown>): readonly string[] => (r.ok ? [] : r.issues);
 
-export function validateFixture(value: unknown): ValidationResult<ContractFixture> {
+function fixtureImpl(value: unknown): ValidationResult<ContractFixture> {
   if (!isRecord(value)) return { ok: false, issues: ['fixture: expected object'] };
   const f = value;
   const issues: Issues = [];
@@ -718,3 +727,31 @@ export function validateFixture(value: unknown): ValidationResult<ContractFixtur
   else issues.push(...data.map((m) => `fixture.data: ${m}`));
   return done(value, issues);
 }
+
+// ------------------------------------------------------------------ public API
+
+/**
+ * Every validator is total: any input, including throwing getters and revoked proxies,
+ * yields a ValidationResult. A value that can't be read is reported, never thrown.
+ */
+function guarded<T>(path: string, fn: (value: unknown) => ValidationResult<T>) {
+  return (value: unknown): ValidationResult<T> => {
+    try {
+      return fn(value);
+    } catch {
+      return { ok: false, issues: [`${path}: value could not be read`] };
+    }
+  };
+}
+
+export function validateRowDefinition(
+  value: unknown,
+  path = 'row',
+): ValidationResult<RowDefinition> {
+  return guarded(path, (v) => rowImpl(v, path))(value);
+}
+export const validateGameState = guarded('state', stateImpl);
+export const validateCommand = guarded('command', commandImpl);
+export const validateEvent = guarded('event', eventImpl);
+export const validateTranscript = guarded('transcript', transcriptImpl);
+export const validateFixture = guarded('fixture', fixtureImpl);

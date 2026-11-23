@@ -1,11 +1,12 @@
-# Prismline Preliminary Engine/UI Contract — v0.2.0
+# Prismline Preliminary Engine/UI Contract — v0.2.1
 
-**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.2.0` · **Status:** PRELIMINARY (Gate 0, ADR-0004). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
+**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.2.1` · **Status:** PRELIMINARY (Gate 0, ADR-0004). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
 
 **Scope:** this contract fixes *representation*: ids, shapes, ordering, serialization and validation. It does **not** define gameplay. Gameplay is `02_CANONICAL_RULES_V2.md` (and `03` for scoring/generation). Every choice below is labelled:
 - **[REP]** representation only; no effect on game behavior.
 - **[OWNER]** not a canonical rule, but it shapes content or behavior visible to players; it needs the owner's decision before the gate named.
 - **[OPEN]** deliberately not decided yet; the gate named decides it.
+- **canonical** restates a rule of the spec; not a contract choice.
 
 Executable form: `src/types.ts` (types), `src/validate.ts` (runtime validators), `src/canonical-json.ts`, `src/constants.ts`, and fixtures in `fixtures/`. **Tests:** `packages/game-contracts/tests/**` (contracts at 100% coverage) and `tests/integration/contract-fixtures.test.ts`.
 
@@ -71,7 +72,9 @@ Checks run in this order; **the first failing check is reported** (`REJECTION_PR
 - `enumerateLegalMoves(state, blockId)` with an id that isn't on the board returns `[]`.
 - A command that fails `validateCommand`, including a wrong `type` passed to `validateSubmitMove`, is `MALFORMED_COMMAND`.
 
-### API by gate (`GameEngineApi`)
+### API by gate (`GameEngineApi`) — [OPEN] pending C-32 (Option A shown)
+**Precondition:** every method except `restoreRun` assumes its `state` satisfies `validateGameState`. Behavior for an invalid state is unspecified. `restoreRun` is the validating entry point for untrusted snapshots [REP].
+
 - **Gate 1:** `enumerateLegalMoves(state, blockId?)` (sorted by blockId, then targetX; empty in GAME_OVER); `validateSubmitMove`, `validateAdvanceRow` (return the `Rejection` the full call would give, or `null`). Pure and non-mutating. This lets Gate 1 prove legality without the Gate 2 transaction.
 - **Gate 2:** `submitMove`, `advanceRow`.
 
@@ -97,8 +100,10 @@ Envelope `{type, turn, sequence, payload}`. Payloads follow 04 F:
 | `PreviewLocked` | `previewId, rowDefinition` | After a surviving turn; also NewRun's first event (turn 0) |
 | `DeadlockDetected` / `DeadlockCleared` | `{}` | After `PreviewLocked`, when the new board has zero legal slides / when an Advance turn leaves a board with legal slides |
 
+**Validators are total:** any input yields a result; unreadable values are reported, never thrown.
+
 **Turn transcript grammar** (`validateTranscript`, 02 R09; reads 04 F through errata E-001):
-`TurnStarted, (MoveCommitted|RowAdvanced), [falls/waves]*, BoardShiftedUp, RowInserted, [falls/waves]*, [LevelChanged], (GameEnded | PreviewLocked [DeadlockDetected|DeadlockCleared])`. An Advance turn has no pre-insertion falls or waves (02 R08). `DeadlockCleared` occurs only on Advance turns.
+`TurnStarted, (MoveCommitted|RowAdvanced), [falls/waves]*, BoardShiftedUp, RowInserted, [falls/waves]*, [LevelChanged], (GameEnded | PreviewLocked [DeadlockDetected|DeadlockCleared])`. An Advance turn has no pre-insertion falls or waves (02 R08). `DeadlockCleared` occurs only on Advance turns, and a surviving Advance turn always ends with `DeadlockDetected` or `DeadlockCleared`. `RowInserted` geometry must satisfy the §3 grammar.
 
 The validator checks structure and numbering, not physics. Whether the falls and clears are *correct* is proven by Gate 2 golden fixtures.
 

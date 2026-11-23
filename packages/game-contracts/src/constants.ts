@@ -1,7 +1,7 @@
 import type { CommandStatus, RejectionReason } from './types';
 
 /** Preliminary contract (ADR-0004): 0.x evolves through Gates 1–3; 1.0.0 is frozen at Gate 3. */
-export const CONTRACTS_VERSION = '0.2.0';
+export const CONTRACTS_VERSION = '0.2.1';
 export const SCHEMA_VERSION = 1;
 /** Rules and balance versions of the imported Master Handoff Pack v2.0 (02 R10, R14). */
 export const RULES_VERSION = '2.0';

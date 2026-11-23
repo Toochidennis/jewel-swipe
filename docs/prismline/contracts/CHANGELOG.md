@@ -2,6 +2,13 @@
 
 Every contract change is recorded here (ADR-0004). **BREAKING** marks changes that require consumers to change. The contract is preliminary (`0.x`) until it is frozen as `1.0.0` at Gate 3.
 
+## 0.2.1 — Gate 0 review round 2 (2026-11-23)
+- Density check now tests every index as an own property (a hole padded by an extra property was accepted) (Codex Y-01, Claude S-01).
+- Validators and `canonicalJson` are total: throwing getters, revoked proxies and extreme nesting yield issues or `ContractError`, never other exceptions (Y-02, S-02).
+- The transcript fixture wrapper requires an own `events` field (Y-03).
+- `RowInserted` geometry must satisfy the incoming-row grammar. A surviving Advance turn must end with `DeadlockDetected` or `DeadlockCleared` (S-03).
+- Documented: API gating is pending C-32; precondition for every API method except `restoreRun` (S-04, S-05).
+
 ## 0.2.0 — Gate 0 review round 1 (2026-11-23)
 Fixes from the independent Gate 0 reviews (Claude R-02..R-11, Codex X-01..X-03):
 - Validators never throw on hostile input: arithmetic and comparison checks run only after their numeric checks pass (X-01, R-02).

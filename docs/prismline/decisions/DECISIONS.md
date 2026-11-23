@@ -50,7 +50,7 @@ Metaswarm's coder model escalation (Sonnet → Opus within Claude after 2 failed
 **Decision:** architecture decisions, audit findings, errata, the issue register and change records live under `docs/prismline/` (`architecture/`, `decisions/`, `reviews/`, `errata/`, `issues/`, `changes/`, `contracts/`, `analysis/`). Phase gate reports keep the spec's path: `reports/PHASE_<N>_GATE_REPORT.md` (and `reports/PHASE_<N>_PLAN.md`).
 
 ## ADR-0008 — Preliminary contract representation choices (audit C-05) — PROPOSED
-Implementation-contract choices drafted by Claude for `@prismline/game-contracts` `0.2.0`. They are not gameplay rules. Details and rationale: `docs/prismline/contracts/CONTRACT_V0.md` §1–§9; each choice there is labelled [REP], [OWNER] or [OPEN]. Each choice is marked there as either *representation only* (no behavior impact) or *needs owner decision*.
+Implementation-contract choices drafted by Claude for `@prismline/game-contracts` `0.2.1`. They are not gameplay rules. Details and rationale: `docs/prismline/contracts/CONTRACT_V0.md` §1–§9; each choice there is labelled [REP], [OWNER], [OPEN] or canonical (a restated spec rule). Each choice is marked there as either *representation only* (no behavior impact) or *needs owner decision*.
 **Status:** pending independent Claude and Codex review in Gate 0, then owner approval at the Gate 0 decision.
 
 ## ADR-0009 — Deadlock / Advance Row reachability (audit C-07) — PENDING USER DECISION
