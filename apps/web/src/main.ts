@@ -1,22 +1,73 @@
-/**
- * Prismline web entry — foundation placeholder only.
- *
- * Boots an empty Phaser game to prove the Phaser + Vite + workspace wiring.
- * Screens, scenes, input and animation are Codex-owned UI work for the UI phase.
- * The web app renders engine events; it never computes gameplay outcomes.
- */
+import '@fontsource-variable/manrope';
+import './style.css';
 import * as Phaser from 'phaser';
-import { getEngineInfo } from '@prismline/game-engine';
+import { GameSession, type SaveStore } from './game/session';
+import { PlayScene } from './game/scene';
+import { GameShell } from './game/shell';
+import type { GameState, LegalMove } from '@prismline/game-contracts';
 
-const engine = getEngineInfo();
-
+function seed(): number {
+  const value = new URLSearchParams(location.search).get('seed');
+  if (value !== null && /^\d+$/.test(value)) {
+    const number = Number(value);
+    if (Number.isInteger(number) && number >= 0 && number <= 0xffffffff) return number;
+  }
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+}
+const storage: SaveStore = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: (key) => localStorage.removeItem(key),
+};
+const session = new GameSession(storage, seed());
+const shell = new GameShell(session, seed);
+const scene = new PlayScene(session, shell);
+shell.attach(scene);
 new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'app',
-  width: 800,
-  height: 600,
-  backgroundColor: '#000000',
-  scene: [],
+  parent: shell.surface,
+  width: 640,
+  height: 944,
+  backgroundColor: '#0C1620',
+  banner: false,
+  autoFocus: false,
+  antialias: true,
+  audio: { noAudio: true },
+  input: { mouse: false, touch: false, keyboard: false },
+  scene: [scene],
 });
-
-console.info(`Prismline foundation: ${engine.name}, contracts ${engine.contractsVersion}`);
+interface CssRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+declare global {
+  interface Window {
+    __prismline?: {
+      getState(): GameState;
+      getLegalMoves(): readonly LegalMove[];
+      isBusy(): boolean;
+      boardRect(): CssRect;
+      previewRect(): CssRect;
+    };
+  }
+}
+if (import.meta.env.DEV) {
+  const rect = (top: number, height: number): CssRect => {
+    const bounds = shell.surface.getBoundingClientRect();
+    return {
+      x: bounds.x,
+      y: bounds.y + (bounds.width * top) / 640,
+      width: bounds.width,
+      height: (bounds.width * height) / 640,
+    };
+  };
+  window.__prismline = Object.freeze({
+    getState: () => session.snapshot(),
+    getLegalMoves: () => session.legalMoves().map((move) => ({ ...move })),
+    isBusy: () => session.isBusy,
+    boardRect: () => rect(0, 800),
+    previewRect: () => rect(864, 80),
+  });
+}
