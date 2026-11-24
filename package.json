@@ -21,10 +21,12 @@
     "test:replay": "vitest run tests/integration/replay.test.ts",
     "test:codex-route": "bash scripts/codex-route.test.sh",
     "fixtures:replays": "vitest run --config tests/tools/vitest.config.ts tests/tools/replays.task.ts",
-    "simulate:seeds": "bash scripts/simulate-seeds.sh"
+    "simulate:seeds": "bash scripts/simulate-seeds.sh",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "^5.1.1",
     "eslint": "^10.15.0",
