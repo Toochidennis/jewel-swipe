@@ -96,8 +96,9 @@ export function newRun(command: NewRunCommand, source: PreviewSource): NewRunRes
 }
 
 /**
- * Validates an untrusted save and returns a detached state (02 R10, CONTRACT §6). Any value
- * that can't be read or serialized is INVALID_SNAPSHOT, never an exception.
+ * Validates an untrusted save and returns a detached state (02 R10, CONTRACT §6). The save is
+ * read exactly once, into a canonical JSON copy; every check runs on that copy and that copy is
+ * returned (Codex G3-01, G3-03). Anything unreadable is INVALID_SNAPSHOT, never an exception.
  */
 export function restoreRun(snapshot: unknown): RestoreResult {
   const incompatible = (
@@ -105,9 +106,18 @@ export function restoreRun(snapshot: unknown): RestoreResult {
     issues: readonly string[],
   ): RestoreResult => ({ status: 'incompatible', reason, issues });
 
+  let copy: unknown;
+  let copied = false;
   try {
-    if (typeof snapshot === 'object' && snapshot !== null && !Array.isArray(snapshot)) {
-      const s = snapshot as Record<string, unknown>;
+    copy = JSON.parse(canonicalJson(snapshot));
+    copied = true;
+  } catch {
+    // not plain JSON data: still report a newer schema or other versions (below) if readable
+  }
+  try {
+    const source = copied ? copy : snapshot;
+    if (typeof source === 'object' && source !== null && !Array.isArray(source)) {
+      const s = source as Record<string, unknown>;
       if (Object.hasOwn(s, 'schemaVersion') && s.schemaVersion !== SCHEMA_VERSION) {
         return incompatible('UNSUPPORTED_SCHEMA', [
           `This engine reads schema ${SCHEMA_VERSION} saves.`,
@@ -122,15 +132,14 @@ export function restoreRun(snapshot: unknown): RestoreResult {
         ]);
       }
     }
-    // Detach first, then validate and return that same copy (Codex G3-01): the copy is the
-    // canonical JSON form, so anything the save format can't carry fails validation here.
-    const copy: unknown = JSON.parse(canonicalJson(snapshot));
-    const checked = validateGameState(copy);
-    if (!checked.ok) return incompatible('INVALID_SNAPSHOT', checked.issues);
-    return { status: 'ok', state: checked.value };
   } catch {
-    return incompatible('INVALID_SNAPSHOT', ['snapshot: value could not be read']);
+    // unreadable original (only read when it could not be copied): INVALID_SNAPSHOT below
   }
+  if (!copied)
+    return incompatible('INVALID_SNAPSHOT', ['snapshot: not readable as plain JSON data']);
+  const checked = validateGameState(copy);
+  if (!checked.ok) return incompatible('INVALID_SNAPSHOT', checked.issues);
+  return { status: 'ok', state: checked.value };
 }
 
 /** A detached copy of the state in canonical key order: the save format (CONTRACT §6). */

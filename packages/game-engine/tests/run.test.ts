@@ -210,6 +210,33 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
     }
   });
 
+  it.each(['rulesVersion', 'balanceVersion'] as const)(
+    'Codex G3-03: a %s getter that changes value never yields an ok state with other versions',
+    (key) => {
+      const snapshot = JSON.parse(JSON.stringify(started())) as Record<string, unknown>;
+      for (let flip = 1; flip <= 6; flip++) {
+        let reads = 0;
+        const shifty = Object.defineProperty({ ...snapshot }, key, {
+          enumerable: true,
+          get: () => (++reads < flip ? '2.0' : '1.0'),
+        });
+        const result = engine.restoreRun(shifty);
+        if (result.status === 'ok') expect(result.state[key]).toBe('2.0');
+        else expect(result.reason).toBe('UNSUPPORTED_VERSION');
+      }
+    },
+  );
+
+  it('a save that is not plain JSON data is still classified by its versions', () => {
+    const snapshot = JSON.parse(JSON.stringify(started())) as Record<string, unknown>;
+    expect(engine.restoreRun({ ...snapshot, schemaVersion: 2, score: 0.5 })).toMatchObject({
+      reason: 'UNSUPPORTED_SCHEMA',
+    });
+    expect(engine.restoreRun({ ...snapshot, score: 0.5 })).toMatchObject({
+      reason: 'INVALID_SNAPSHOT',
+    });
+  });
+
   it('a GAME_OVER save restores, and every command is then rejected with GAME_OVER', () => {
     let state = started(3);
     while (state.phase === 'READY') state = step(engine, state).state;
