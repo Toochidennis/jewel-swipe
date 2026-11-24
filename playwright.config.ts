@@ -16,6 +16,9 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Use the machine's GPU (ANGLE/D3D11). Without it the headless shell renders WebGL in
+    // software (SwiftShader): 9–19 fps and multi-second turns, which tests the CI box, not the game.
+    launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] },
   },
   webServer: {
     command: `npm run dev --workspace @prismline/web -- --host 127.0.0.1 --port ${PORT} --strictPort`,
