@@ -1,0 +1,30 @@
+# npm run test:coverage (2026-11-24T08:28:27Z, HEAD ffbe968, node v26.3.0)
+
+> test:coverage
+> vitest run --coverage
+
+
+ RUN  v5.1.1 C:/Users/ikech/projects/prismline
+      Coverage enabled with v8
+
+
+ Test Files  12 passed (12)
+      Tests  320 passed (320)
+   Start at  09:28:30
+   Duration  3.77s (tests 46%, import 29%, worker 18%, transform 7%)
+
+    Isolate  12 workers spawned · ~430ms startup each (spawn + environment, per file)
+             at least ~1.29s faster with isolate: false — reuses workers across files instead of one per file
+
+ % Coverage report from v8
+No files with missing coverage.
+6 files fully covered.
+2 empty files skipped.
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 543/543 )
+Branches     : 100% ( 310/310 )
+Functions    : 100% ( 99/99 )
+Lines        : 100% ( 457/457 )
+================================================================================
+exit=0

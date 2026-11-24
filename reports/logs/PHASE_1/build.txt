@@ -1,0 +1,19 @@
+# npm run build (2026-11-24T08:28:34Z, HEAD ffbe968, node v26.3.0)
+
+> build
+> npm run build --workspace @prismline/web
+
+
+> @prismline/web@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 13 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                    0.31 kB │ gzip:   0.23 kB
+dist/assets/index-wdqK7HmD.js  1,368.00 kB │ gzip: 357.52 kB
+
+✓ built in 2.10s
+exit=0

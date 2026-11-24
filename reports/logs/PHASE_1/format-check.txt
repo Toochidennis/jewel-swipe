@@ -1,0 +1,8 @@
+# npm run format:check (2026-11-24T08:28:02Z, HEAD ffbe968, node v26.3.0)
+
+> format:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+exit=0
