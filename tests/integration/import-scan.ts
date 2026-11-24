@@ -25,9 +25,13 @@ export interface ScanOptions {
 
 const builtins = new Set(builtinModules.flatMap((m) => [m, m.split('/')[0] ?? m]));
 
-/** Time, randomness and scheduling: the engine must be deterministic (04 B, C-17). */
+/**
+ * Time, randomness and scheduling: the engine must be deterministic (04 B, C-17).
+ * Property keys such as `{ Date: 1 }` are not uses. `Math` is allowed only as
+ * `Math.<member>`, so it cannot be aliased or indexed to reach `random`.
+ */
 const nondeterministic =
-  /\b(Date|setTimeout|setInterval|setImmediate|queueMicrotask)\b|\bMath\s*\.\s*random\b|\bcrypto\s*\./;
+  /(?<![\w$.])(Date|setTimeout|setInterval|setImmediate|queueMicrotask)\b(?!\s*:)|\bMath\b(?!\s*\.)|\bMath\s*\.\s*random\b|(?<![\w$.])crypto\s*\./;
 
 const browserGlobals =
   /\b(window|document|navigator|localStorage|sessionStorage|requestAnimationFrame|performance)\b/;

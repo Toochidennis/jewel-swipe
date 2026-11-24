@@ -77,6 +77,21 @@ describe('import scanner', () => {
   });
 
   it.each([
+    'const math = Math; export const draw = () => math.random();',
+    "const r = Math['random']();",
+  ])('flags Math used other than as a direct member access %s (Codex C1-02)', (source) => {
+    expect(findViolations(source, pure).map((v) => v.kind)).toContain('nondeterministic API');
+  });
+
+  it.each([
+    'export const metadata = { Date: 1 };',
+    'const lo = Math.min(1, 2) + Math.floor(3.5);',
+    'type T = { Date: number }; const v: T = { Date: 2 };',
+  ])('does not flag property keys or deterministic Math members: %s (Codex C1-01)', (source) => {
+    expect(findViolations(source, pure)).toEqual([]);
+  });
+
+  it.each([
     'const updatedAt = 3; // Date.now() is not allowed here',
     'export const label = "Math.random";',
     'const mathRandom = 1; const dateOfBirth = 2;',

@@ -53,6 +53,25 @@ const pureSyntax = [
   })),
 ];
 
+const browserGlobals = [
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'requestAnimationFrame',
+  'performance',
+  'process',
+];
+const nondeterministicGlobals = [
+  'Date',
+  'setTimeout',
+  'setInterval',
+  'setImmediate',
+  'queueMicrotask',
+  'crypto',
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -94,27 +113,29 @@ export default tseslint.config(
         },
       ],
       'no-restricted-syntax': ['error', ...pureSyntax],
-      'no-restricted-globals': [
-        'error',
-        'window',
-        'document',
-        'navigator',
-        'localStorage',
-        'sessionStorage',
-        'requestAnimationFrame',
-        'performance',
-        'process',
-        // Determinism (04 B, C-17): no clocks, timers or randomness in the engine or contracts.
-        'Date',
-        'setTimeout',
-        'setInterval',
-        'setImmediate',
-        'queueMicrotask',
-        'crypto',
-      ],
+      'no-restricted-globals': ['error', ...browserGlobals],
+    },
+  },
+  {
+    // Determinism (04 B, C-17) for production code: no clocks, timers or randomness.
+    // Tests may use these values (e.g. to prove canonicalJson rejects a Date).
+    files: ['packages/game-engine/src/**/*.ts', 'packages/game-contracts/src/**/*.ts'],
+    rules: {
+      'no-restricted-globals': ['error', ...browserGlobals, ...nondeterministicGlobals],
       'no-restricted-properties': [
         'error',
         { object: 'Math', property: 'random', message: 'Use the seeded gameplay PRNG (02 R10).' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...pureSyntax,
+        // Math only as Math.<member>: aliasing or computed access could reach Math.random.
+        {
+          selector:
+            "Identifier[name='Math']:not(MemberExpression[computed=false] > Identifier.object)",
+          message:
+            'Use Math only as Math.<member>; randomness must come from the seeded gameplay PRNG.',
+        },
       ],
     },
   },
