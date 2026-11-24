@@ -2,6 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameSession, type SaveStore } from '../src/game/session';
 import { PlayScene } from '../src/game/scene';
 import type { GameShell } from '../src/game/shell';
+import { bakeTextures } from '../src/art/textures';
+
+vi.mock('../src/art/textures', async (original) => ({
+  ...(await original<typeof import('../src/art/textures')>()),
+  bakeTextures: vi.fn(),
+}));
 
 vi.mock('../src/fx/effects', () => ({
   Effects: class {
@@ -12,7 +18,62 @@ vi.mock('../src/fx/effects', () => ({
 vi.mock('phaser', () => ({ Scene: vi.fn(), Scenes: { Events: { SHUTDOWN: 'shutdown' } } }));
 
 describe('scene boot timing', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  it('ignores unchanged resize notifications and debounces size and DPR rebakes', () => {
+    vi.useFakeTimers();
+    const rect = { width: 320, height: 448 };
+    vi.stubGlobal('window', { devicePixelRatio: 2 });
+    const session = new GameSession(
+      { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() },
+      1,
+    );
+    const scene = new PlayScene(session, {
+      surface: { getBoundingClientRect: () => rect },
+    } as unknown as GameShell);
+    Reflect.set(scene, 'ready', true);
+    Reflect.set(scene, 'boardWidth', 320);
+    Reflect.set(scene, 'boardHeight', 448);
+    Reflect.set(scene, 'textureDpr', 2);
+    const camera = {
+      setViewport: vi.fn().mockReturnThis(),
+      setZoom: vi.fn().mockReturnThis(),
+      setScroll: vi.fn().mockReturnThis(),
+      setOrigin: vi.fn(),
+    };
+    Reflect.set(scene, 'scale', { resize: vi.fn() });
+    Reflect.set(scene, 'cameras', { main: camera });
+    vi.spyOn(scene, 'reconcile').mockImplementation(() => {});
+    const interrupt = vi.spyOn(scene, 'interrupt').mockImplementation(() => {
+      session.finishPlayback();
+    });
+    const resize = Reflect.get(scene, 'onResize') as () => void;
+    session.submit(2, 4);
+    vi.mocked(bakeTextures).mockClear();
+    resize();
+    vi.advanceTimersByTime(150);
+    expect(interrupt).not.toHaveBeenCalled();
+    expect(bakeTextures).not.toHaveBeenCalled();
+    expect(session.isBusy).toBe(true);
+    rect.width = 300;
+    resize();
+    vi.advanceTimersByTime(100);
+    rect.width = 280;
+    resize();
+    vi.advanceTimersByTime(149);
+    expect(bakeTextures).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(interrupt).toHaveBeenCalledOnce();
+    expect(bakeTextures).toHaveBeenCalledOnce();
+    expect(bakeTextures).toHaveBeenLastCalledWith(scene, 560 / 640);
+    window.devicePixelRatio = 3;
+    resize();
+    vi.advanceTimersByTime(150);
+    expect(bakeTextures).toHaveBeenCalledTimes(2);
+    expect(bakeTextures).toHaveBeenLastCalledWith(scene, 840 / 640);
+  });
   it('cancels only the drag whose capture was lost and removes the listener on shutdown', () => {
     vi.stubGlobal('window', new EventTarget());
     vi.stubGlobal(
@@ -34,18 +95,10 @@ describe('scene boot timing', () => {
       graphics: () => graphic,
       container: () => ({ add: vi.fn(), setMask: vi.fn() }),
     });
-    Reflect.set(scene, 'make', {
-      graphics: () => ({
-        fillStyle: vi.fn().mockReturnThis(),
-        fillRect: vi.fn().mockReturnThis(),
-        createGeometryMask: vi.fn(),
-      }),
-    });
     Reflect.set(scene, 'game', { canvas: new EventTarget() });
     Reflect.set(scene, 'events', { once });
     Reflect.set(scene, 'resize', vi.fn());
     vi.spyOn(scene, 'reconcile').mockImplementation(() => {});
-    Reflect.set(scene, 'playback', undefined);
     vi.spyOn(scene, 'interrupt').mockImplementation(() => {});
     scene.create();
     const sprite = {
@@ -83,6 +136,23 @@ describe('scene boot timing', () => {
     expect(session.isBusy).toBe(true);
     await scene.play(result);
     expect(session.isBusy).toBe(false);
+  });
+
+  it('reconciles and unlocks when preparation throws before the sequencer starts', async () => {
+    vi.stubGlobal('document', { hidden: false });
+    const session = new GameSession(
+      { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() },
+      1,
+    );
+    const scene = new PlayScene(session, { update: vi.fn() } as unknown as GameShell);
+    Reflect.set(scene, 'ready', true);
+    vi.spyOn(scene, 'cancelSelection').mockImplementation(() => {
+      throw Error('prepare');
+    });
+    const reconcile = vi.spyOn(scene, 'reconcile').mockImplementation(() => {});
+    await expect(scene.play(session.submit(2, 4))).rejects.toThrow('prepare');
+    expect(session.isBusy).toBe(false);
+    expect(reconcile).toHaveBeenCalledOnce();
   });
 
   it('keeps the deadlock announcement after a turn that also clears a row', async () => {

@@ -23,7 +23,10 @@ export class PlayScene extends Phaser.Scene {
   private preview?: Phaser.GameObjects.Container;
   private readonly pointerInput: PointerController;
   private ready = false;
-  private textureWidth = 0;
+  private boardWidth = 0;
+  private boardHeight = 0;
+  private textureDpr = 0;
+  private resizeTimer?: ReturnType<typeof setTimeout>;
   get isReady(): boolean {
     return this.ready;
   }
@@ -67,12 +70,12 @@ export class PlayScene extends Phaser.Scene {
     return this.playback?.measurements.map((stage) => ({ ...stage })) ?? [];
   }
   private samples: number[] = [];
+  private sampleIndex = 0;
+  private sampleTotal = 0;
   private slowMs = 0;
   autoReduced = false;
   fps(): number {
-    return this.samples.length
-      ? 1000 / (this.samples.reduce((a, b) => a + b, 0) / this.samples.length)
-      : 0;
+    return this.samples.length ? (1000 * this.samples.length) / this.sampleTotal : 0;
   }
   override update(_time: number, delta: number): void {
     if (this.paused || document.hidden) return;
@@ -80,8 +83,8 @@ export class PlayScene extends Phaser.Scene {
       this.captureElapsed += delta;
       if (
         this.captureElapsed >=
-        (this.captureTarget === 'clear-burst'
-          ? 45
+        (this.captureTarget === 'clear-burst' || this.captureTarget === 'cascade'
+          ? 20
           : TIMING[this.shell.preferences.value.animation].fallMin / 2)
       ) {
         this.tweens.pauseAll();
@@ -89,8 +92,9 @@ export class PlayScene extends Phaser.Scene {
         this.playback?.freeze(true);
       }
     }
-    this.samples.push(delta);
-    if (this.samples.length > 120) this.samples.shift();
+    this.sampleTotal += delta - (this.samples[this.sampleIndex] ?? 0);
+    this.samples[this.sampleIndex] = delta;
+    this.sampleIndex = (this.sampleIndex + 1) % 120;
     this.slowMs = delta > 20 ? this.slowMs + delta : 0;
     if (this.slowMs > TIMING.normal.demoteAfter) this.autoReduced = true;
   }
@@ -149,7 +153,7 @@ export class PlayScene extends Phaser.Scene {
       (row) => this.setPreview(row),
       (targets, values, duration, ease) => this.tween(targets, values, duration, ease),
     );
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(this.onResize);
     this.resizeObserver.observe(this.shell.surface);
     window.addEventListener('resize', this.onResize);
     const surface = this.shell.surface;
@@ -164,6 +168,7 @@ export class PlayScene extends Phaser.Scene {
       this.interrupt();
       this.pointerInput.resetArt();
       this.resizeObserver?.disconnect();
+      clearTimeout(this.resizeTimer);
       window.removeEventListener('resize', this.onResize);
       surface.removeEventListener('pointerdown', this.pointerInput.down);
       surface.removeEventListener('pointermove', this.pointerInput.move);
@@ -176,7 +181,10 @@ export class PlayScene extends Phaser.Scene {
       this.ready = false;
     });
   }
-  private readonly onResize = () => this.resize();
+  private readonly onResize = () => {
+    clearTimeout(this.resizeTimer);
+    this.resizeTimer = setTimeout(() => this.resize(), 150);
+  };
   private readonly contextLost = (): void => {
     this.interrupt();
     this.shell.message('Graphics interrupted. Reload to resume your saved run.');
@@ -184,13 +192,21 @@ export class PlayScene extends Phaser.Scene {
   private readonly contextRestored = (): void => this.reconcile();
   private resize(): void {
     if (!this.ready) return;
+    const rect = this.shell.surface.getBoundingClientRect();
+    const dpr = window.devicePixelRatio;
+    if (
+      rect.width === this.boardWidth &&
+      rect.height === this.boardHeight &&
+      dpr === this.textureDpr
+    )
+      return;
     if (this.session.isBusy) this.interrupt();
     else this.cancelDrag();
-    const rect = this.shell.surface.getBoundingClientRect();
-    const width = Math.max(1, Math.round(rect.width * window.devicePixelRatio));
+    this.boardWidth = rect.width;
+    this.boardHeight = rect.height;
+    this.textureDpr = dpr;
+    const width = Math.max(1, Math.round(rect.width * dpr));
     const height = Math.round((width * 896) / 640);
-    if (width === this.textureWidth) return;
-    this.textureWidth = width;
     this.scale.resize(width, height);
     this.cameras.main
       .setViewport(0, 0, width, height)
@@ -337,27 +353,35 @@ export class PlayScene extends Phaser.Scene {
       this.session.finishPlayback();
       return;
     }
-    if (document.hidden) {
-      this.interrupt();
-      return;
-    }
-    this.lastEvents = result.events;
-    this.cancelSelection();
     const started = performance.now();
-    this.speed = Math.min(
-      1,
-      TIMING[this.shell.preferences.value.animation].cap /
-        Math.max(1, playbackBudget(result.events, TIMING[this.shell.preferences.value.animation])),
-    );
-    this.shell.update(this.session.state, true);
+    let sequenced = false;
     try {
-      await this.clock.run(
+      if (document.hidden) {
+        this.interrupt();
+        return;
+      }
+      this.lastEvents = result.events;
+      this.cancelSelection();
+      this.speed =
+        this.shell.preferences.value.animation === 'reduced'
+          ? 1
+          : Math.min(
+              1,
+              TIMING[this.shell.preferences.value.animation].cap /
+                Math.max(
+                  1,
+                  playbackBudget(result.events, TIMING[this.shell.preferences.value.animation]),
+                ),
+            );
+      this.shell.update(this.session.state, true);
+      const stages =
         this.playback?.stages(
           result.events,
           TIMING[this.shell.preferences.value.animation],
           this.autoReduced || this.shell.preferences.value.effects === 'reduced',
-        ) ?? [],
-      );
+        ) ?? [];
+      sequenced = true;
+      await this.clock.run(stages);
       const clears = result.events.filter((event) => event.type === 'RowsCleared');
       const rows = clears.reduce((sum, event) => sum + event.payload.rowIndices.length, 0);
       const points = clears.reduce((sum, event) => sum + event.payload.pointsAwarded, 0);
@@ -366,6 +390,14 @@ export class PlayScene extends Phaser.Scene {
     } catch (error) {
       if (!(error instanceof PlaybackCancelled)) throw error;
     } finally {
+      if (!sequenced) {
+        try {
+          this.reconcile();
+        } finally {
+          this.session.finishPlayback();
+          this.shell.update(this.session.state, false);
+        }
+      }
       this.lastPlaybackMs = performance.now() - started;
     }
   }

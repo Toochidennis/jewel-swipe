@@ -1,4 +1,4 @@
-import { test, expect, open, shot, idle, drag, read, tapBar } from './helpers';
+import { test, expect, open, shot, idle, drag, read, tapBar, required } from './helpers';
 import type { DebugWindow } from './helpers';
 
 test('audio waits for a gesture, respects mute; teaching turn stage timings', async ({
@@ -103,6 +103,21 @@ test('isolated special showcase plays every concept without changing the game sa
   await expect(page.getByText('Concept preview \u2014 not in gameplay')).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(6);
   await page.waitForFunction(() => Reflect.get(window, '__showcase')?.ready());
+  if (!info.project.use.isMobile) {
+    for (const height of [800, 620]) {
+      await page.setViewportSize({ width: 1280, height });
+      const gallery = required(await page.locator('.concept-gallery').boundingBox());
+      expect(gallery.x + gallery.width / 2).toBeCloseTo(640, 0);
+      for (const card of await page.locator('.concept-card').all()) {
+        const box = required(await card.boundingBox());
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(height);
+        const canvas = required(await card.locator('canvas').boundingBox());
+        expect(canvas.height).toBeGreaterThan(100);
+      }
+      await shot(page, info, `showcase-grid-1280x${height}`);
+    }
+  }
   for (const name of ['spark', 'nova', 'beam', 'magnet', 'echo', 'guardian']) {
     await page.locator(`[data-effect="${name}"]`).scrollIntoViewIfNeeded();
     await page.evaluate((name) => {

@@ -12,13 +12,12 @@ describe('presentation preferences and clock', () => {
       'fallMax',
       'rise',
       'clear',
-      'hold',
       'particleLife',
       'combo',
     ] as const)
       expect(TIMING.turbo[key]).toBeLessThan(TIMING.normal[key]);
     expect(TIMING.reduced.shake).toBe(0);
-    expect(TIMING.reduced.squash).toBe(0);
+    expect(TIMING.reduced.charge + TIMING.reduced.clear).toBeGreaterThan(400);
   });
   it('budgets transcript stages without replaying adjacent fall ticks separately', () => {
     const session = new GameSession(
@@ -32,9 +31,7 @@ describe('presentation preferences and clock', () => {
     expect(playbackBudget([], TIMING.normal)).toBe(0);
     const fall = events.find((event) => event.type === 'BarsFell');
     if (!fall) throw Error('Teaching transcript must fall');
-    expect(playbackBudget([fall, fall], TIMING.normal)).toBe(
-      TIMING.normal.fallMax + TIMING.normal.squash,
-    );
+    expect(playbackBudget([fall, fall], TIMING.normal)).toBe(TIMING.normal.fallMax);
   });
   it('persists only preferences and respects the OS default', () => {
     const data = new Map([['prismline.save.v1', 'untouched']]);

@@ -3,7 +3,7 @@ import type { GameEvent, RowDefinition } from '@prismline/game-contracts';
 import { CELL, jewel } from '../game/jewels';
 import { COLORS } from '../art/textures';
 import { Effects } from '../fx/effects';
-import type { Timing } from '../fx/timing';
+import { TIMING, type Timing } from '../fx/timing';
 import type { GameShell } from '../game/shell';
 type Values = Record<string, number>;
 export class PlaybackCancelled extends Error {}
@@ -102,24 +102,12 @@ export class Playback {
             this.scene.events.off('update', listener);
           }
           this.shell.sound.play('land');
-          await Promise.all(
-            [...falls].map(async ([id, f]) => {
-              const s = this.bars.get(id);
-              if (!s) return;
-              s.y = f.to * CELL;
-              this.fx.land(s.x + s.displayWidth / 2, s.y + CELL, t, reduced);
-              if (t.squash) {
-                const sy = s.scaleY,
-                  sx = s.scaleX;
-                s.setOrigin(0, 1);
-                s.y += CELL;
-                await this.tween(s, { scaleY: sy * 0.94, scaleX: sx * 1.02 }, t.squash / 2);
-                await this.tween(s, { scaleY: sy, scaleX: sx }, t.squash / 2);
-                s.setOrigin(0);
-                s.y = f.to * CELL;
-              }
-            }),
-          );
+          for (const [id, f] of falls) {
+            const s = this.bars.get(id);
+            if (!s) continue;
+            s.y = f.to * CELL;
+            this.fx.land(s.x + s.displayWidth / 2, s.y + CELL, t, reduced);
+          }
         });
       } else if (event.type === 'BoardShiftedUp' && events[i + 1]?.type === 'RowInserted') {
         const insert = events[++i];
@@ -158,7 +146,12 @@ export class Playback {
             this.scene.events.on('update', crop);
             try {
               await Promise.all([
-                this.tween(entering, { y: 9 * CELL }, t.rise),
+                ...insert.payload.bars.map((bar) => {
+                  const sprite = this.bars.get(bar.id);
+                  return sprite
+                    ? this.tween(sprite, { y: bar.y * CELL }, t.rise)
+                    : Promise.resolve();
+                }),
                 ...event.payload.barIds.map((id, index) => {
                   const s = this.bars.get(id);
                   const row = event.payload.toRows[index];
@@ -235,7 +228,8 @@ export class Playback {
           lights.push(light);
           this.temporary.add(light);
         }
-        await this.tween(lights, { alpha: 0.75 }, t.charge);
+        const gentle = t === TIMING.reduced;
+        await this.tween(lights, { alpha: gentle ? 0.3 : 0.75 }, t.charge);
         const sweeps = event.payload.rowIndices.map((row) => {
           const sweep = this.scene.add
             .image(-25, row * CELL + 40, 'dot')

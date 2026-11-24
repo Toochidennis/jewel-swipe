@@ -75,18 +75,29 @@ export class Sound {
   readonly scheduler = new CueScheduler();
   private context?: AudioContext;
   private master?: GainNode;
+  private noiseBuffer?: AudioBuffer;
   private sources = new Set<AudioScheduledSourceNode>();
   cuesPlayed = 0;
   constructor(private readonly preferences: Preferences) {}
   gesture = (event: Event): void => {
-    if (!event.isTrusted || document.hidden || this.scheduler.paused) return;
+    if (!event.isTrusted || document.hidden) return;
     this.scheduler.gesture();
-    if (cueGain(this.preferences.value.sound.volume, this.preferences.value.sound.muted) === 0)
-      return;
     try {
       this.context ??= new AudioContext();
-      this.master ??= this.context.createGain();
-      this.master.connect(this.context.destination);
+      if (!this.master) {
+        this.master = this.context.createGain();
+        this.master.connect(this.context.destination);
+      }
+      this.volume();
+      if (!this.noiseBuffer) {
+        this.noiseBuffer = this.context.createBuffer(
+          1,
+          Math.ceil(this.context.sampleRate * 0.4),
+          this.context.sampleRate,
+        );
+        const samples = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.2;
+      }
       if (this.context.state === 'suspended') void this.context.resume().catch(() => {});
     } catch {
       /* Sound is optional on browsers without WebAudio. */
@@ -149,15 +160,8 @@ export class Sound {
       oscillator.connect(envelope);
       sources.push(oscillator);
     }
-    const buffer = context.createBuffer(
-      1,
-      Math.ceil((context.sampleRate * scheduled.duration) / 1000),
-      context.sampleRate,
-    );
-    const samples = buffer.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.2;
     const noise = context.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = this.noiseBuffer ?? null;
     const filter = context.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = cue === 'land' ? 300 : 2200;

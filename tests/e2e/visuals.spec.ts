@@ -69,14 +69,40 @@ test('Gate 5 preferences, deterministic playback and interruption recovery', asy
   test.setTimeout(150_000);
   await open(page);
   const initial = (await read(page)).state;
+  const engine = createEngine();
+  let expected = required(
+    engine.newRun({
+      type: 'NewRun',
+      runId: initial.runId,
+      seed: 1,
+      rulesVersion: RULES_VERSION,
+      balanceVersion: BALANCE_VERSION,
+    }).state,
+  );
+  expect(initial).toEqual(expected);
+  const replay = [];
+  for (let i = 0; i < 3; i++) {
+    const move =
+      i === 0 ? { blockId: 2, targetX: 4 } : required(engine.enumerateLegalMoves(expected)[0]);
+    const result = engine.submitMove(expected, {
+      type: 'SubmitMove',
+      runId: expected.runId,
+      expectedTurn: expected.turnNumber,
+      ...move,
+    });
+    expected = required(result.state);
+    replay.push({ move, state: expected, events: result.events });
+  }
   const results = [];
   for (const mode of ['normal', 'turbo']) {
     await restore(page, initial);
     await speed(page, mode);
-    for (let i = 0; i < 3; i++) {
-      const data = await read(page);
-      await drag(page, i === 0 ? { blockId: 2, targetX: 4 } : required(data.moves[0]), isMobile);
+    for (const turn of replay) {
+      await drag(page, turn.move, isMobile);
       await idle(page);
+      const data = await read(page);
+      expect(data.state).toEqual(turn.state);
+      expect(data.events).toEqual(turn.events);
     }
     results.push(
       await page.evaluate(() => ({
@@ -113,13 +139,21 @@ test('Gate 5 preferences, deterministic playback and interruption recovery', asy
   for (const interrupt of ['skip', 'resize', 'pause', 'visibility']) {
     await restore(page, initial);
     await speed(page, 'normal');
+    await page.evaluate(() =>
+      (window as unknown as DebugWindow).__prismline.captureAtStage('falling'),
+    );
     await drag(page, { blockId: 2, targetX: 4 }, isMobile);
+    await page.waitForFunction(() => (window as unknown as DebugWindow).__prismline.captureHeld());
     const final = (await read(page)).state;
+    expect((await read(page)).busy, `busy immediately before ${interrupt}`).toBe(true);
     if (interrupt === 'skip') {
       const r = (await read(page)).board;
       await page.mouse.click(r.x + 10, r.y + 10);
     } else if (interrupt === 'resize') {
-      await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+      const viewport = required(page.viewportSize());
+      const boardWidth = (await read(page)).board.width;
+      await page.setViewportSize({ width: viewport.width, height: viewport.height - 200 });
+      await expect.poll(async () => (await read(page)).board.width).not.toBe(boardWidth);
     } else if (interrupt === 'pause') {
       await page.keyboard.press('p');
       await page.locator('#resume').click();

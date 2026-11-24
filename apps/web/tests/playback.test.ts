@@ -1,0 +1,156 @@
+import { describe, expect, it, vi } from 'vitest';
+import type * as Phaser from 'phaser';
+import type { GameEvent } from '@prismline/game-contracts';
+import { Playback } from '../src/play/playback';
+import { TIMING } from '../src/fx/timing';
+import type { GameShell } from '../src/game/shell';
+
+vi.mock('../src/fx/effects', () => ({
+  Effects: class {
+    land = vi.fn();
+    burst = vi.fn();
+  },
+}));
+vi.mock('../src/game/jewels', () => ({
+  CELL: 80,
+  jewel: (_scene: unknown, bar: { id: number }) => ({
+    id: bar.id,
+    y: 0,
+    frame: { realWidth: 80, realHeight: 80 },
+    setPosition(x: number, y: number) {
+      Object.assign(this, { x, y });
+      return this;
+    },
+    setCrop: vi.fn(),
+  }),
+}));
+
+function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
+  const on = vi.fn(),
+    off = vi.fn();
+  const pulse = {
+    destroy: vi.fn(),
+    setDepth() {
+      return this;
+    },
+  };
+  const image = () => {
+    const sprite = {
+      alpha: 1,
+      destroy: vi.fn(),
+      setOrigin: vi.fn(),
+      setDisplaySize: vi.fn(),
+      setBlendMode: vi.fn(),
+      setTint: vi.fn(),
+      setAlpha: vi.fn(),
+      setDepth: vi.fn(),
+    };
+    for (const method of [
+      sprite.setOrigin,
+      sprite.setDisplaySize,
+      sprite.setBlendMode,
+      sprite.setTint,
+      sprite.setDepth,
+    ])
+      method.mockReturnValue(sprite);
+    sprite.setAlpha.mockImplementation((alpha: number) => {
+      sprite.alpha = alpha;
+      return sprite;
+    });
+    return sprite;
+  };
+  const scene = {
+    events: { on, off },
+    add: { rectangle: () => pulse, image },
+  } as unknown as Phaser.Scene;
+  const animate = vi.fn(async (targets: object | object[], values: Record<string, number>) => {
+    for (const target of Array.isArray(targets) ? targets : [targets])
+      Object.assign(target, values);
+  });
+  const playback = new Playback(
+    scene,
+    bars,
+    { sound: { play: vi.fn() }, reward: vi.fn(), combo: vi.fn() } as unknown as GameShell,
+    { add: vi.fn() } as unknown as Phaser.GameObjects.Container,
+    vi.fn(),
+    animate,
+  );
+  return { playback, bars, animate, on, off };
+}
+describe('transcript endpoints before reconcile', () => {
+  it('fades reduced clear light from zero with a bounded peak and slow pulse cadence', async () => {
+    const bar = {
+      x: 0,
+      y: 720,
+      displayWidth: 80,
+      displayHeight: 80,
+      texture: { key: 'crystal-0-1' },
+      destroy: vi.fn(),
+    } as unknown as Phaser.GameObjects.Image;
+    const h = harness(new Map([[1, bar]]));
+    const before: number[] = [];
+    const assign = h.animate.getMockImplementation();
+    h.animate.mockImplementation(async (targets, values) => {
+      const target = Array.isArray(targets) ? targets[0] : targets;
+      if (target && 'alpha' in target && values.alpha !== undefined)
+        before.push(Number(target.alpha));
+      await assign?.(targets, values);
+    });
+    const events = [
+      {
+        type: 'RowsCleared',
+        payload: { waveIndex: 1, rowIndices: [9], removedBarIds: [1], pointsAwarded: 100 },
+      },
+    ] as GameEvent[];
+    for (const stage of h.playback.stages(events, TIMING.reduced, true)) await stage();
+    expect(before[0]).toBe(0);
+    expect(h.animate).toHaveBeenCalledWith(expect.any(Array), { alpha: 0.3 }, 200, undefined);
+    expect(h.animate).toHaveBeenCalledWith(expect.any(Array), { alpha: 0 }, 240, undefined);
+    expect(1000 / (TIMING.reduced.charge + TIMING.reduced.clear)).toBeLessThan(3);
+  });
+  it('ends every merged fall at its last engine toY, including late and early finishers', async () => {
+    const h = harness(
+      new Map(
+        [1, 2, 3].map((id) => [id, { x: 0, y: 0, displayWidth: 80 } as Phaser.GameObjects.Image]),
+      ),
+    );
+    const moves = [
+      [
+        { blockId: 1, fromY: 1, toY: 2 },
+        { blockId: 2, fromY: 3, toY: 4 },
+      ],
+      [
+        { blockId: 1, fromY: 2, toY: 3 },
+        { blockId: 3, fromY: 0, toY: 1 },
+      ],
+      [
+        { blockId: 1, fromY: 3, toY: 4 },
+        { blockId: 3, fromY: 1, toY: 2 },
+      ],
+    ];
+    const events = moves.map((moves) => ({ type: 'BarsFell', payload: { moves } })) as GameEvent[];
+    const stages = h.playback.stages(events, TIMING.normal, false);
+    expect(stages).toHaveLength(1);
+    await stages[0]?.();
+    expect([...h.bars.values()].map((bar) => bar.y)).toEqual([320, 320, 160]);
+    expect(h.on).toHaveBeenCalledWith('update', expect.any(Function));
+    expect(h.off).toHaveBeenCalledWith('update', h.on.mock.calls[0]?.[1]);
+  });
+  it('uses each insertion y and each shift destination from the transcript', async () => {
+    const h = harness(new Map([[1, { y: 400 } as Phaser.GameObjects.Image]]));
+    const events = [
+      { type: 'BoardShiftedUp', payload: { barIds: [1], toRows: [4] } },
+      {
+        type: 'RowInserted',
+        payload: {
+          bars: [
+            { id: 2, x: 0, y: 7 },
+            { id: 3, x: 1, y: 8 },
+          ],
+        },
+      },
+    ] as GameEvent[];
+    for (const stage of h.playback.stages(events, TIMING.normal, false)) await stage();
+    expect([...h.bars.values()].map((bar) => bar.y)).toEqual([320, 560, 640]);
+  });
+});

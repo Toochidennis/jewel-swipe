@@ -1,5 +1,64 @@
-import { describe, expect, it } from 'vitest';
-import { CueScheduler, cueGain, cuePitch } from '../src/audio/sound';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CueScheduler, Sound, cueGain, cuePitch } from '../src/audio/sound';
+import { Preferences } from '../src/settings';
+
+describe('trusted gesture unlock', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it.each(['paused', 'muted'] as const)(
+    'creates and resumes silently while %s and bakes noise once',
+    (mode) => {
+      vi.stubGlobal('document', { hidden: false });
+      const param = {
+        setValueAtTime: vi.fn(),
+        linearRampToValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+      };
+      const source = () => ({ frequency: param, connect: vi.fn(), start: vi.fn(), stop: vi.fn() });
+      const context = {
+        state: 'suspended',
+        sampleRate: 100,
+        currentTime: 0,
+        destination: {},
+        resume: vi.fn(async () => {
+          context.state = 'running';
+        }),
+        createGain: vi.fn(() => ({ gain: param, connect: vi.fn() })),
+        createBuffer: vi.fn(() => ({ getChannelData: () => new Float32Array(40) })),
+        createOscillator: vi.fn(source),
+        createBufferSource: vi.fn(source),
+        createBiquadFilter: vi.fn(() => ({
+          frequency: { value: 0 },
+          Q: { value: 0 },
+          connect: vi.fn(),
+        })),
+      };
+      vi.stubGlobal(
+        'AudioContext',
+        vi.fn(function () {
+          return context;
+        }),
+      );
+      const prefs = new Preferences({ getItem: () => null, setItem: vi.fn() }, false);
+      const sound = new Sound(prefs);
+      sound.scheduler.paused = mode === 'paused';
+      prefs.set({ sound: { volume: 0.5, muted: mode === 'muted' } });
+      sound.gesture({ isTrusted: false } as Event);
+      expect(context.resume).not.toHaveBeenCalled();
+      sound.gesture({ isTrusted: true } as Event);
+      expect(context.resume).toHaveBeenCalledOnce();
+      expect(context.createOscillator).not.toHaveBeenCalled();
+      expect(context.createBufferSource).not.toHaveBeenCalled();
+      sound.scheduler.paused = false;
+      prefs.set({ sound: { volume: 0.5, muted: false } });
+      sound.play('select');
+      sound.play('slide');
+      sound.gesture({ isTrusted: true } as Event);
+      expect(sound.cuesPlayed).toBe(2);
+      expect(context.createBuffer).toHaveBeenCalledOnce();
+      expect(context.createGain.mock.results[0]?.value.connect).toHaveBeenCalledOnce();
+    },
+  );
+});
 
 describe('sound scheduling without an AudioContext', () => {
   it('requires a gesture and respects pause, mute, and finite volume', () => {
