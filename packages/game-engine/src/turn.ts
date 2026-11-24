@@ -55,7 +55,13 @@ const isPrngState = (p: unknown): p is PrngState => {
     algorithm === 'sfc32' &&
     Array.isArray(words) &&
     words.length === 4 &&
-    words.every((w) => Number.isInteger(w) && w >= 0 && w <= 0xffffffff)
+    [0, 1, 2, 3].every(
+      (i) =>
+        Object.hasOwn(words, i) &&
+        Number.isInteger(words[i]) &&
+        words[i] >= 0 &&
+        words[i] <= 0xffffffff,
+    )
   );
 };
 

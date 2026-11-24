@@ -25,6 +25,13 @@ const seg = (x: number, length: 1 | 2 | 3 | 4, styleId = 0): RowSegment => ({ x,
 const NEXT: RowSegment[] = [seg(0, 2, 2), seg(3, 4, 3)];
 const engine = createEngine(fixturePreviewSource([NEXT], 2));
 
+/** [1, <hole>, 3, 4]: length 4, but index 1 is missing. */
+function sparseWords(): number[] {
+  const words = [1, 2, 3, 4];
+  Reflect.deleteProperty(words, 1);
+  return words;
+}
+
 const summary = (events: readonly GameEvent[]) => events.map((e) => [e.type, e.payload]);
 const column: BarSpec[] = [9, 8, 7, 6, 5, 4, 3, 2, 1].map((y) => [0, y, 1]);
 
@@ -269,6 +276,7 @@ describe('the preview source (ADR-0013)', () => {
     ['word above uint32', { algorithm: 'sfc32', words: [1, 2, 3, 2 ** 32] }],
     ['fractional word', { algorithm: 'sfc32', words: [1, 2, 3, 1.5] }],
     ['words not an array', { algorithm: 'sfc32', words: 'abcd' }],
+    ['sparse words (Codex G2-01)', { algorithm: 'sfc32', words: sparseWords() }],
     ['null', null],
     ['not an object', 'sfc32'],
   ])('rejects an invalid PRNG state from the source: %s', (_, prngState) => {
