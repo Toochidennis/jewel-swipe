@@ -227,14 +227,23 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
     },
   );
 
-  it('a save that is not plain JSON data is still classified by its versions', () => {
+  it('Codex G3-04: an unreadable or non-JSON save is INVALID_SNAPSHOT before any version check', () => {
     const snapshot = JSON.parse(JSON.stringify(started())) as Record<string, unknown>;
-    expect(engine.restoreRun({ ...snapshot, schemaVersion: 2, score: 0.5 })).toMatchObject({
-      reason: 'UNSUPPORTED_SCHEMA',
-    });
-    expect(engine.restoreRun({ ...snapshot, score: 0.5 })).toMatchObject({
-      reason: 'INVALID_SNAPSHOT',
-    });
+    const unreadable = (extra: Record<string, unknown>) =>
+      Object.defineProperty({ ...snapshot, ...extra }, 'score', {
+        enumerable: true,
+        get: () => {
+          throw new Error('gone');
+        },
+      });
+    for (const save of [
+      unreadable({ schemaVersion: 2 }),
+      unreadable({ rulesVersion: '1.0' }),
+      { ...snapshot, schemaVersion: 2, score: 0.5 },
+      { ...snapshot, balanceVersion: '1.0', score: 0.5 },
+    ]) {
+      expect(engine.restoreRun(save)).toMatchObject({ reason: 'INVALID_SNAPSHOT' });
+    }
   });
 
   it('a GAME_OVER save restores, and every command is then rejected with GAME_OVER', () => {

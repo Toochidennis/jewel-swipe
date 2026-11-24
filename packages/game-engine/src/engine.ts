@@ -98,7 +98,10 @@ export function newRun(command: NewRunCommand, source: PreviewSource): NewRunRes
 /**
  * Validates an untrusted save and returns a detached state (02 R10, CONTRACT §6). The save is
  * read exactly once, into a canonical JSON copy; every check runs on that copy and that copy is
- * returned (Codex G3-01, G3-03). Anything unreadable is INVALID_SNAPSHOT, never an exception.
+ * returned (Codex G3-01, G3-03). Order (ADR-0017): unreadable or not plain JSON data →
+ * INVALID_SNAPSHOT; schemaVersion present and ≠ 1 → UNSUPPORTED_SCHEMA; rules/balance version
+ * ≠ 2.0 → UNSUPPORTED_VERSION; anything else failing validateGameState → INVALID_SNAPSHOT.
+ * Never throws.
  */
 export function restoreRun(snapshot: unknown): RestoreResult {
   const incompatible = (
@@ -107,36 +110,27 @@ export function restoreRun(snapshot: unknown): RestoreResult {
   ): RestoreResult => ({ status: 'incompatible', reason, issues });
 
   let copy: unknown;
-  let copied = false;
   try {
     copy = JSON.parse(canonicalJson(snapshot));
-    copied = true;
   } catch {
-    // not plain JSON data: still report a newer schema or other versions (below) if readable
-  }
-  try {
-    const source = copied ? copy : snapshot;
-    if (typeof source === 'object' && source !== null && !Array.isArray(source)) {
-      const s = source as Record<string, unknown>;
-      if (Object.hasOwn(s, 'schemaVersion') && s.schemaVersion !== SCHEMA_VERSION) {
-        return incompatible('UNSUPPORTED_SCHEMA', [
-          `This engine reads schema ${SCHEMA_VERSION} saves.`,
-        ]);
-      }
-      if (
-        (Object.hasOwn(s, 'rulesVersion') && s.rulesVersion !== RULES_VERSION) ||
-        (Object.hasOwn(s, 'balanceVersion') && s.balanceVersion !== BALANCE_VERSION)
-      ) {
-        return incompatible('UNSUPPORTED_VERSION', [
-          `This engine supports rules ${RULES_VERSION}, balance ${BALANCE_VERSION}.`,
-        ]);
-      }
-    }
-  } catch {
-    // unreadable original (only read when it could not be copied): INVALID_SNAPSHOT below
-  }
-  if (!copied)
     return incompatible('INVALID_SNAPSHOT', ['snapshot: not readable as plain JSON data']);
+  }
+  if (typeof copy === 'object' && copy !== null && !Array.isArray(copy)) {
+    const s = copy as Record<string, unknown>;
+    if (Object.hasOwn(s, 'schemaVersion') && s.schemaVersion !== SCHEMA_VERSION) {
+      return incompatible('UNSUPPORTED_SCHEMA', [
+        `This engine reads schema ${SCHEMA_VERSION} saves.`,
+      ]);
+    }
+    if (
+      (Object.hasOwn(s, 'rulesVersion') && s.rulesVersion !== RULES_VERSION) ||
+      (Object.hasOwn(s, 'balanceVersion') && s.balanceVersion !== BALANCE_VERSION)
+    ) {
+      return incompatible('UNSUPPORTED_VERSION', [
+        `This engine supports rules ${RULES_VERSION}, balance ${BALANCE_VERSION}.`,
+      ]);
+    }
+  }
   const checked = validateGameState(copy);
   if (!checked.ok) return incompatible('INVALID_SNAPSHOT', checked.issues);
   return { status: 'ok', state: checked.value };
