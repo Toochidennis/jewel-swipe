@@ -1,0 +1,15 @@
+# npm run test:replay (2026-11-24T09:04:09Z, HEAD a25d8bc, node v26.3.0)
+
+> test:replay
+> vitest run tests/integration/replay.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ikech/projects/prismline
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  10:04:13
+   Duration  976ms (transform 44%, import 34%, tests 15%, worker 6%)
+
+exit=0

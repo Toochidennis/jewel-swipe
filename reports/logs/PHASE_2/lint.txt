@@ -1,0 +1,6 @@
+# npm run lint (2026-11-24T09:03:12Z, HEAD a25d8bc, node v26.3.0)
+
+> lint
+> eslint .
+
+exit=0
