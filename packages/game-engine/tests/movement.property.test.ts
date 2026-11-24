@@ -11,6 +11,7 @@ import {
   validateGameState,
   type BarLength,
   type GameState,
+  type LegalMove,
 } from '@prismline/game-contracts';
 import { describe, expect, it } from 'vitest';
 import { enumerateLegalMoves, validateAdvanceRow, validateSubmitMove } from '../src/index';
@@ -100,12 +101,14 @@ describe('enumeration and validation agree (07 Gate 1)', () => {
 });
 
 describe('legal slides (02 R02, R03)', () => {
-  const withMove = readyBoard.chain((state) => {
-    const moves = enumerateLegalMoves(state);
-    return moves.length === 0
-      ? fc.constant({ state, move: null })
-      : fc.constantFrom(...moves).map((move) => ({ state, move }));
-  });
+  const withMove: fc.Arbitrary<{ state: GameState; move: LegalMove | null }> = readyBoard.chain(
+    (state): fc.Arbitrary<{ state: GameState; move: LegalMove | null }> => {
+      const moves = enumerateLegalMoves(state);
+      return moves.length === 0
+        ? fc.constant({ state, move: null })
+        : fc.constantFrom(...moves).map((move) => ({ state, move }));
+    },
+  );
 
   it('change only the moved bar, only its X, keep the board overlap-free and conserve row occupancy', () => {
     fc.assert(
@@ -115,7 +118,7 @@ describe('legal slides (02 R02, R03)', () => {
         const after = applySlide(frozen.bars, move.blockId, move.targetX);
         expect(after.map((b) => b.id)).toEqual(frozen.bars.map((b) => b.id));
         after.forEach((b, i) => {
-          const was = frozen.bars[i]!;
+          const was = frozen.bars[i];
           if (b.id === move.blockId) expect(b).toEqual({ ...was, x: move.targetX });
           else expect(b).toBe(was);
         });
