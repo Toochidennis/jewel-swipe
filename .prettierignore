@@ -21,3 +21,4 @@ reports/logs/PHASE_3/simulation.json
 
 test-results/
 playwright-report/
+reports/logs/PHASE_4/e2e-results.json

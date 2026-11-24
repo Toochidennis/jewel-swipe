@@ -1,0 +1,130 @@
+
+Running 48 tests using 2 workers
+
+  -   1 [desktop] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓   2 [desktop] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past left board edge snaps and commits once (7.4s)
+  -   4 [tablet] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓   3 [desktop] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past right board edge snaps and commits once (11.2s)
+  -   6 [tablet] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past left board edge snaps and commits once
+  -   7 [tablet] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past right board edge snaps and commits once
+  -   8 [tablet] › tests\e2e\gameplay.spec.ts:80:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board
+  -   9 [tablet] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels
+  -  10 [tablet] › tests\e2e\gameplay.spec.ts:111:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input
+  -  11 [tablet] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state
+  -  12 [tablet] › tests\e2e\gameplay.spec.ts:167:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state
+  -  13 [tablet] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results
+  -  14 [tablet] › tests\e2e\gameplay.spec.ts:238:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart
+  -  15 [tablet] › tests\e2e\gameplay.spec.ts:260:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers
+  ✓   5 [desktop] › tests\e2e\gameplay.spec.ts:80:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board (8.6s)
+  ✓  17 [desktop] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels (13.9s)
+  ✓  18 [desktop] › tests\e2e\gameplay.spec.ts:111:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input (14.5s)
+  ✓  16 [tablet] › tests\e2e\gameplay.spec.ts:297:1 › four-viewport layout and visual regression evidence; complete run and retry (2.7m)
+  ✘  19 [desktop] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state (1.8m)
+  ✓  21 [mobile] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls (38.3s)
+  ✓  20 [desktop] › tests\e2e\gameplay.spec.ts:167:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state (40.3s)
+  ✓  22 [mobile] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past left board edge snaps and commits once (1.0m)
+  ✓  24 [mobile] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past right board edge snaps and commits once (23.6s)
+  ✓  25 [mobile] › tests\e2e\gameplay.spec.ts:80:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board (9.7s)
+  ✘  23 [desktop] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results (1.4m)
+  ✓  26 [mobile] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels (35.7s)
+  ✓  27 [desktop] › tests\e2e\gameplay.spec.ts:238:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart (34.9s)
+  ✓  28 [mobile] › tests\e2e\gameplay.spec.ts:111:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input (19.3s)
+  ✓  30 [mobile] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state (28.3s)
+  ✓  29 [desktop] › tests\e2e\gameplay.spec.ts:260:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers (45.2s)
+  ✓  31 [mobile] › tests\e2e\gameplay.spec.ts:167:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state (38.7s)
+  ✘  33 [mobile] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results (2.0m)
+  ✓  34 [mobile] › tests\e2e\gameplay.spec.ts:238:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart (35.9s)
+  ✓  32 [desktop] › tests\e2e\gameplay.spec.ts:297:1 › four-viewport layout and visual regression evidence; complete run and retry (3.7m)
+  ✓  35 [mobile] › tests\e2e\gameplay.spec.ts:260:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers (15.9s)
+  -  37 [small] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  -  38 [small] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past left board edge snaps and commits once
+  -  39 [small] › tests\e2e\gameplay.spec.ts:48:5 › real input and authoritative engine parity › release past right board edge snaps and commits once
+  -  40 [small] › tests\e2e\gameplay.spec.ts:80:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board
+  -  41 [small] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels
+  -  42 [small] › tests\e2e\gameplay.spec.ts:111:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input
+  -  43 [small] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state
+  -  44 [small] › tests\e2e\gameplay.spec.ts:167:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state
+  -  45 [small] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results
+  -  46 [small] › tests\e2e\gameplay.spec.ts:238:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart
+  -  47 [small] › tests\e2e\gameplay.spec.ts:260:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers
+  ✓  36 [mobile] › tests\e2e\gameplay.spec.ts:297:1 › four-viewport layout and visual regression evidence; complete run and retry (2.3m)
+  ✓  48 [small] › tests\e2e\gameplay.spec.ts:297:1 › four-viewport layout and visual regression evidence; complete run and retry (1.9m)
+
+
+  1) [desktop] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state 
+
+    Test timeout of 60000ms exceeded.
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\artifacts\gameplay-real-input-and-au-998cc-s-the-resolved-engine-state-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\artifacts\gameplay-real-input-and-au-998cc-s-the-resolved-engine-state-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\artifacts\gameplay-real-input-and-au-998cc-s-the-resolved-engine-state-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\artifacts\gameplay-real-input-and-au-998cc-s-the-resolved-engine-state-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('#status')
+    Expected substring: "Cleared 1 row, +100"
+    Received string:    "Bar 6, length 1, row 8, column 7; can move to columns 1, 2, 3, 4, 5, 6, 8. Preview column 7."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('#status') with timeout 5000ms
+      - waiting for locator('#status')
+        10 × locator resolved to <p id="status" role="status" class="sr-only" aria-live="polite">Bar 6, length 1, row 8, column 7; can move to col…</p>
+           - unexpected value "Bar 6, length 1, row 8, column 7; can move to columns 1, 2, 3, 4, 5, 6, 8. Preview column 7."
+
+
+      223 |       await idle(page);
+      224 |       expect((await read(page)).state.turnNumber).toBe(turn + 1);
+    > 225 |       if (turn === 0) await expect(page.locator('#status')).toContainText('Cleared 1 row, +100');
+          |                                                             ^
+      226 |     }
+      227 |     const before = await read(page);
+      228 |     await tapBar(page, required(before.moves[0]).blockId, isMobile);
+        at C:\Users\ikech\projects\prismline-g4ui\tests\e2e\gameplay.spec.ts:225:61
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\artifacts\gameplay-real-input-and-au-d6fd1-ncellation-and-live-results-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\artifacts\gameplay-real-input-and-au-d6fd1-ncellation-and-live-results-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\artifacts\gameplay-real-input-and-au-d6fd1-ncellation-and-live-results-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\artifacts\gameplay-real-input-and-au-d6fd1-ncellation-and-live-results-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results 
+
+    Test timeout of 60000ms exceeded.
+
+    Tearing down "context" exceeded the test timeout of 60000ms.
+
+    Error: End of central directory record signature not found. Either not a zip file, or file is truncated.
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\artifacts\gameplay-real-input-and-au-d6fd1-ncellation-and-live-results-mobile\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\artifacts\gameplay-real-input-and-au-d6fd1-ncellation-and-live-results-mobile\error-context.md
+
+  3 failed
+    [desktop] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state 
+    [desktop] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results 
+    [mobile] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results 
+  23 skipped
+  22 passed (13.6m)

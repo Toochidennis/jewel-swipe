@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [desktop] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state (12.1s)
+  ✓  2 [desktop] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results (39.1s)
+  ✓  3 [mobile] › tests\e2e\gameplay.spec.ts:154:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state (11.3s)
+  ✓  4 [mobile] › tests\e2e\gameplay.spec.ts:188:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results (26.7s)
+
+  4 passed (2.0m)

@@ -1,0 +1,28 @@
+
+> test:coverage
+> vitest run --coverage
+
+
+ RUN  v5.1.1 C:/Users/ikech/projects/prismline-g4ui
+      Coverage enabled with v8
+
+
+ Test Files  25 passed (25)
+      Tests  522 passed (522)
+   Start at  16:30:15
+   Duration  12.09s (tests 68%, import 14%, transform 11%, worker 7%)
+
+    Isolate  25 workers spawned · ~428ms startup each (spawn + environment, per file)
+             at least ~3.14s faster with isolate: false — reuses workers across files instead of one per file
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+No files with missing coverage.
+14 files fully covered.
+2 empty files skipped.
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 1011/1011 )
+Branches     : 100% ( 530/530 )
+Functions    : 100% ( 202/202 )
+Lines        : 100% ( 841/841 )
+================================================================================
