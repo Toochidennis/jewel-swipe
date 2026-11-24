@@ -95,7 +95,10 @@ export function newRun(command: NewRunCommand, source: PreviewSource): NewRunRes
   return { status: 'accepted', state, events: t.events, rejection: null };
 }
 
-/** Validates an untrusted save and returns a detached state (02 R10, CONTRACT §6). */
+/**
+ * Validates an untrusted save and returns a detached state (02 R10, CONTRACT §6). Any value
+ * that can't be read or serialized is INVALID_SNAPSHOT, never an exception.
+ */
 export function restoreRun(snapshot: unknown): RestoreResult {
   const incompatible = (
     reason: 'UNSUPPORTED_SCHEMA' | 'UNSUPPORTED_VERSION' | 'INVALID_SNAPSHOT',
@@ -119,12 +122,15 @@ export function restoreRun(snapshot: unknown): RestoreResult {
         ]);
       }
     }
+    // Detach first, then validate and return that same copy (Codex G3-01): the copy is the
+    // canonical JSON form, so anything the save format can't carry fails validation here.
+    const copy: unknown = JSON.parse(canonicalJson(snapshot));
+    const checked = validateGameState(copy);
+    if (!checked.ok) return incompatible('INVALID_SNAPSHOT', checked.issues);
+    return { status: 'ok', state: checked.value };
   } catch {
     return incompatible('INVALID_SNAPSHOT', ['snapshot: value could not be read']);
   }
-  const checked = validateGameState(snapshot);
-  if (!checked.ok) return incompatible('INVALID_SNAPSHOT', checked.issues);
-  return { status: 'ok', state: detached(checked.value) };
 }
 
 /** A detached copy of the state in canonical key order: the save format (CONTRACT §6). */

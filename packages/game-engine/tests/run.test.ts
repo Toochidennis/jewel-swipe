@@ -164,6 +164,12 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
       'INVALID_SNAPSHOT',
     ],
     ['an array', () => [], 'INVALID_SNAPSHOT'],
+    [
+      // Codex G3-01: the returned copy must be the validated one (JSON drops non-enumerable keys)
+      'a non-enumerable required field',
+      (s) => Object.defineProperty({ ...s }, 'seed', { value: 1, enumerable: false }),
+      'INVALID_SNAPSHOT',
+    ],
     ['schema 2', (s) => ({ ...s, schemaVersion: 2 }), 'UNSUPPORTED_SCHEMA'],
     ['other rules', (s) => ({ ...s, rulesVersion: '1.0' }), 'UNSUPPORTED_VERSION'],
     ['other balance', (s) => ({ ...s, balanceVersion: '1.0' }), 'UNSUPPORTED_VERSION'],
@@ -183,6 +189,25 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
     const result = engine.restoreRun(corrupt(snapshot));
     expect(result).toMatchObject({ status: 'incompatible', reason });
     if (result.status === 'incompatible') expect(result.issues.length).toBeGreaterThan(0);
+  });
+
+  it('Codex G3-01: a field that starts failing on any later read never escapes and never yields an invalid state', () => {
+    const snapshot = JSON.parse(JSON.stringify(started())) as Record<string, unknown>;
+    for (let limit = 0; limit <= 12; limit++) {
+      let reads = 0;
+      const flaky = Object.defineProperty({ ...snapshot }, 'score', {
+        enumerable: true,
+        get: () => {
+          reads += 1;
+          if (reads > limit) throw new Error('gone');
+          return 0;
+        },
+      });
+      const result = engine.restoreRun(flaky);
+      if (result.status === 'ok')
+        expect(validateGameState(result.state)).toMatchObject({ ok: true });
+      else expect(result.reason).toBe('INVALID_SNAPSHOT');
+    }
   });
 
   it('a GAME_OVER save restores, and every command is then rejected with GAME_OVER', () => {

@@ -9,6 +9,7 @@ shards="${SIM_SHARDS:-4}"
 config=tests/tools/vitest.config.ts
 task=tests/tools/simulate.task.ts
 rm -rf reports/logs/PHASE_3/simulation
+mkdir -p reports/logs/PHASE_3  # Codex G3-02: shard logs are written here
 size=$(( (total + shards - 1) / shards ))
 pids=()
 for ((i = 0; i < shards; i++)); do
