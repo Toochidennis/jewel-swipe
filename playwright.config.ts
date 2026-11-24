@@ -46,6 +46,20 @@ export default defineConfig({
       },
     },
     {
+      name: 'phone',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: 'desktop-short',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 620 } },
+    },
+    {
       name: 'small',
       use: {
         ...devices['Desktop Chrome'],
