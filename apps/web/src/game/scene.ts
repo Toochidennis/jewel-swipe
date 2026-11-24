@@ -67,6 +67,7 @@ export class PlayScene extends Phaser.Scene {
     surface.addEventListener('pointermove', this.move);
     surface.addEventListener('pointerup', this.up);
     surface.addEventListener('pointercancel', this.cancel);
+    surface.addEventListener('lostpointercapture', this.cancel);
     this.game.canvas.addEventListener('webglcontextlost', this.contextLost);
     this.game.canvas.addEventListener('webglcontextrestored', this.contextRestored);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -77,6 +78,7 @@ export class PlayScene extends Phaser.Scene {
       surface.removeEventListener('pointermove', this.move);
       surface.removeEventListener('pointerup', this.up);
       surface.removeEventListener('pointercancel', this.cancel);
+      surface.removeEventListener('lostpointercapture', this.cancel);
       this.game.canvas.removeEventListener('webglcontextlost', this.contextLost);
       this.game.canvas.removeEventListener('webglcontextrestored', this.contextRestored);
       this.ready = false;

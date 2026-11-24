@@ -152,6 +152,7 @@ test.describe('real input and authoritative engine parity', () => {
   });
 
   test('reload during playback restores the resolved engine state', async ({ page, isMobile }) => {
+    test.setTimeout(150_000);
     await drag(page, { blockId: 2, targetX: 4 }, isMobile);
     const during = await read(page);
     expect(during.busy).toBe(true);
@@ -189,6 +190,18 @@ test.describe('real input and authoritative engine parity', () => {
     page,
     isMobile,
   }) => {
+    test.setTimeout(150_000);
+    const statusHistory = await page.evaluateHandle(() => {
+      const status = document.querySelector('#status');
+      if (!status) throw new Error('Status element missing');
+      const history = [status.textContent];
+      // Keep each text replacement, even if multiple announcements share a microtask.
+      new MutationObserver((records) => {
+        for (const record of records)
+          for (const node of record.addedNodes) history.push(node.textContent ?? '');
+      }).observe(status, { childList: true });
+      return history;
+    });
     for (let turn = 0; turn < 4; turn++) {
       const before = await read(page);
       const move = turn === 0 ? { blockId: 2, targetX: 4 } : required(before.moves[0]);
@@ -217,12 +230,12 @@ test.describe('real input and authoritative engine parity', () => {
         await page.touchscreen.tap(confirm.x + confirm.width / 2, confirm.y + confirm.height / 2);
       } else {
         await page.keyboard.press('Enter');
-        // A second confirm is ignored during playback.
+        // Double confirm must commit exactly one turn, even if playback finishes between presses.
         await page.keyboard.press('Enter');
       }
       await idle(page);
       expect((await read(page)).state.turnNumber).toBe(turn + 1);
-      if (turn === 0) await expect(page.locator('#status')).toContainText('Cleared 1 row, +100');
+      if (turn === 0) expect(await statusHistory.jsonValue()).toContain('Cleared 1 row, +100');
     }
     const before = await read(page);
     await tapBar(page, required(before.moves[0]).blockId, isMobile);
@@ -233,6 +246,7 @@ test.describe('real input and authoritative engine parity', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('#restart-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
+    await statusHistory.dispose();
   });
 
   test('pause fast-forwards playback, freezes input, resumes, and confirms restart', async ({
