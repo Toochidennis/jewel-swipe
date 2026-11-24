@@ -78,6 +78,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
+      'test-results/**',
+      'playwright-report/**',
       // metaswarm-provided tooling, not Prismline source
       'scripts/beads-*.ts',
       'bin/**',

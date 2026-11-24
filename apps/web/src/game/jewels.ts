@@ -68,10 +68,6 @@ export function jewel(
   );
   g.lineStyle(1.5, 0xffffff, 0.38).lineBetween(15, 5, w - 7, 5);
   g.lineStyle(1, 0x071824, 0.45).lineBetween(17, h - 11, w - 14, h - 11);
-  // A small cut mark adds a non-colour material cue without implying matching rules.
-  g.lineStyle(2, 0xffffff, 0.35)
-    .lineBetween(w / 2 - 4, 29, w / 2 + 2, 23)
-    .lineBetween(w / 2 + 2, 23, w / 2 + 8, 29);
   return g;
 }
 

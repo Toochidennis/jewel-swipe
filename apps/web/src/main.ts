@@ -4,7 +4,7 @@ import * as Phaser from 'phaser';
 import { GameSession, type SaveStore } from './game/session';
 import { PlayScene } from './game/scene';
 import { GameShell } from './game/shell';
-import type { GameState, LegalMove } from '@prismline/game-contracts';
+import type { GameEvent, GameState, LegalMove, RowDefinition } from '@prismline/game-contracts';
 
 function seed(): number {
   const value = new URLSearchParams(location.search).get('seed');
@@ -48,6 +48,12 @@ declare global {
       getState(): GameState;
       getLegalMoves(): readonly LegalMove[];
       isBusy(): boolean;
+      getEvents(): readonly GameEvent[];
+      getDisplayedPreview(): RowDefinition | null;
+      getPresentation(): { id: number; x: number; y: number }[];
+      getSelection(): { blockId: number; x: number } | null;
+      isPaused(): boolean;
+      getTopRowMarkers(): readonly number[];
       boardRect(): CssRect;
       previewRect(): CssRect;
     };
@@ -67,6 +73,13 @@ if (import.meta.env.DEV) {
     getState: () => session.snapshot(),
     getLegalMoves: () => session.legalMoves().map((move) => ({ ...move })),
     isBusy: () => session.isBusy,
+    getEvents: () => scene.lastEvents,
+    getDisplayedPreview: () => scene.displayedPreview,
+    getPresentation: () => scene.presentation(),
+    getSelection: () =>
+      scene.chosen.bar ? { blockId: scene.chosen.bar.id, x: scene.chosen.x } : null,
+    isPaused: () => scene.paused,
+    getTopRowMarkers: () => [...scene.topRowMarkers],
     boardRect: () => rect(0, 800),
     previewRect: () => rect(864, 80),
   });

@@ -1,10 +1,13 @@
 import * as Phaser from 'phaser';
 import type { Bar, GameEvent, RowDefinition } from '@prismline/game-contracts';
+import { BarSelection } from './selection';
 import { CELL, drawPreview, jewel } from './jewels';
 import type { GameSession, SessionResult } from './session';
 import type { GameShell } from './shell';
 
 interface Drag {
+  moved: boolean;
+  startX: number;
   pointerId: number;
   bar: Bar;
   offset: number;
@@ -13,6 +16,9 @@ interface Drag {
 }
 /** Event coordinates are presentation instructions, never a second simulation. */
 export class PlayScene extends Phaser.Scene {
+  readonly chosen: BarSelection;
+  paused = false;
+  private focusedId: number | undefined;
   private readonly bars = new Map<number, Phaser.GameObjects.Graphics>();
   private grid!: Phaser.GameObjects.Graphics;
   private selection!: Phaser.GameObjects.Graphics;
@@ -22,6 +28,12 @@ export class PlayScene extends Phaser.Scene {
   private generation = 0;
   private readonly pending = new Set<() => void>();
   private speed = 1;
+  lastEvents: readonly GameEvent[] = [];
+  displayedPreview: RowDefinition | null = null;
+  topRowMarkers: number[] = [];
+  presentation() {
+    return [...this.bars].map(([id, sprite]) => ({ id, x: sprite.x / CELL, y: sprite.y / CELL }));
+  }
   private resizeObserver?: ResizeObserver;
 
   constructor(
@@ -29,6 +41,7 @@ export class PlayScene extends Phaser.Scene {
     private readonly shell: GameShell,
   ) {
     super('atelier');
+    this.chosen = new BarSelection(session);
   }
   create(): void {
     this.grid = this.add.graphics().setDepth(-2);
@@ -89,7 +102,16 @@ export class PlayScene extends Phaser.Scene {
     for (const bar of this.session.state.bars)
       this.bars.set(bar.id, jewel(this, bar).setPosition(bar.x * CELL, bar.y * CELL));
     this.setPreview(this.session.state.nextRow);
+    this.chosen.cancel();
+    this.shell.selectionChanged(this.chosen);
     this.selection.clear();
+    this.topRowMarkers = [];
+    if (this.session.state.phase === 'GAME_OVER') {
+      for (const bar of this.session.state.bars.filter((item) => item.y === 0)) {
+        this.outline(bar, bar.x, 0xff7185, 5);
+        this.topRowMarkers.push(bar.id);
+      }
+    }
     this.grid.clear();
     const danger = this.session.state.bars.some((bar) => bar.y <= 2);
     for (let y = 0; y < 10; y++)
@@ -108,8 +130,92 @@ export class PlayScene extends Phaser.Scene {
     this.shell.update(this.session.state, this.session.isBusy);
   }
   private setPreview(row: RowDefinition | null): void {
+    this.displayedPreview = row;
     this.preview?.destroy();
     this.preview = drawPreview(this, row);
+  }
+  private outline(bar: Bar, x: number, color = 0x43d4d0, width = 3): void {
+    this.selection
+      .lineStyle(width, color)
+      .strokeRoundedRect(x * CELL + 4, bar.y * CELL + 4, bar.length * CELL - 8, CELL - 8, 9);
+  }
+  private showSelection(): void {
+    this.selection.clear();
+    const bar = this.chosen.bar;
+    if (bar) {
+      for (const x of this.chosen.targets)
+        this.selection
+          .fillStyle(0x43d4d0, 0.12)
+          .fillRoundedRect(x * CELL + 4, bar.y * CELL + 4, bar.length * CELL - 8, CELL - 8, 9);
+      this.outline(bar, this.chosen.x);
+      this.bars.get(bar.id)?.setPosition(this.chosen.x * CELL, bar.y * CELL);
+    }
+    this.shell.selectionChanged(this.chosen);
+  }
+  selectBar(id: number): void {
+    if (this.paused || this.session.isBusy) return;
+    this.cancelSelection();
+    if (this.chosen.select(id)) this.showSelection();
+  }
+  stepSelection(direction: -1 | 1): void {
+    if (this.paused || this.session.isBusy) return;
+    this.chosen.step(direction);
+    this.showSelection();
+  }
+  confirmSelection(): void {
+    if (this.paused || this.session.isBusy) return;
+    const result = this.chosen.commit();
+    this.shell.selectionChanged(this.chosen);
+    this.selection.clear();
+    if (result) void this.play(result);
+    else this.reconcile();
+    this.shell.surface.focus({ preventScroll: true });
+  }
+  cancelSelection(): void {
+    this.cancelDrag();
+    const bar = this.chosen.bar;
+    if (bar) this.bars.get(bar.id)?.setPosition(bar.x * CELL, bar.y * CELL);
+    this.chosen.cancel();
+    this.selection?.clear();
+    this.shell.selectionChanged(this.chosen);
+  }
+  get hasSelection(): boolean {
+    return !!this.chosen.bar || !!this.drag;
+  }
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) this.interrupt();
+  }
+  keyboard(key: string): boolean {
+    if (this.paused || this.session.isBusy || this.session.state.phase !== 'READY') return false;
+    if (this.chosen.bar) {
+      if (key === 'ArrowLeft' || key === 'ArrowRight')
+        this.stepSelection(key === 'ArrowLeft' ? -1 : 1);
+      else if (key === 'Enter' || key === ' ') this.confirmSelection();
+      else if (key === 'Escape') this.cancelSelection();
+      else return false;
+      return true;
+    }
+    const bars = [...this.session.state.bars].sort((a, b) => a.y - b.y || a.x - b.x);
+    if (!bars.length) return false;
+    let index = bars.findIndex((bar) => bar.id === this.focusedId);
+    if (key.startsWith('Arrow')) {
+      index =
+        (index + (key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1) + bars.length) % bars.length;
+      const bar = bars[index];
+      if (bar) {
+        this.focusedId = bar.id;
+        this.selection.clear();
+        this.outline(bar, bar.x);
+        this.shell.message(
+          `Bar ${bar.id}, length ${bar.length}, row ${bar.y + 1}, column ${bar.x + 1}. Enter to select.`,
+        );
+      }
+    } else if (key === 'Enter' || key === ' ') {
+      const bar = bars[index < 0 ? 0 : index];
+      if (bar) this.selectBar(bar.id);
+    } else return false;
+    return true;
   }
   cancelDrag(): void {
     const drag = this.drag;
@@ -123,7 +229,7 @@ export class PlayScene extends Phaser.Scene {
   interrupt(): void {
     if (!this.ready) return;
     this.generation++;
-    this.cancelDrag();
+    this.cancelSelection();
     this.tweens.killAll();
     for (const resolve of this.pending) resolve();
     this.pending.clear();
@@ -139,6 +245,8 @@ export class PlayScene extends Phaser.Scene {
       this.interrupt();
       return;
     }
+    this.lastEvents = result.events;
+    this.cancelSelection();
     const generation = ++this.generation;
     // Bound long chains to about five seconds, while preserving every event's order.
     this.speed = Math.min(1, 5000 / Math.max(1, result.events.length * 160));
@@ -152,6 +260,11 @@ export class PlayScene extends Phaser.Scene {
       if (generation === this.generation) {
         this.session.finishPlayback();
         this.reconcile();
+        const clears = result.events.filter((event) => event.type === 'RowsCleared');
+        const rows = clears.reduce((sum, event) => sum + event.payload.rowIndices.length, 0);
+        const points = clears.reduce((sum, event) => sum + event.payload.pointsAwarded, 0);
+        if (rows && this.session.state.phase !== 'GAME_OVER')
+          this.shell.message(`Cleared ${rows} ${rows === 1 ? 'row' : 'rows'}, +${points}`);
       }
     }
   }
@@ -269,6 +382,7 @@ export class PlayScene extends Phaser.Scene {
   private readonly down = (event: PointerEvent): void => {
     if (
       !this.ready ||
+      this.paused ||
       this.drag ||
       this.session.isBusy ||
       this.session.state.phase !== 'READY' ||
@@ -284,21 +398,19 @@ export class PlayScene extends Phaser.Scene {
         point.y < (bar.y + 1) * CELL,
     );
     if (!bar) return;
+    this.cancelSelection();
     const sprite = this.bars.get(bar.id);
     if (!sprite) return;
     const targets = this.session.legalTargets(bar.id);
     if (targets.length === 0) {
-      this.shell.message('This jewel cannot slide. Try another.');
-      const outline = this.add.graphics().setDepth(11);
-      outline
-        .lineStyle(3, 0xff7185)
-        .strokeRoundedRect(bar.x * CELL + 4, bar.y * CELL + 4, bar.length * CELL - 8, CELL - 8, 9);
-      void this.tween(outline, { alpha: 0 }, 180).then(() => outline.destroy());
+      this.selectBar(bar.id);
       return;
     }
     event.preventDefault();
     this.shell.surface.setPointerCapture(event.pointerId);
     this.drag = {
+      moved: false,
+      startX: point.x,
       pointerId: event.pointerId,
       bar,
       sprite,
@@ -323,6 +435,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     event.preventDefault();
+    if (Math.abs(point.x - drag.startX) > 8) drag.moved = true;
     const x = (point.x - drag.offset) / CELL;
     drag.sprite.x =
       Phaser.Math.Clamp(x, Math.min(...drag.targets), Math.max(...drag.targets)) * CELL;
@@ -339,7 +452,8 @@ export class PlayScene extends Phaser.Scene {
       drag.bar.x,
     );
     this.cancelDrag();
-    if (target !== drag.bar.x) void this.play(this.session.submit(drag.bar.id, target));
+    if (!drag.moved) this.selectBar(drag.bar.id);
+    else if (target !== drag.bar.x) void this.play(this.session.submit(drag.bar.id, target));
   };
   private readonly cancel = (event: PointerEvent): void => {
     if (this.drag?.pointerId === event.pointerId) this.cancelDrag();
