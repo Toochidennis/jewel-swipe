@@ -2,6 +2,39 @@ import { createEngine } from '@prismline/game-engine';
 import { BALANCE_VERSION, RULES_VERSION } from '@prismline/game-contracts';
 import { test, expect, open, read, idle, drag, tapBar, shot, required, tabTo } from './helpers';
 
+function expectDrawnPreview(data: Awaited<ReturnType<typeof read>>) {
+  const colors = [0xff7185, 0x43d4d0, 0xffc66d, 0x6daefb, 0xb49afa];
+  const bars = data.state.nextRow?.bars ?? [];
+  // Inspect the actual Phaser display objects and their renderer command buffers.
+  expect(data.previewGraphics).toHaveLength(bars.length);
+  for (const [index, bar] of bars.entries()) {
+    const graphic = required(data.previewGraphics[index]);
+    expect(graphic.x).toBe(bar.x * 80);
+    expect(graphic.y).toBe(864);
+    const color = required(colors[bar.styleId % colors.length]);
+    const fill = graphic.commands.indexOf(color) - 1;
+    expect(fill).toBeGreaterThanOrEqual(0);
+    expect(graphic.commands.slice(fill, fill + 16)).toEqual([
+      7,
+      color,
+      1,
+      1,
+      5,
+      4,
+      14,
+      4,
+      14,
+      4,
+      4,
+      bar.length * 80 - 14,
+      4,
+      4,
+      bar.length * 80 - 4,
+      14,
+    ]);
+  }
+}
+
 test.describe('real input and authoritative engine parity', () => {
   test.beforeEach(async ({ page }, info) => {
     test.skip(
@@ -9,6 +42,70 @@ test.describe('real input and authoritative engine parity', () => {
       'Interaction matrix: desktop mouse/keyboard and mobile touch.',
     );
     await open(page);
+  });
+
+  for (const edge of ['left', 'right'] as const) {
+    test(`release past ${edge} board edge snaps and commits once`, async ({ page, isMobile }) => {
+      // Put the movable teaching bar in the interior so both legal ends differ from its start.
+      const initial = await read(page);
+      const save = {
+        ...initial.state,
+        bars: initial.state.bars.map((bar) => (bar.id === 2 ? { ...bar, x: 3 } : bar)),
+      };
+      expect(createEngine().restoreRun(save).status).toBe('ok');
+      await page.evaluate(
+        (state) => localStorage.setItem('prismline.save.v1', JSON.stringify(state)),
+        save,
+      );
+      await page.reload();
+      await idle(page);
+      const before = await read(page);
+      const targets = before.moves.filter((move) => move.blockId === 2);
+      const move = required(
+        targets.sort((a, b) => a.targetX - b.targetX)[edge === 'left' ? 0 : targets.length - 1],
+      );
+      await drag(page, move, isMobile, true, edge === 'left' ? -4 : 5);
+      await idle(page);
+      const after = await read(page);
+      expect(after.state.turnNumber).toBe(before.state.turnNumber + 1);
+      expect(
+        after.events
+          .filter((event) => event.type === 'MoveCommitted')
+          .map((event) => event.payload.toX),
+      ).toEqual([move.targetX]);
+      expectDrawnPreview(after);
+    });
+  }
+
+  test('bottom-row drag tolerates 0.6 cell below the board', async ({ page, isMobile }) => {
+    const before = await read(page);
+    expect(required(before.state.bars.find((bar) => bar.id === 2)).y).toBe(9);
+    await drag(page, { blockId: 2, targetX: 4 }, isMobile, true, 0, false, 1.1);
+    await idle(page);
+    const after = await read(page);
+    expect(after.state.turnNumber).toBe(1);
+    expect(after.events.filter((event) => event.type === 'MoveCommitted')).toHaveLength(1);
+    expectDrawnPreview(after);
+  });
+
+  test('wobbly tap selects, resize preserves its preview, deliberate departure cancels', async ({
+    page,
+    isMobile,
+  }) => {
+    const before = await read(page);
+    const cell = before.board.width / 8;
+    await drag(page, { blockId: 2, targetX: 2 }, isMobile, true, 7 / cell);
+    expect((await read(page)).selected?.blockId).toBe(2);
+    await page.locator('#right').click();
+    const selected = (await read(page)).selected;
+    const viewport = required(page.viewportSize());
+    await page.setViewportSize({ width: viewport.width - 8, height: viewport.height - 32 });
+    await expect.poll(async () => (await read(page)).board.width).not.toBe(before.board.width);
+    expect((await read(page)).selected).toEqual(selected);
+    await page.locator('#cancel').click();
+    await drag(page, { blockId: 2, targetX: 4 }, isMobile, true, 0, false, -2);
+    expect((await read(page)).state).toEqual(before.state);
+    await expect(page.locator('#status')).toHaveText('Slide a jewel. Let gravity make room.');
   });
 
   test('long drag, clamping, exact preview, duplicate and stale input', async ({
@@ -51,6 +148,7 @@ test.describe('real input and authoritative engine parity', () => {
     expect((await read(page)).events).toEqual(expected.events);
     await idle(page);
     expect((await read(page)).state).toEqual(expected.state);
+    expectDrawnPreview(await read(page));
   });
 
   test('reload during playback restores the resolved engine state', async ({ page, isMobile }) => {
@@ -217,6 +315,28 @@ test('four-viewport layout and visual regression evidence; complete run and retr
   expect(start.board.width / start.board.height).toBeCloseTo(8 / 10, 5);
   expect(start.board.width / 8).toBeCloseTo(start.board.height / 10, 5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const baselines = await page.evaluate(() => {
+    const baseline = (node: Element) => {
+      const marker = document.createElement('span');
+      marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      node.append(marker);
+      const y = marker.getBoundingClientRect().top;
+      marker.remove();
+      return y;
+    };
+    return {
+      labels: [...document.querySelectorAll('.hud .label')].map(baseline),
+      values: [...document.querySelectorAll('.hud output')].map(baseline),
+    };
+  });
+  for (const positions of [baselines.labels, baselines.values])
+    expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(0.1);
+  const pause = required(await page.locator('#pause').boundingBox());
+  const masthead = required(await page.locator('.masthead').boundingBox());
+  const hud = required(await page.locator('.hud').boundingBox());
+  expect(pause.y).toBeGreaterThanOrEqual(masthead.y);
+  expect(pause.y + pause.height).toBeLessThanOrEqual(masthead.y + masthead.height);
+  expect(pause.y + pause.height).toBeLessThan(hud.y);
   await shot(page, info, 'start');
   await tapBar(page, 2, isMobile);
   await expect(page.locator('#selection-controls')).toBeVisible();

@@ -43,14 +43,14 @@ button:disabled {
   --board: min(
     100vw - 32px,
     424px,
-    (100svh - 202px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640 / 944
+    (100svh - 212px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640 / 944
   );
   width: min(100%, 472px);
   margin: auto;
   padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
 }
 .masthead {
-  height: 34px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -93,7 +93,8 @@ button:disabled {
   font-weight: 700;
 }
 output {
-  display: block;
+  display: flex;
+  align-items: baseline;
   font-size: 18px;
   font-weight: 650;
   line-height: 1.4;
@@ -295,7 +296,7 @@ dialog p {
     --board: min(
       100vw - 32px,
       424px,
-      (100svh - 228px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640 / 944
+      (100svh - 238px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640 / 944
     );
     padding-top: 28px;
   }
@@ -307,14 +308,14 @@ dialog p {
   .atelier {
     --board: min(
       100vw - 24px,
-      (100svh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640 / 944
+      (100svh - 206px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640 / 944
     );
     padding-left: 12px;
     padding-right: 12px;
   }
   .masthead {
     margin-bottom: 4px;
-    height: 28px;
+    height: 44px;
   }
   .hud {
     margin-bottom: 6px;

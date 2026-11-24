@@ -25,7 +25,7 @@ export class GameShell {
   ) {
     element('#app').innerHTML = `
       <main class="atelier" aria-label="Prismline puzzle game">
-        <header class="masthead"><span class="wordmark"><span class="brand-mark" aria-hidden="true">&#9671;</span> PRISMLINE</span><button id="pause" class="quiet" type="button">Pause</button></header>
+        <header class="masthead"><span class="wordmark"><span class="brand-mark" aria-hidden="true">&#9671;</span> PRISMLINE</span><button id="pause" class="quiet" type="button" aria-label="Pause" title="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button></header>
         <section class="hud" aria-label="Run statistics">
           <div class="score-stat"><span class="label">SCORE</span><output id="score">0</output></div>
           <div><span class="label">BEST</span><output id="best">0</output></div>

@@ -14,6 +14,7 @@ interface Hooks {
   isBusy(): boolean;
   getEvents(): GameEvent[];
   getDisplayedPreview(): RowDefinition | null;
+  getPreviewGraphics(): { x: number; y: number; commands: number[] }[];
   getPresentation(): { id: number; x: number; y: number }[];
   getSelection(): { blockId: number; x: number } | null;
   isPaused(): boolean;
@@ -70,6 +71,7 @@ export async function read(page: Page) {
       busy: h.isBusy(),
       events: h.getEvents(),
       preview: h.getDisplayedPreview(),
+      previewGraphics: h.getPreviewGraphics(),
       presentation: h.getPresentation(),
       selected: h.getSelection(),
       paused: h.isPaused(),
@@ -96,19 +98,25 @@ export async function drag(
   release = true,
   extra = 0,
   returnToStart = false,
+  verticalCells = 0,
 ) {
   const data = await read(page);
   const bar = required(data.state.bars.find((item) => item.id === move.blockId));
   const cell = data.board.width / 8;
   const from = { x: data.board.x + (bar.x + 0.5) * cell, y: data.board.y + (bar.y + 0.5) * cell };
-  const to = { x: data.board.x + (move.targetX + 0.5 + extra) * cell, y: from.y };
+  const to = {
+    x: data.board.x + (move.targetX + 0.5 + extra) * cell,
+    y: from.y + verticalCells * cell,
+  };
   if (touch) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
     for (let i = 1; i <= 8; i++) {
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
-        touchPoints: [{ x: from.x + ((to.x - from.x) * i) / 8, y: from.y }],
+        touchPoints: [
+          { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 },
+        ],
       });
     }
     if (returnToStart)

@@ -30,6 +30,16 @@ export class PlayScene extends Phaser.Scene {
   private speed = 1;
   lastEvents: readonly GameEvent[] = [];
   displayedPreview: RowDefinition | null = null;
+  previewGraphics() {
+    return (this.preview?.list ?? []).slice(1).map((child) => {
+      const sprite = child as Phaser.GameObjects.Graphics;
+      return {
+        x: sprite.x + (this.preview?.x ?? 0),
+        y: sprite.y + (this.preview?.y ?? 0),
+        commands: [...sprite.commandBuffer],
+      };
+    });
+  }
   topRowMarkers: number[] = [];
   presentation() {
     return [...this.bars].map(([id, sprite]) => ({ id, x: sprite.x / CELL, y: sprite.y / CELL }));
@@ -57,8 +67,6 @@ export class PlayScene extends Phaser.Scene {
     surface.addEventListener('pointermove', this.move);
     surface.addEventListener('pointerup', this.up);
     surface.addEventListener('pointercancel', this.cancel);
-    surface.addEventListener('pointerleave', this.cancel);
-    surface.addEventListener('lostpointercapture', this.cancel);
     this.game.canvas.addEventListener('webglcontextlost', this.contextLost);
     this.game.canvas.addEventListener('webglcontextrestored', this.contextRestored);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -69,8 +77,6 @@ export class PlayScene extends Phaser.Scene {
       surface.removeEventListener('pointermove', this.move);
       surface.removeEventListener('pointerup', this.up);
       surface.removeEventListener('pointercancel', this.cancel);
-      surface.removeEventListener('pointerleave', this.cancel);
-      surface.removeEventListener('lostpointercapture', this.cancel);
       this.game.canvas.removeEventListener('webglcontextlost', this.contextLost);
       this.game.canvas.removeEventListener('webglcontextrestored', this.contextRestored);
       this.ready = false;
@@ -84,7 +90,8 @@ export class PlayScene extends Phaser.Scene {
   private readonly contextRestored = (): void => this.reconcile();
   private resize(): void {
     if (!this.ready) return;
-    this.interrupt();
+    // CSS scales the logical board during playback; resizing must not skip engine events.
+    this.cancelDrag();
     const rect = this.shell.surface.getBoundingClientRect();
     const width = Math.max(1, Math.round(rect.width * window.devicePixelRatio));
     const height = Math.round((width * 944) / 640);
@@ -94,15 +101,16 @@ export class PlayScene extends Phaser.Scene {
       .setZoom(width / 640)
       .setScroll(0, 0)
       .setOrigin(0, 0);
+    if (!this.session.isBusy) this.reconcile(true);
   }
-  reconcile(): void {
+  reconcile(keepSelection = false): void {
     if (!this.ready) return;
     for (const sprite of this.bars.values()) sprite.destroy();
     this.bars.clear();
     for (const bar of this.session.state.bars)
       this.bars.set(bar.id, jewel(this, bar).setPosition(bar.x * CELL, bar.y * CELL));
     this.setPreview(this.session.state.nextRow);
-    this.chosen.cancel();
+    if (!keepSelection) this.chosen.cancel();
     this.shell.selectionChanged(this.chosen);
     this.selection.clear();
     this.topRowMarkers = [];
@@ -128,6 +136,7 @@ export class PlayScene extends Phaser.Scene {
       .lineStyle(2, danger ? 0xff7185 : 0x38535f, danger ? 0.6 : 0.4)
       .lineBetween(6, 1, 634, 1);
     this.shell.update(this.session.state, this.session.isBusy);
+    if (keepSelection && this.chosen.bar) this.showSelection();
   }
   private setPreview(row: RowDefinition | null): void {
     this.displayedPreview = row;
@@ -225,6 +234,7 @@ export class PlayScene extends Phaser.Scene {
     this.selection.clear();
     if (this.shell.surface.hasPointerCapture(drag.pointerId))
       this.shell.surface.releasePointerCapture(drag.pointerId);
+    this.shell.update(this.session.state, this.session.isBusy);
   }
   interrupt(): void {
     if (!this.ready) return;
@@ -241,7 +251,11 @@ export class PlayScene extends Phaser.Scene {
       if (result.rejection) this.shell.message(result.rejection.message);
       return;
     }
-    if (!this.ready || document.hidden) {
+    if (!this.ready) {
+      this.session.finishPlayback();
+      return;
+    }
+    if (document.hidden) {
       this.interrupt();
       return;
     }
@@ -263,7 +277,7 @@ export class PlayScene extends Phaser.Scene {
         const clears = result.events.filter((event) => event.type === 'RowsCleared');
         const rows = clears.reduce((sum, event) => sum + event.payload.rowIndices.length, 0);
         const points = clears.reduce((sum, event) => sum + event.payload.pointsAwarded, 0);
-        if (rows && this.session.state.phase !== 'GAME_OVER')
+        if (rows && this.session.state.phase !== 'GAME_OVER' && this.session.legalMoves().length)
           this.shell.message(`Cleared ${rows} ${rows === 1 ? 'row' : 'rows'}, +${points}`);
       }
     }
@@ -429,13 +443,14 @@ export class PlayScene extends Phaser.Scene {
     const drag = this.drag;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const point = this.point(event);
-    // Captured pointers do not always emit pointerleave; explicitly cancel outside the grid.
-    if (point.x < 0 || point.x > 640 || point.y < 0 || point.y > 800) {
+    // Allow ordinary vertical drift, including below the bottom row, while x stays clamped.
+    if (Math.abs(point.y - (drag.bar.y + 0.5) * CELL) > 1.5 * CELL) {
       this.cancelDrag();
       return;
     }
     event.preventDefault();
-    if (Math.abs(point.x - drag.startX) > 8) drag.moved = true;
+    const logicalTapThreshold = (10 * 640) / this.shell.surface.getBoundingClientRect().width;
+    if (Math.abs(point.x - drag.startX) > logicalTapThreshold) drag.moved = true;
     const x = (point.x - drag.offset) / CELL;
     drag.sprite.x =
       Phaser.Math.Clamp(x, Math.min(...drag.targets), Math.max(...drag.targets)) * CELL;

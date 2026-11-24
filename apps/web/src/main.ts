@@ -50,6 +50,7 @@ declare global {
       isBusy(): boolean;
       getEvents(): readonly GameEvent[];
       getDisplayedPreview(): RowDefinition | null;
+      getPreviewGraphics(): { x: number; y: number; commands: number[] }[];
       getPresentation(): { id: number; x: number; y: number }[];
       getSelection(): { blockId: number; x: number } | null;
       isPaused(): boolean;
@@ -75,6 +76,7 @@ if (import.meta.env.DEV) {
     isBusy: () => session.isBusy,
     getEvents: () => scene.lastEvents,
     getDisplayedPreview: () => scene.displayedPreview,
+    getPreviewGraphics: () => scene.previewGraphics(),
     getPresentation: () => scene.presentation(),
     getSelection: () =>
       scene.chosen.bar ? { blockId: scene.chosen.bar.id, x: scene.chosen.x } : null,
