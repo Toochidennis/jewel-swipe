@@ -125,7 +125,7 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
 
 `styleId = (previewId + bar index in the row) mod 5` for generated rows; starting-board bars use `id mod 5`. Colour is a pure function of ids, so it needs no PRNG and replays byte for byte (02 R10). Consequence: 03 D.1's "independent cosmetic PRNG" is not needed and is not implemented. Game logic never reads `styleId` (03 C). The palette size (5) can change in a later balance version.
 
-## ADR-0017 — Contract 1.0.0 (Gate 3 freeze; ADR-0004) — REVIEWED (Codex PASS, round 4); FROZEN on the owner's Gate 3 approval
+## ADR-0017 — Contract 1.0.0 (Gate 3 freeze; ADR-0004) — FROZEN (owner approved Gate 3 at `698a14b`, 2026-11-24)
 - **Scoring is mandatory** (02 R07): every `RowsCleared` has `pointsAwarded` and is directly followed by its `ScoreChanged`. This replaces ADR-0013's Gate 2 factual transcripts (contract 0.3.0).
 - **NewRun events** (turn 0): `PreviewLocked` for preview 1, optionally followed by `DeadlockDetected`; validator `validateRunStart`. With the fixed start board the deadlock form does not occur.
 - **State checksum** (07 Gate 3; C-16): FNV-1a 32-bit over the UTF-8 canonical JSON, 8 lowercase hex digits (`stateChecksum`). It detects divergence; it is not a security hash. It is not stored in `GameState` (04 E `historyChecksum?` stays absent); replays record it per step.
