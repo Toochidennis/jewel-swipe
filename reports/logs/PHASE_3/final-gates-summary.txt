@@ -1,0 +1,6 @@
+lint: exit 0, 7 s
+format:check: exit 0, 5 s
+typecheck: exit 0, 15 s
+test:coverage: exit 0, 13 s
+test:replay: exit 0, 4 s
+build: exit 0, 5 s

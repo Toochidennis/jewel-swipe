@@ -1,0 +1,13 @@
+
+> test:replay
+> vitest run tests/integration/replay.test.ts
+
+
+ RUN  v5.1.1 C:/Users/ikech/projects/prismline
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  11:54:58
+   Duration  1.76s (tests 86%, import 6%, transform 6%, worker 1%)
+

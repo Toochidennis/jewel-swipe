@@ -1,6 +1,6 @@
 # Prismline Engine/UI Contract — v1.0.0
 
-**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `1.0.0` · **Status:** FREEZE CANDIDATE (ADR-0017). It becomes frozen (`core-contract v1`, 07 Gate 3) when the Gate 3 review passes and the owner approves the gate; after that every change follows change control (`CHANGELOG.md`, owner approval). It evolved through Gates 1–3 as 0.x (ADR-0004, ADR-0008). The file name `CONTRACT_V0.md` is historical.
+**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `1.0.0` · **Status:** REVIEWED FREEZE CANDIDATE (ADR-0017; Codex Sol review PASS at `8d27955`). It becomes frozen (`core-contract v1`, 07 Gate 3) when the Gate 3 review passes and the owner approves the gate; after that every change follows change control (`CHANGELOG.md`, owner approval). It evolved through Gates 1–3 as 0.x (ADR-0004, ADR-0008). The file name `CONTRACT_V0.md` is historical.
 
 **Scope:** this contract fixes *representation*: ids, shapes, ordering, serialization and validation. It does **not** define gameplay. Gameplay is `02_CANONICAL_RULES_V2.md` (and `03` for scoring/generation). Every choice below is labelled:
 - **[REP]** representation only; no effect on game behavior.

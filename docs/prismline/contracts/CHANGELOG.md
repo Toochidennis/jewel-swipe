@@ -2,12 +2,13 @@
 
 Every contract change is recorded here (ADR-0004). **BREAKING** marks changes that require consumers to change. The contract was preliminary (`0.x`) through Gate 2; `1.0.0` is frozen at Gate 3 once the gate is approved, after which changes need owner approval.
 
-## 1.0.0 — Gate 3 (2026-11-24, ADR-0017) — freeze candidate
+## 1.0.0 — Gate 3 (2026-11-24, ADR-0017) — reviewed; frozen on the owner's Gate 3 approval
 - **BREAKING:** scoring is mandatory. `RowsCleared.pointsAwarded` is required and every wave is directly followed by its `ScoreChanged` (02 R07). Factual (unscored) transcripts from 0.3.0 are no longer valid.
 - **BREAKING:** `ReplayData` adds `previewSource` (`'fixture' | 'seeded'`) and per-step `stateChecksum`; `initialState` may be `null` when the first step is an accepted NewRun (NewRun only as step 0; seeded replays have no previews). The Gate 2 golden replays were regenerated; their physics is unchanged (checked by `npm run fixtures:replays`).
 - **BREAKING (validation):** F-03 score consistency in `validateGameState`; F-05 validators accept only plain objects.
 - New: `validateRunStart` (NewRun events), `stateChecksum` and `fnv1a32`.
 - All fixtures moved to `contractsVersion: "1.0.0"`.
+- `restoreRun` (engine, ADR-0017): reads the save once into a canonical JSON copy and checks and returns only that copy (Codex G3-01, G3-03, G3-04).
 
 ## 0.3.0 — Gate 2 (2026-11-24, ADR-0013)
 - `RowsCleared.pointsAwarded` is **optional**. Scoring events are all-or-nothing per turn: if a turn reports scores, every wave has `pointsAwarded` (02 R07) followed by its `ScoreChanged`. Gate 2 transcripts are factual and report none. Existing scored transcripts stay valid.
