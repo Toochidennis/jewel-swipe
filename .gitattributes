@@ -1,3 +1,7 @@
+# Text files use LF in the working copy too (matches the repo, Linux CI and Prettier),
+# whatever core.autocrlf is set to. Specific rules below override this.
+* text=auto eol=lf
+
 # Shell scripts must keep LF endings: with core.autocrlf=true, a CRLF checkout
 # (e.g. in a git worktree) breaks bash. The Codex shims have no .sh extension.
 *.sh text eol=lf

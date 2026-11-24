@@ -69,11 +69,25 @@ export function legalTargets(bars: readonly Bar[], bar: Bar): number[] {
 
 /**
  * The internal Gate 1 board step (ADR-0010): returns new bars with bar `blockId` at
- * `targetX` and every other bar unchanged (same objects). Throws SlideError for an
- * illegal slide.
+ * `targetX` and every other bar unchanged (same objects), plus the bar's previous x.
+ * Throws SlideError for an illegal slide.
  */
-export function applySlide(bars: readonly Bar[], blockId: BarId, targetX: number): readonly Bar[] {
+export function slideBar(
+  bars: readonly Bar[],
+  blockId: BarId,
+  targetX: number,
+): { readonly bars: readonly Bar[]; readonly fromX: number } {
   const rejection = slideRejection(bars, blockId, targetX);
   if (rejection !== null) throw new SlideError(rejection.message);
-  return bars.map((b) => (b.id === blockId ? { ...b, x: targetX } : b));
+  // a null rejection means the bar exists (UNKNOWN_BLOCK is checked first)
+  const moving = bars.find((b) => b.id === blockId) as Bar;
+  return {
+    bars: bars.map((b) => (b === moving ? { ...b, x: targetX } : b)),
+    fromX: moving.x,
+  };
+}
+
+/** slideBar without the previous x. */
+export function applySlide(bars: readonly Bar[], blockId: BarId, targetX: number): readonly Bar[] {
+  return slideBar(bars, blockId, targetX).bars;
 }

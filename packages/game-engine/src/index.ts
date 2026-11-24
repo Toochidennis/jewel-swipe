@@ -18,3 +18,12 @@ export function getEngineInfo(): EngineInfo {
 }
 
 export { enumerateLegalMoves, gate1Api, validateAdvanceRow, validateSubmitMove } from './movement';
+export { advanceRow, createEngine, EngineStateError, submitMove, type Gate2Engine } from './turn';
+export {
+  fixturePreviewSource,
+  PreviewSourceError,
+  type PreviewRequest,
+  type PreviewResponse,
+  type PreviewSource,
+} from './preview';
+export { GravityLimitError } from './physics';

@@ -81,3 +81,18 @@ Canonical gameplay rules are unchanged. This decision only places verification a
 ## ADR-0012 — Change-impact testing — APPROVED
 **Decision:** tests are chosen by the actual change impact (CLAUDE.md "Execution efficiency policy" §5). Documentation-only changes run no Vitest, coverage, build or wrapper tests unless a specific dependency justifies them. Full mandatory checks run once against the final candidate at phase acceptance. If code changes after that, rerun only the affected checks and any acceptance evidence the change invalidates.
 **Source:** Owner message "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING", 2026-11-24.
+
+## ADR-0013 — Gate 2 preview source and scoring events (audit C-10) — APPROVED
+**Preview source.**
+- During Gate 2 the next preview comes from an explicit, deterministic **fixture sequence** (`fixturePreviewSource`, keyed by preview id) behind the `PreviewSource` interface. No temporary random generator; no `Math.random`, `Date` or timers.
+- The committed turn consumes the already-locked `nextRow` (02 R06, R09 step 5). The source is asked for the **next** preview only after the turn is fully resolved and the run survived, so it can't influence the turn's physics.
+- The engine validates the returned row (incoming-row grammar) and PRNG state.
+- An exhausted fixture throws `PreviewSourceError`, so no data is invented and no state is returned.
+- Gate 3's seeded generator implements the same `PreviewSource` interface: it receives the resolved board and `prngState`, and returns the row and the advanced `prngState`. `createEngine(source)` binds a source to the contract API shape.
+
+**Scoring events.**
+- Gate 2 implements physics and **factual** outcomes only. `RowsCleared` carries `waveIndex`, `rowIndices` and `removedBarIds`, with no `pointsAwarded`. There are no `ScoreChanged`/`LevelChanged` events, and `score`, `rowsClearedTotal` and `level` are left unchanged.
+- The contract required a `ScoreChanged` after every wave and an R07 `pointsAwarded`. That dependency is resolved in contract **0.3.0**: scoring events are optional and **all-or-nothing per turn** (a scored turn must be complete), with no placeholder events.
+- **Gate 3** adds the 02 R07 wave formula, level progression and `rowsClearedTotal`, and makes scoring mandatory in a later contract version.
+
+**Source:** Owner message "PRISMLINE — AUTHORIZE GATE 2: COMPLETE TURN RESOLUTION", 2026-11-24.

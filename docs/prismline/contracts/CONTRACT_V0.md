@@ -1,6 +1,6 @@
-# Prismline Preliminary Engine/UI Contract — v0.2.1
+# Prismline Preliminary Engine/UI Contract — v0.3.0
 
-**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.2.1` · **Status:** PROVISIONAL, approved as the Gate 1 contract (ADR-0004, ADR-0008). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
+**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.3.0` · **Status:** PROVISIONAL, approved as the Gate 1 contract (ADR-0004, ADR-0008). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
 
 **Scope:** this contract fixes *representation*: ids, shapes, ordering, serialization and validation. It does **not** define gameplay. Gameplay is `02_CANONICAL_RULES_V2.md` (and `03` for scoring/generation). Every choice below is labelled:
 - **[REP]** representation only; no effect on game behavior.
@@ -34,6 +34,7 @@ Fields: the 02 R10 list plus `nextBarId` and `nextPreviewId` (id counters; requi
 | `bars` | Sorted by ascending id. Occupancy is derived and never stored (02 R01). | [REP] |
 | `turnNumber` | Accepted turns so far. 0 after NewRun; +1 per accepted move or Advance. | [REP] |
 | `level` | Always `1 + floor(rowsClearedTotal/10)` (02 R07). The validator checks consistency. | canonical |
+| `score`, `rowsClearedTotal`, `level` at Gate 2 | **Not maintained until Gate 3** (ADR-0013): a Gate 2 turn leaves them unchanged. The facts needed to compute them are in each turn's `RowsCleared` events. | [REP] |
 | Transitions | NewRun → READY. READY → READY (accepted turn, survives). READY → GAME_OVER (accepted turn ends with y=0 occupied). GAME_OVER is terminal (02 R11); a rejected command leaves the state unchanged. | canonical |
 
 **State validation** (`validateGameState`): exact fields; types and ranges; bars on board; ids strictly ascending and below `nextBarId`; no overlap. A resolved state has no full row and no unsupported bar (02 R11). Top row empty in READY / occupied in GAME_OVER (02 R08). Preview grammar (§3). `level` consistency.
@@ -76,7 +77,7 @@ Checks run in this order; **the first failing check is reported** (`REJECTION_PR
 **Precondition:** every method except `restoreRun` assumes its `state` satisfies `validateGameState`. Behavior for an invalid state is unspecified. `restoreRun` is the validating entry point for untrusted snapshots [REP].
 
 - **Gate 1:** `enumerateLegalMoves(state, blockId?)` (sorted by blockId, then targetX; empty in GAME_OVER); `validateSubmitMove`, `validateAdvanceRow` (return the `Rejection` the full call would give, or `null`). Pure and non-mutating. Plus an **internal** pure board step that applies a legal slide (the bar's X changes exactly once; no gravity, no turn).
-- **Gate 2:** `submitMove`, `advanceRow`: the complete committed turn (02 R09).
+- **Gate 2:** `submitMove`, `advanceRow`: the complete committed turn (02 R09). `createEngine(source: PreviewSource)` binds them, with the Gate 1 functions, to a preview source (ADR-0013): `fixturePreviewSource` at Gate 2, the seeded generator at Gate 3.
 - **Gate 3:** `newRun`, `restoreRun`, `getStateSnapshot`.
 
 **GM-03 (ADR-0010).** 11 GM-03 is verified in two parts and is **not** marked fully passed at Gate 1:
@@ -91,13 +92,13 @@ Envelope `{type, turn, sequence, payload}`. Payloads follow 04 F:
 | `TurnStarted` | `turnNumber` (= the new count = `turn`) | always first |
 | `MoveCommitted` / `RowAdvanced` | `blockId, fromX, toX` / `previewId` | always second |
 | `BarsFell` | `tickNumber, moves[{blockId, fromY, toY}]` | One per synchronous gravity tick (02 R04). `tickNumber` counts 1, 2, … across the **whole turn**. Each move is exactly one row; moves are sorted by blockId |
-| `RowsCleared` | `waveIndex, rowIndices↑, removedBarIds↑, pointsAwarded` | One per wave. `waveIndex` counts 1, 2, … across the whole turn (02 R07) |
-| `ScoreChanged` | `from, to, delta` | **Immediately after each `RowsCleared`**, `delta = pointsAwarded`, chained `from = previous to` (02 R09 step 7 permits per-wave scoring) |
+| `RowsCleared` | `waveIndex, rowIndices↑, removedBarIds↑` [, `pointsAwarded` from Gate 3] | One per wave. `waveIndex` counts 1, 2, … across the whole turn (02 R07). Each wave follows a `BarsFell` since the action, insertion or previous wave (F-01) |
+| `ScoreChanged` | `from, to, delta` | **Gate 3.** Scoring is all-or-nothing per turn (ADR-0013). In a scored turn it comes immediately after each `RowsCleared`, `delta = pointsAwarded`, chained `from = previous to`. Gate 2 turns have none |
 | `BoardShiftedUp` | `barIds↑, fromRows, toRows` (= fromRows − 1) | Exactly once per accepted turn, **even with no old bars** (empty arrays) |
 | `RowInserted` | `previewId, bars` (all on y=9, ids and x ascending) | Immediately after `BoardShiftedUp` |
 | `LevelChanged` | `fromLevel, toLevel` (may skip levels) | At most once per turn, after the last wave |
 | `GameEnded` | `reason` | Last event of a losing turn; then there is no preview (02 R09 step 9) |
-| `PreviewLocked` | `previewId, rowDefinition` | After a surviving turn; also NewRun's first event (turn 0) |
+| `PreviewLocked` | `previewId, rowDefinition` | After a surviving turn; also NewRun's first event (turn 0). `previewId = RowInserted.previewId + 1` (F-04) |
 | `DeadlockDetected` / `DeadlockCleared` | `{}` | After `PreviewLocked`, when the new board has zero legal slides / when an Advance turn leaves a board with legal slides |
 
 **Validators are total:** any input yields a result; unreadable values are reported, never thrown.
@@ -119,7 +120,7 @@ The validator checks structure and numbering, not physics. Whether the falls and
 |---|---|---|
 | Gameplay PRNG state | `{algorithm: 'sfc32', words: [4 × uint32]}` | **APPROVED (ADR-0008)**, subject to exact seed initialization, unsigned 32-bit arithmetic, this state serialization, fixed published test vectors and replay reproducibility. Seeding and draw functions are defined, with test vectors, at Gate 3. |
 | Cosmetic randomness / `styleId` source | `styleId` is a non-negative integer (appearance only, 02 R01). Whether it is drawn from the gameplay PRNG, assigned deterministically, or drawn from a separately **persisted** cosmetic PRNG is not decided. 02 R10 requires replay to be byte-identical. | **[OPEN] Gate 3** (audit C-13) |
-| Replay record | Proposed shape `{runId, seed, rulesVersion, balanceVersion, commands[], transcripts[], finalState}`, compared via canonical JSON. Typed and fixed when `test:replay` is introduced. | [OPEN] Gate 2/3 |
+| Replay record | **`ReplayData`** (fixture kind `replay`): `{initialState, previews, steps: [{command, status, events}], finalState}`, compared via canonical JSON by `npm run test:replay` (Gate 2). Gate 3 adds seeded generation. | [REP] |
 | State checksum (`historyChecksum`, 07 Gate 3) | Algorithm (pure TS; the engine may not use Node `crypto`) | [OPEN] Gate 3 (audit C-16) |
 | Version support | The engine supports exactly `SCHEMA_VERSION 1`, `RULES_VERSION '2.0'`, `BALANCE_VERSION '2.0'`. Anything else → `UNSUPPORTED_VERSION` / incompatible restore. | [REP] |
 

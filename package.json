@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:replay": "vitest run tests/integration/replay.test.ts",
     "test:codex-route": "bash scripts/codex-route.test.sh"
   },
   "devDependencies": {

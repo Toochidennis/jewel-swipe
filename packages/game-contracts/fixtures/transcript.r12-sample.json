@@ -1,6 +1,6 @@
 {
   "fixtureId": "transcript.r12-sample",
-  "contractsVersion": "0.2.1",
+  "contractsVersion": "0.3.0",
   "kind": "transcript",
   "normative": false,
   "specRefs": ["02 R12", "02 R09", "02 R07", "04 F"],

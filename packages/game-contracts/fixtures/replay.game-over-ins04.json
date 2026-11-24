@@ -1,0 +1,328 @@
+{
+  "fixtureId": "replay.game-over-ins04",
+  "contractsVersion": "0.3.0",
+  "kind": "replay",
+  "normative": true,
+  "specRefs": ["11 INS-04", "02 R08"],
+  "description": "Top row still occupied after resolution: GAME_OVER (TOP_ROW_OCCUPIED); a further move is rejected.",
+  "notes": "Gate 2 golden replay (factual transcript, no scoring: ADR-0013). Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "data": {
+    "initialState": {
+      "schemaVersion": 1,
+      "rulesVersion": "2.0",
+      "balanceVersion": "2.0",
+      "runId": "fixture-r12",
+      "seed": 12,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1, 2, 3, 4]
+      },
+      "phase": "READY",
+      "turnNumber": 0,
+      "bars": [
+        {
+          "id": 1,
+          "x": 0,
+          "y": 9,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 2,
+          "x": 0,
+          "y": 8,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 3,
+          "x": 0,
+          "y": 7,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 4,
+          "x": 0,
+          "y": 6,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 5,
+          "x": 0,
+          "y": 5,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 6,
+          "x": 0,
+          "y": 4,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 7,
+          "x": 0,
+          "y": 3,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 8,
+          "x": 0,
+          "y": 2,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 9,
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 10,
+          "x": 4,
+          "y": 9,
+          "length": 1,
+          "styleId": 0
+        }
+      ],
+      "nextRow": {
+        "previewId": 1,
+        "bars": [
+          {
+            "x": 0,
+            "length": 2,
+            "styleId": 0
+          },
+          {
+            "x": 3,
+            "length": 3,
+            "styleId": 0
+          },
+          {
+            "x": 7,
+            "length": 1,
+            "styleId": 0
+          }
+        ]
+      },
+      "score": 0,
+      "rowsClearedTotal": 0,
+      "level": 1,
+      "gameOverReason": null,
+      "nextBarId": 11,
+      "nextPreviewId": 2
+    },
+    "previews": [],
+    "steps": [
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "fixture-r12",
+          "expectedTurn": 0,
+          "blockId": 10,
+          "targetX": 5
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 1,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 1
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 1,
+            "sequence": 1,
+            "payload": {
+              "blockId": 10,
+              "fromX": 4,
+              "toX": 5
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 1,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+              "fromRows": [9, 8, 7, 6, 5, 4, 3, 2, 1, 9],
+              "toRows": [8, 7, 6, 5, 4, 3, 2, 1, 0, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 1,
+            "sequence": 3,
+            "payload": {
+              "previewId": 1,
+              "bars": [
+                {
+                  "id": 11,
+                  "x": 0,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 0
+                },
+                {
+                  "id": 12,
+                  "x": 3,
+                  "y": 9,
+                  "length": 3,
+                  "styleId": 0
+                },
+                {
+                  "id": 13,
+                  "x": 7,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0
+                }
+              ]
+            }
+          },
+          {
+            "type": "GameEnded",
+            "turn": 1,
+            "sequence": 4,
+            "payload": {
+              "reason": "TOP_ROW_OCCUPIED"
+            }
+          }
+        ]
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "fixture-r12",
+          "expectedTurn": 1,
+          "blockId": 10,
+          "targetX": 6
+        },
+        "status": "invalid",
+        "events": []
+      }
+    ],
+    "finalState": {
+      "schemaVersion": 1,
+      "rulesVersion": "2.0",
+      "balanceVersion": "2.0",
+      "runId": "fixture-r12",
+      "seed": 12,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1, 2, 3, 4]
+      },
+      "phase": "GAME_OVER",
+      "turnNumber": 1,
+      "bars": [
+        {
+          "id": 1,
+          "x": 0,
+          "y": 8,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 2,
+          "x": 0,
+          "y": 7,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 3,
+          "x": 0,
+          "y": 6,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 4,
+          "x": 0,
+          "y": 5,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 5,
+          "x": 0,
+          "y": 4,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 6,
+          "x": 0,
+          "y": 3,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 7,
+          "x": 0,
+          "y": 2,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 8,
+          "x": 0,
+          "y": 1,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 9,
+          "x": 0,
+          "y": 0,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 10,
+          "x": 5,
+          "y": 8,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 11,
+          "x": 0,
+          "y": 9,
+          "length": 2,
+          "styleId": 0
+        },
+        {
+          "id": 12,
+          "x": 3,
+          "y": 9,
+          "length": 3,
+          "styleId": 0
+        },
+        {
+          "id": 13,
+          "x": 7,
+          "y": 9,
+          "length": 1,
+          "styleId": 0
+        }
+      ],
+      "nextRow": null,
+      "score": 0,
+      "rowsClearedTotal": 0,
+      "level": 1,
+      "gameOverReason": "TOP_ROW_OCCUPIED",
+      "nextBarId": 14,
+      "nextPreviewId": 2
+    }
+  }
+}

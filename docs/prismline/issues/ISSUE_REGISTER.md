@@ -18,7 +18,7 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | C-07 | IMPORTANT | Deadlock only reachable on an empty board | RESOLVED (ADR-0009 Option A; frequency measured at Gate 3) | `analysis/DEADLOCK_ANALYSIS.md` (proof plus exhaustive test), ADR-0009 |
 | C-08 | IMPORTANT | Event cardinality and placement | RESOLVED (proposed) | CONTRACT_V0 §5; confirmed by Gate 2 golden fixtures |
 | C-09 | IMPORTANT | Command validation, rejection shape | RESOLVED (proposed) | CONTRACT_V0 §4 |
-| C-10 | IMPORTANT | Gate 2 needs preview and score before Gate 3 | OPEN (Gate 2) | Decide the preview source (injected or stub) and whether score events are in the Gate 2 fixtures |
+| C-10 | IMPORTANT | Gate 2 needs preview and score before Gate 3 | RESOLVED (ADR-0013) | Fixture `PreviewSource`; factual transcripts, scoring all-or-nothing (contract 0.3.0) |
 | C-11 | IMPORTANT | Generator definition gaps | OPEN (Gate 3) | Versioned balance sheet |
 | C-12 | IMPORTANT | Candidate-simulation recursion boundary | OPEN (Gate 3) | Proposal P7 |
 | C-13 | IMPORTANT | Preview id timing; `styleId` / cosmetic PRNG | PARTIAL | Id timing resolved (CONTRACT_V0 §1). `styleId` source OPEN (Gate 3) |
@@ -39,10 +39,10 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | G0-R1 | MAJOR/MINOR (fixed) | Gate 0 review round 1: validators could throw (X-01/R-02); sparse arrays / inherited fields (X-02/X-03/R-03); canonicalJson strictness (R-04); transcript and state cross-checks (R-05/R-06); API edge cases (R-07, R-11) | RESOLVED (contract 0.2.0) | `review-fixes.test.ts`; CHANGELOG 0.2.0 |
 | G0-R1b | MINOR (fixed) | NewRun transcript grammar undefined (R-08); dangling ADR reference (R-09); deadlock table counts not asserted (R-10) | RESOLVED | R-08 recorded as OPEN Gate 3 in CONTRACT_V0 §5 |
 | G0-R2 | MAJOR/MINOR (fixed) | Gate 0 review round 2: hole plus extra property passed the density check (Codex Y-01, Claude S-01); throwing getters and proxies (Y-02/S-02); inherited transcript wrapper field (Y-03); RowInserted grammar and Advance ending (S-03); API gating and precondition labels (S-04/S-05); stale records (S-06) | RESOLVED (contract 0.2.1) | `review-fixes.test.ts` (round 2) |
-| F-01 | MINOR | Transcript grammar: every RowsCleared needs a BarsFell since the last action, insertion or wave (02 R03 slide-only clear; Claude round 3 T-01) | OPEN (Gate 2) | Add before Gate 2 golden fixtures |
-| F-02 | MINOR | Transcript: inserted ids must be new; shifted ids must not include removed ids (T-02) | OPEN (Gate 2) | — |
+| F-01 | MINOR | Transcript grammar: every RowsCleared needs a BarsFell since the last action, insertion or wave (02 R03 slide-only clear; Claude round 3 T-01) | RESOLVED (contract 0.3.0) | `gate2-contract.test.ts` |
+| F-02 | MINOR | Transcript: inserted ids must be new; shifted ids must not include removed ids (T-02) | RESOLVED (contract 0.3.0) | `gate2-contract.test.ts` |
 | F-03 | MINOR | State: score consistency with R07 (0 iff no rows; ≥ 100·rows; multiple of 50) (T-03) | OPEN (Gate 3, restore validation) | — |
-| F-04 | NIT | PreviewLocked id should equal RowInserted id + 1 (T-04) | OPEN (Gate 2) | — |
+| F-04 | NIT | PreviewLocked id should equal RowInserted id + 1 (T-04) | RESOLVED (contract 0.3.0) | `gate2-contract.test.ts` |
 | F-05 | MINOR | `validateGameState` accepts objects with non-plain prototypes that `canonicalJson` rejects (Codex round 3 Z-02) | OPEN (Gate 1) | Require plain objects in isRecord |
 | G0-R3 | MINOR/NIT (fixed) | Round 3 records: deadlock test count (T-05/Z-03); R12 command normativity wording (T-06); NewRun rejection rows (T-07); log location (T-08) | RESOLVED | Documentation only |
 | CI-01 | — | Remote GitHub Actions never run (no remote) | DEFERRED (until GitHub is connected; ADR-0011) | Local verification accepted for Gate 0 |

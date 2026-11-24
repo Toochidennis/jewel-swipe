@@ -1,0 +1,220 @@
+{
+  "fixtureId": "replay.advance-ins05",
+  "contractsVersion": "0.3.0",
+  "kind": "replay",
+  "normative": true,
+  "specRefs": ["11 INS-05", "02 R08"],
+  "description": "Advance Row on the only possible deadlock (an empty READY board): the preview inserts, DeadlockCleared.",
+  "notes": "Gate 2 golden replay (factual transcript, no scoring: ADR-0013). Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "data": {
+    "initialState": {
+      "schemaVersion": 1,
+      "rulesVersion": "2.0",
+      "balanceVersion": "2.0",
+      "runId": "fixture-r12",
+      "seed": 12,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1, 2, 3, 4]
+      },
+      "phase": "READY",
+      "turnNumber": 0,
+      "bars": [],
+      "nextRow": {
+        "previewId": 1,
+        "bars": [
+          {
+            "x": 0,
+            "length": 1,
+            "styleId": 4
+          },
+          {
+            "x": 2,
+            "length": 3,
+            "styleId": 0
+          },
+          {
+            "x": 6,
+            "length": 2,
+            "styleId": 1
+          }
+        ]
+      },
+      "score": 0,
+      "rowsClearedTotal": 0,
+      "level": 1,
+      "gameOverReason": null,
+      "nextBarId": 1,
+      "nextPreviewId": 2
+    },
+    "previews": [
+      [
+        {
+          "x": 0,
+          "length": 2,
+          "styleId": 2
+        },
+        {
+          "x": 3,
+          "length": 4,
+          "styleId": 3
+        }
+      ]
+    ],
+    "steps": [
+      {
+        "command": {
+          "type": "AdvanceRow",
+          "runId": "fixture-r12",
+          "expectedTurn": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 1,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 1
+            }
+          },
+          {
+            "type": "RowAdvanced",
+            "turn": 1,
+            "sequence": 1,
+            "payload": {
+              "previewId": 1
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 1,
+            "sequence": 2,
+            "payload": {
+              "barIds": [],
+              "fromRows": [],
+              "toRows": []
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 1,
+            "sequence": 3,
+            "payload": {
+              "previewId": 1,
+              "bars": [
+                {
+                  "id": 1,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 4
+                },
+                {
+                  "id": 2,
+                  "x": 2,
+                  "y": 9,
+                  "length": 3,
+                  "styleId": 0
+                },
+                {
+                  "id": 3,
+                  "x": 6,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 1,
+            "sequence": 4,
+            "payload": {
+              "previewId": 2,
+              "rowDefinition": {
+                "previewId": 2,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 2,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 3,
+                    "length": 4,
+                    "styleId": 3
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "DeadlockCleared",
+            "turn": 1,
+            "sequence": 5,
+            "payload": {}
+          }
+        ]
+      }
+    ],
+    "finalState": {
+      "schemaVersion": 1,
+      "rulesVersion": "2.0",
+      "balanceVersion": "2.0",
+      "runId": "fixture-r12",
+      "seed": 12,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1, 2, 3, 4]
+      },
+      "phase": "READY",
+      "turnNumber": 1,
+      "bars": [
+        {
+          "id": 1,
+          "x": 0,
+          "y": 9,
+          "length": 1,
+          "styleId": 4
+        },
+        {
+          "id": 2,
+          "x": 2,
+          "y": 9,
+          "length": 3,
+          "styleId": 0
+        },
+        {
+          "id": 3,
+          "x": 6,
+          "y": 9,
+          "length": 2,
+          "styleId": 1
+        }
+      ],
+      "nextRow": {
+        "previewId": 2,
+        "bars": [
+          {
+            "x": 0,
+            "length": 2,
+            "styleId": 2
+          },
+          {
+            "x": 3,
+            "length": 4,
+            "styleId": 3
+          }
+        ]
+      },
+      "score": 0,
+      "rowsClearedTotal": 0,
+      "level": 1,
+      "gameOverReason": null,
+      "nextBarId": 4,
+      "nextPreviewId": 3
+    }
+  }
+}

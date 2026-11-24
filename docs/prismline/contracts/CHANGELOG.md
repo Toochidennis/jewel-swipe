@@ -2,6 +2,14 @@
 
 Every contract change is recorded here (ADR-0004). **BREAKING** marks changes that require consumers to change. The contract is preliminary (`0.x`) until it is frozen as `1.0.0` at Gate 3.
 
+## 0.3.0 — Gate 2 (2026-11-24, ADR-0013)
+- `RowsCleared.pointsAwarded` is **optional**. Scoring events are all-or-nothing per turn: if a turn reports scores, every wave has `pointsAwarded` (02 R07) followed by its `ScoreChanged`. Gate 2 transcripts are factual and report none. Existing scored transcripts stay valid.
+- New transcript checks:
+  - **F-01:** every `RowsCleared` follows a `BarsFell` since the action, the insertion or the previous wave (02 R03, R05).
+  - **F-02:** removed bars are never referenced again, and inserted ids are new.
+  - **F-04 (BREAKING for hand-made transcripts):** `PreviewLocked.previewId` must equal `RowInserted.previewId + 1`.
+- New fixture kind **`replay`** (`ReplayData`: initialState, previews, steps of {command, status, events}, finalState). Gate 2 golden replays `replay.*.json`, run by `npm run test:replay`.
+
 ## 0.2.1 — Gate 0 review round 2 (2026-11-23)
 - Density check now tests every index as an own property (a hole padded by an extra property was accepted) (Codex Y-01, Claude S-01).
 - Validators and `canonicalJson` are total: throwing getters, revoked proxies and extreme nesting yield issues or `ContractError`, never other exceptions (Y-02, S-02).

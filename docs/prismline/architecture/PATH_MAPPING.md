@@ -61,7 +61,7 @@ The `apps/web/src` subfolders in rows 9–14 don't exist yet. Codex creates them
 | `npm run test:property` | **Part of `npm run test`**: fast-check suites run inside Vitest, which 08:46 allows ("may be part of Vitest"). No separate script, to avoid a duplicate alias. | Covered by `test` |
 | `npm run build` | `npm run build` (Vite production build of `apps/web`) | Exists |
 | `npm run test:e2e` | To be added with Playwright | **DEFERRED → before Gate 4** (ADR-0003) |
-| `npm run test:replay` | To be added when golden replay fixtures exist | **DEFERRED → Gate 2** (golden physics transcripts), extended at Gate 3 |
+| `npm run test:replay` | `npm run test:replay` (replays every `replay.*.json` golden fixture byte for byte) | **Exists since Gate 2**; extended at Gate 3 |
 | `npm run simulate:seeds` | To be added with the generator | **DEFERRED → Gate 3** (≥10,000 seeds) |
 | — (repo) | `npm run test:coverage` (coverage gate), `npm run format:check`, `npm run test:codex-route` | Exist |
 

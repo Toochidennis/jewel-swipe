@@ -109,7 +109,7 @@ describe('R-05: transcript cross-checks', () => {
     e[7].payload.previewId = 1;
     e[7].payload.rowDefinition.previewId = 1;
     expect(issues(validateTranscript(e))).toContain(
-      'PreviewLocked.previewId must exceed RowInserted.previewId',
+      'PreviewLocked.previewId must equal RowInserted.previewId + 1',
     );
   });
   it('LevelChanged requires at least one RowsCleared in the turn', () => {

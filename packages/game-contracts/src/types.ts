@@ -1,5 +1,5 @@
 /**
- * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.2.1).
+ * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.3.0).
  * Semantics: docs/prismline/contracts/CONTRACT_V0.md. Canon: docs/prismline/spec-v2/02 and 04.
  */
 
@@ -210,7 +210,8 @@ export interface EventPayloads {
     readonly waveIndex: number;
     readonly rowIndices: readonly number[];
     readonly removedBarIds: readonly BarId[];
-    readonly pointsAwarded: number;
+    /** Gate 3 scoring (02 R07). Absent in factual Gate 2 transcripts (ADR-0013). */
+    readonly pointsAwarded?: number;
   };
   ScoreChanged: { readonly from: number; readonly to: number; readonly delta: number };
   LevelChanged: { readonly fromLevel: number; readonly toLevel: number };
@@ -244,7 +245,28 @@ export type GameEvent = {
 
 // ---------------------------------------------------------------- fixtures
 
-export type FixtureKind = 'state' | 'command' | 'transcript';
+export type FixtureKind = 'state' | 'command' | 'transcript' | 'replay';
+
+/** One replayed command and what the engine must return for it. */
+export interface ReplayStep {
+  readonly command: GameCommand;
+  readonly status: CommandStatus;
+  /** The accepted turn's transcript; [] for a rejected command. */
+  readonly events: readonly GameEvent[];
+}
+
+/**
+ * A golden replay (02 R10, 11 RNG-03): from `initialState`, applying `steps` in order with
+ * incoming-row previews supplied from `previews` (previews[i] gets preview id
+ * `initialState.nextPreviewId + i`) must reproduce every status, transcript and `finalState`
+ * byte for byte (canonical JSON).
+ */
+export interface ReplayData {
+  readonly initialState: GameState;
+  readonly previews: readonly (readonly RowSegment[])[];
+  readonly steps: readonly ReplayStep[];
+  readonly finalState: GameState;
+}
 
 export interface ContractFixture {
   readonly fixtureId: string;
@@ -255,7 +277,7 @@ export interface ContractFixture {
   readonly specRefs: readonly string[];
   readonly description: string;
   readonly notes: string;
-  readonly data: GameState | GameCommand | { readonly events: readonly GameEvent[] };
+  readonly data: GameState | GameCommand | { readonly events: readonly GameEvent[] } | ReplayData;
 }
 
 export type ValidationResult<T> =
