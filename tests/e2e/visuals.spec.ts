@@ -177,7 +177,7 @@ test('Gate 5 OS reduced motion and presentation evidence', async ({ page, isMobi
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await touch.detach();
   } else await page.mouse.up();
-  for (const stage of ['falling', 'clear', 'rising-row']) {
+  for (const stage of ['falling', 'clear', 'clear-burst', 'rising-row']) {
     await page.waitForFunction(
       () => (window as unknown as DebugWindow).__prismline?.captureHeld(),
       undefined,
@@ -186,7 +186,14 @@ test('Gate 5 OS reduced motion and presentation evidence', async ({ page, isMobi
       },
     );
     await shot(page, info, stage);
-    const next = stage === 'falling' ? 'clear' : stage === 'clear' ? 'rising-row' : null;
+    const next =
+      stage === 'falling'
+        ? 'clear'
+        : stage === 'clear'
+          ? 'clear-burst'
+          : stage === 'clear-burst'
+            ? 'rising-row'
+            : null;
     await page.evaluate(
       (s) => (window as unknown as DebugWindow).__prismline.captureAtStage(s),
       next,
@@ -209,4 +216,97 @@ test('Gate 5 OS reduced motion and presentation evidence', async ({ page, isMobi
   await shot(page, info, 'cascade');
   await page.evaluate(() => (window as unknown as DebugWindow).__prismline.captureAtStage(null));
   await idle(page);
+});
+
+test('review viewports preserve baseline, board spacing and a centred composition', async ({
+  page,
+}, info) => {
+  for (const view of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 1280, height: 620 },
+  ]) {
+    await page.setViewportSize(view);
+    await open(page);
+    const layout = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const rect = document.querySelector(selector)?.getBoundingClientRect();
+        if (!rect) throw Error(selector);
+        return {
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+          bottom: rect.bottom,
+        };
+      };
+      const baselines = [...document.querySelectorAll('.hud output')].map((node) => {
+        const marker = document.createElement('span');
+        marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        node.append(marker);
+        const y = marker.getBoundingClientRect().y;
+        marker.remove();
+        return y;
+      });
+      return {
+        column: box('.atelier'),
+        hud: box('.hud'),
+        board: box('#game-surface'),
+        button: box('#new-game'),
+        baselines,
+        scroll: document.documentElement.scrollWidth,
+      };
+    });
+    expect(Math.max(...layout.baselines) - Math.min(...layout.baselines)).toBeLessThan(0.1);
+    expect(layout.scroll).toBeLessThanOrEqual(view.width);
+    expect(layout.column.y).toBeGreaterThanOrEqual(0);
+    expect(layout.column.bottom).toBeLessThanOrEqual(view.height + 1);
+    expect(layout.column.x + layout.column.width / 2).toBeCloseTo(view.width / 2, 0);
+    if (view.width < 1000) {
+      expect(layout.board.y - layout.hud.bottom - 4).toBeGreaterThanOrEqual(10);
+      expect(layout.board.y - layout.button.bottom - 4).toBeGreaterThanOrEqual(10);
+      expect(Math.abs(layout.column.y - (view.height - layout.column.bottom))).toBeLessThan(2);
+    } else expect(layout.board.y).toBeCloseTo(layout.column.y + 16, 0);
+    await shot(page, info, `review-${view.width}x${view.height}`);
+  }
+});
+
+test('level-up and game-over presentation evidence', async ({ page, isMobile }, info) => {
+  await open(page);
+  const initial = (await read(page)).state;
+  await restore(page, { ...initial, rowsClearedTotal: 9, score: 900 });
+  await drag(page, { blockId: 2, targetX: 4 }, isMobile);
+  await idle(page);
+  expect((await read(page)).events.some((event) => event.type === 'LevelChanged')).toBe(true);
+  await expect(page.locator('#level')).toHaveText('2');
+  await shot(page, info, 'level-up');
+  const engine = createEngine();
+  let state = initial;
+  for (let i = 0; i < 150; i++) {
+    const move = engine.enumerateLegalMoves(state)[0];
+    const result = move
+      ? engine.submitMove(state, {
+          type: 'SubmitMove',
+          runId: state.runId,
+          expectedTurn: state.turnNumber,
+          ...move,
+        })
+      : engine.advanceRow(state, {
+          type: 'AdvanceRow',
+          runId: state.runId,
+          expectedTurn: state.turnNumber,
+        });
+    const next = required(result.state);
+    if (next.phase === 'GAME_OVER') {
+      await restore(page, state);
+      if (move) await drag(page, move, isMobile);
+      else await page.locator('#advance').click();
+      await idle(page);
+      await expect(page.locator('#game-over')).toBeVisible();
+      await shot(page, info, 'game-over');
+      return;
+    }
+    state = next;
+  }
+  throw Error('No game-over fixture found');
 });

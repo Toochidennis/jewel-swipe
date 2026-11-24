@@ -1,3 +1,4 @@
+import { Sound } from '../audio/sound';
 import { Preferences } from '../settings';
 import { TIMING } from '../fx/timing';
 import { settingsPanel, animateNumber, settleNumber } from '../ui/settings-panel';
@@ -19,6 +20,7 @@ export class GameShell {
     },
     matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  readonly sound = new Sound(this.preferences);
   readonly surface: HTMLElement;
   private readonly score: HTMLElement;
   private readonly level: HTMLElement;
@@ -58,7 +60,7 @@ export class GameShell {
         </div>
         <footer class="guidance"><div id="selection-controls" role="group" aria-label="Selected bar controls" hidden><button id="left" class="quiet" type="button">&#9664; Left</button><button id="right" class="quiet" type="button">Right &#9654;</button><button id="commit" class="primary" type="button">Confirm</button><button id="cancel" class="quiet" type="button">Cancel</button></div><p id="status" role="status" aria-live="polite">Slide a jewel. Let gravity make room.</p></footer>
         <dialog id="pause-dialog" aria-labelledby="pause-title"><h2 id="pause-title">Paused</h2><p>Your run is saved.</p><div class="dialog-actions"><button id="resume" class="primary" type="button">Resume</button><button id="pause-restart" class="quiet" type="button">Restart</button></div></dialog><dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Start a new game?</h2><p>Your current run will be replaced.</p><div class="dialog-actions"><button id="keep-playing" class="quiet" type="button">Keep playing</button><button id="restart" class="primary" type="button">New game</button></div></dialog>
-        <dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">Settings</h2><label for="animation">Animation speed</label><select id="animation"><option value="normal">Normal</option><option value="turbo">Turbo</option><option value="reduced">Reduced motion</option></select><label for="effects">Effects</label><select id="effects"><option value="full">Full</option><option value="reduced">Reduced</option></select><label for="volume">Sound <small>Available in round 2</small></label><input id="volume" aria-label="Sound volume" type="range" min="0" max="1" step="0.05"><label class="mute"><input id="muted" type="checkbox"> Mute sound</label><button id="settings-close" class="primary">Done</button></dialog>
+        <dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">Settings</h2><label for="animation">Animation speed</label><select id="animation"><option value="normal">Normal</option><option value="turbo">Turbo</option><option value="reduced">Reduced motion</option></select><label for="effects">Effects</label><select id="effects"><option value="full">Full</option><option value="reduced">Reduced</option></select><label for="volume">SFX volume</label><input id="volume" aria-label="Sound volume" type="range" min="0" max="1" step="0.05"><label class="mute"><input id="muted" type="checkbox"> Mute sound</label><button id="settings-close" class="primary">Done</button></dialog>
       </main>`;
     this.surface = element('#game-surface');
     this.score = element('#score');
@@ -78,6 +80,7 @@ export class GameShell {
     if (session.notice) this.message(session.notice);
   }
   attach(scene: PlayScene): void {
+    this.sound.attach();
     document.documentElement.dataset.motion = this.preferences.value.animation;
     settingsPanel(this.preferences, (value) => scene.setPaused(value));
     const restart = () => {

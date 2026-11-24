@@ -19,6 +19,7 @@ export class Playback {
   private generation = 0;
   private readonly temporary = new Set<Phaser.GameObjects.GameObject>();
   stage = 'idle';
+  measurements: { event: string; startMs: number; durationMs: number }[] = [];
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly bars: Map<number, Phaser.GameObjects.Image>,
@@ -28,6 +29,9 @@ export class Playback {
     private readonly animate: Tween,
   ) {
     this.fx = new Effects(scene);
+  }
+  freeze(value: boolean): void {
+    this.fx.freeze(value);
   }
   clear(): void {
     this.generation++;
@@ -52,9 +56,11 @@ export class Playback {
   }
   stages(events: readonly GameEvent[], t: Timing, reduced: boolean): (() => Promise<void>)[] {
     const stages: (() => Promise<void>)[] = [];
+    const labels: string[] = [];
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
       if (!event) continue;
+      labels.push(event.type);
       if (event.type === 'BarsFell') {
         const falls = new Map<number, { from: number; to: number; start: number; end: number }>();
         let tick = 0;
@@ -95,6 +101,7 @@ export class Playback {
           } finally {
             this.scene.events.off('update', listener);
           }
+          this.shell.sound.play('land');
           await Promise.all(
             [...falls].map(async ([id, f]) => {
               const s = this.bars.get(id);
@@ -119,6 +126,7 @@ export class Playback {
         if (insert?.type === 'RowInserted')
           stages.push(async () => {
             this.stage = 'rising-row';
+            this.shell.sound.play('rise');
             this.preview(null);
             const entering = insert.payload.bars.map((bar) => {
               const s = jewel(this.scene, bar).setPosition(bar.x * CELL, 800);
@@ -169,12 +177,28 @@ export class Playback {
           });
       } else stages.push(() => this.event(event, t, reduced));
     }
-    return stages;
+    this.measurements = [];
+    const origin = performance.now();
+    return stages.map((stage, index) => async () => {
+      const start = performance.now();
+      const measurement = {
+        event: labels[index] ?? 'unknown',
+        startMs: start - origin,
+        durationMs: 0,
+      };
+      this.measurements.push(measurement);
+      try {
+        await stage();
+      } finally {
+        measurement.durationMs = performance.now() - start;
+      }
+    });
   }
   private async event(event: GameEvent, t: Timing, reduced: boolean): Promise<void> {
     switch (event.type) {
       case 'MoveCommitted': {
         this.stage = 'slide';
+        this.shell.sound.play('slide');
         const s = this.bars.get(event.payload.blockId);
         if (s) {
           const streak = this.scene.add
@@ -195,60 +219,67 @@ export class Playback {
       case 'RowsCleared': {
         this.stage = event.payload.waveIndex > 1 ? 'cascade-charge' : 'clear';
         const wave = event.payload.waveIndex;
-        const glow = this.scene.add.graphics().setDepth(8).setAlpha(0);
-        this.temporary.add(glow);
-        for (const row of event.payload.rowIndices)
-          glow
-            .fillStyle(0xffc66d, 0.22 * Math.min(1.6, 1 + (wave - 1) * 0.3))
-            .fillRect(0, row * CELL, 640, CELL)
-            .lineStyle(2, 0xffe5a3, 0.8)
-            .strokeRect(1, row * CELL + 1, 638, CELL - 2);
-        await this.tween(glow, { alpha: 1 }, t.charge);
-        const sweep = this.scene.add
-          .image(-30, (event.payload.rowIndices[0] ?? 9) * CELL + 40, 'dot')
-          .setDisplaySize(80, 80)
-          .setAlpha(t.sweep ? 0.6 : 0)
-          .setDepth(9);
-        this.temporary.add(sweep);
-        await this.tween(sweep, { x: 680 }, t.sweep);
+        this.shell.sound.play(wave > 1 ? 'cascade' : 'energize', wave);
+        const lights: Phaser.GameObjects.Image[] = [];
+        for (const id of event.payload.removedBarIds) {
+          const bar = this.bars.get(id);
+          if (!bar) continue;
+          const light = this.scene.add
+            .image(bar.x, bar.y, bar.texture.key)
+            .setOrigin(0)
+            .setDisplaySize(bar.displayWidth, bar.displayHeight)
+            .setBlendMode('ADD')
+            .setTint(0xffe9bb)
+            .setAlpha(0)
+            .setDepth(8);
+          lights.push(light);
+          this.temporary.add(light);
+        }
+        await this.tween(lights, { alpha: 0.75 }, t.charge);
+        const sweeps = event.payload.rowIndices.map((row) => {
+          const sweep = this.scene.add
+            .image(-25, row * CELL + 40, 'dot')
+            .setDisplaySize(42, 110)
+            .setBlendMode('ADD')
+            .setAlpha(t.sweep ? 1 : 0)
+            .setDepth(10);
+          this.temporary.add(sweep);
+          return sweep;
+        });
+        await this.tween(sweeps, { x: 670 }, t.sweep, 'Linear');
         if (wave >= 2) {
           this.shell.combo(wave);
           this.stage = 'cascade';
-          await this.tween(glow, { alpha: 0.7 }, t.hold);
-        }
+        } else this.stage = 'clear-burst';
         this.shell.reward(event.payload.pointsAwarded);
-        if (wave >= 3 && t.shake && !reduced) {
-          this.scene.tweens.add({
-            targets: this.board,
-            x: 1.3,
-            duration: t.shake / 4,
-            yoyo: true,
-            repeat: 1,
-            onComplete: () => this.board.setPosition(0, 0),
-          });
+        this.shell.sound.play('clear');
+        for (const id of event.payload.removedBarIds) {
+          const bar = this.bars.get(id);
+          if (!bar) continue;
+          const tint = parseInt(
+            COLORS[Number(bar.texture.key.split('-')[1]) % 5]?.slice(1) ?? 'ffc66d',
+            16,
+          );
+          for (let cell = 0; cell < Math.round(bar.displayWidth / CELL); cell++)
+            this.fx.burst(bar.x + (cell + 0.5) * CELL, bar.y + 40, tint, wave, t, reduced);
+          if (!reduced) this.fx.ring(bar.x + bar.displayWidth / 2, bar.y + 40, t);
         }
-        await Promise.all(
-          event.payload.removedBarIds.map(async (id) => {
-            const s = this.bars.get(id);
-            if (!s) return;
-            const cell = s.x / CELL;
-            await this.tween(s, { alpha: 0.95 }, cell * t.stagger);
-            this.fx.burst(
-              s.x + s.displayWidth / 2,
-              s.y + 40,
-              parseInt(COLORS[Number(s.texture.key.split('-')[1]) % 5]?.slice(1) ?? 'ffc66d', 16),
-              wave,
-              t,
-              reduced,
-            );
-            if (!reduced) this.fx.ring(s.x + s.displayWidth / 2, s.y + 40, t);
-            await this.tween(s, { alpha: 0 }, t.clear);
-            s.destroy();
-            this.bars.delete(id);
-          }),
-        );
-        await this.tween(glow, { alpha: 0 }, t.charge);
-        for (const item of [glow, sweep]) {
+        await Promise.all([
+          this.tween(lights, { alpha: 0 }, t.clear),
+          this.tween(
+            event.payload.removedBarIds.flatMap((id) => {
+              const bar = this.bars.get(id);
+              return bar ? [bar] : [];
+            }),
+            { alpha: 0 },
+            t.clear,
+          ),
+        ]);
+        for (const id of event.payload.removedBarIds) {
+          this.bars.get(id)?.destroy();
+          this.bars.delete(id);
+        }
+        for (const item of [...lights, ...sweeps]) {
           item.destroy();
           this.temporary.delete(item);
         }
@@ -258,6 +289,7 @@ export class Playback {
         this.shell.setScore(event.payload.to);
         break;
       case 'LevelChanged':
+        this.shell.sound.play('level');
         this.shell.levelChanged(event.payload.toLevel);
         break;
       case 'PreviewLocked':
@@ -268,6 +300,7 @@ export class Playback {
         break;
       case 'GameEnded': {
         this.stage = 'game-over';
+        this.shell.sound.play('over');
         this.shell.message('Top row occupied');
         const fatal = [...this.bars.values()].filter((s) => s.y === 0);
         for (const sprite of fatal) sprite.setTint(0xff7185);

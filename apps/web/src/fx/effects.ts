@@ -12,13 +12,13 @@ export class Effects {
     this.shards = scene.add
       .particles(0, 0, 'shard', {
         emitting: false,
-        maxParticles: 96,
+        maxParticles: 128,
         lifespan: TIMING.normal.particleLife,
-        speed: { min: 50, max: 170 },
-        angle: { min: 200, max: 340 },
+        speed: { min: 120, max: 340 },
+        angle: { min: 0, max: 360 },
         gravityY: 240,
-        scale: { start: 0.16, end: 0 },
-        alpha: { start: 0.85, end: 0 },
+        scale: { start: 0.34, end: 0 },
+        alpha: { start: 1, end: 0 },
         rotate: { min: 0, max: 180 },
         blendMode: 'ADD',
       })
@@ -38,11 +38,11 @@ export class Effects {
   }
   burst(x: number, y: number, tint: number, wave: number, t: Timing, reduced: boolean): void {
     if (!t.particleLife) return;
-    this.shards.maxAliveParticles = reduced ? 24 : 96;
+    this.shards.maxAliveParticles = reduced ? 24 : 128;
     this.shards
       .setParticleLifespan(t.particleLife)
       .setParticleTint(tint)
-      .explode(Math.round((reduced ? 3 : 8) * Math.min(1.6, 1 + (wave - 1) * 0.3)), x, y);
+      .explode(Math.round((reduced ? 3 : 10) * Math.min(1.2, 1 + (wave - 1) * 0.1)), x, y);
   }
   land(x: number, y: number, t: Timing, reduced: boolean): void {
     this.dust.maxAliveParticles = reduced ? 8 : 32;
@@ -54,16 +54,32 @@ export class Effects {
     const ring = this.rings[this.ringIndex++ % this.rings.length];
     if (!ring) return;
     this.scene.tweens.killTweensOf(ring);
-    ring.setPosition(x, y).setVisible(true).setScale(0.35).setTint(0xffc66d).setAlpha(0.5);
+    ring
+      .setPosition(x, y)
+      .setVisible(true)
+      .setScale(0.65)
+      .setTint(0xffc66d)
+      .setBlendMode('ADD')
+      .setAlpha(0.9);
     this.scene.tweens.add({
       targets: ring,
-      scale: 2,
+      scale: 2.5,
       alpha: 0,
       duration: t.combo,
       onComplete: () => ring.setVisible(false),
     });
   }
+  freeze(value: boolean): void {
+    if (value) {
+      this.shards.pause();
+      this.dust.pause();
+    } else {
+      this.shards.resume();
+      this.dust.resume();
+    }
+  }
   clear(): void {
+    this.freeze(false);
     this.shards.killAll();
     this.dust.killAll();
     for (const ring of this.rings) {

@@ -104,10 +104,26 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
         c.fillRect(0, 0, 64, 64);
       } else if (key === 'ring') {
         c.strokeStyle = '#fff';
-        c.lineWidth = 2;
+        c.lineWidth = 5;
         c.beginPath();
         c.arc(32, 32, 27, 0, Math.PI * 2);
         c.stroke();
+      } else if (key === 'shard') {
+        c.fillStyle = '#fff';
+        c.beginPath();
+        c.moveTo(12, 8);
+        c.lineTo(48, 18);
+        c.lineTo(55, 38);
+        c.lineTo(22, 56);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#ffffff88';
+        c.beginPath();
+        c.moveTo(12, 8);
+        c.lineTo(32, 30);
+        c.lineTo(22, 56);
+        c.closePath();
+        c.fill();
       } else {
         c.fillStyle = '#fff';
         c.beginPath();

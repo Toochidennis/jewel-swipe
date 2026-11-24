@@ -16,7 +16,7 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
     pause(true);
     dialog.showModal();
   });
-  dialog.addEventListener('change', () => {
+  const save = () => {
     const animation =
       speed.value === 'turbo' ? 'turbo' : speed.value === 'reduced' ? 'reduced' : 'normal';
     preferences.set({
@@ -25,7 +25,9 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
       sound: { volume: Number(volume.value), muted: muted.checked },
     });
     document.documentElement.dataset.motion = animation;
-  });
+  };
+  dialog.addEventListener('change', save);
+  volume.addEventListener('input', save);
   const close = () => {
     dialog.close();
     pause(false);

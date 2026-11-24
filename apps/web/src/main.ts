@@ -60,6 +60,8 @@ declare global {
       captureAtStage(stage: string | null): void;
       captureHeld(): boolean;
       lastPlaybackMs(): number;
+      lastPlaybackStages(): { event: string; startMs: number; durationMs: number }[];
+      audioStatus(): { unlocked: boolean; cuesPlayed: number };
       fps(): number;
       playbackStage(): string;
       getPresentation(): { id: number; x: number; y: number }[];
@@ -72,6 +74,11 @@ declare global {
   }
 }
 if (import.meta.env.DEV) {
+  const link = document.createElement('a');
+  link.href = '/showcase.html';
+  link.textContent = 'Specials concept preview';
+  link.className = 'showcase-link';
+  document.querySelector('.guidance')?.append(link);
   const rect = (top: number, height: number): CssRect => {
     const bounds = shell.surface.getBoundingClientRect();
     return {
@@ -85,6 +92,11 @@ if (import.meta.env.DEV) {
     captureAtStage: (stage) => scene.captureAtStage(stage),
     captureHeld: () => scene.captureHeld,
     lastPlaybackMs: () => scene.lastPlaybackMs,
+    lastPlaybackStages: () => scene.lastPlaybackStages(),
+    audioStatus: () => ({
+      unlocked: shell.sound.scheduler.unlocked,
+      cuesPlayed: shell.sound.cuesPlayed,
+    }),
     fps: () => scene.fps(),
     playbackStage: () => scene.playbackStage(),
     getState: () => session.snapshot(),

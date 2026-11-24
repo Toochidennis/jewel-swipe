@@ -7,7 +7,7 @@ test('360x740 column is vertically balanced with visible tap controls', async ({
   const column = required(await page.locator('.atelier').boundingBox());
   const bottomSpace = 740 - column.y - column.height;
   expect(column.y).toBeGreaterThanOrEqual(0);
-  expect(column.y).toBeLessThanOrEqual(12);
+  expect(Math.abs(column.y - bottomSpace)).toBeLessThanOrEqual(2);
   expect(bottomSpace).toBeGreaterThanOrEqual(0);
   await tapBar(page, 2, true);
   const controls = required(await page.locator('#selection-controls').boundingBox());

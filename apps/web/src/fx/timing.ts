@@ -2,17 +2,17 @@ import type { GameEvent } from '@prismline/game-contracts';
 export type AnimationProfile = 'normal' | 'turbo' | 'reduced';
 const normal = {
   select: 80,
-  slide: 130,
-  fallMin: 120,
-  fallMax: 280,
+  slide: 110,
+  fallMin: 100,
+  fallMax: 220,
   fallCell: 35,
-  squash: 80,
-  charge: 90,
-  sweep: 120,
+  squash: 0,
+  charge: 45,
+  sweep: 110,
   hold: 45,
-  clear: 170,
-  stagger: 18,
-  rise: 200,
+  clear: 60,
+  stagger: 0,
+  rise: 180,
   insertStagger: 12,
   score: 300,
   reward: 600,
@@ -67,7 +67,7 @@ export function playbackBudget(events: readonly GameEvent[], t: Timing): number 
       case 'BarsFell':
         return sum + (events[index - 1]?.type === 'BarsFell' ? 0 : t.fallMax + t.squash);
       case 'RowsCleared':
-        return sum + 2 * t.charge + t.sweep + t.hold + 7 * t.stagger + t.clear;
+        return sum + t.charge + t.sweep + t.clear;
       case 'BoardShiftedUp':
         return sum + t.rise;
       case 'GameEnded':

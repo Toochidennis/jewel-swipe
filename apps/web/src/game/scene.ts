@@ -60,8 +60,12 @@ export class PlayScene extends Phaser.Scene {
     this.captureElapsed = 0;
     this.captureHeld = false;
     this.tweens.resumeAll();
+    this.playback?.freeze(false);
   }
   lastPlaybackMs = 0;
+  lastPlaybackStages() {
+    return this.playback?.measurements.map((stage) => ({ ...stage })) ?? [];
+  }
   private samples: number[] = [];
   private slowMs = 0;
   autoReduced = false;
@@ -74,9 +78,15 @@ export class PlayScene extends Phaser.Scene {
     if (this.paused || document.hidden) return;
     if (this.captureTarget && this.playback?.stage === this.captureTarget) {
       this.captureElapsed += delta;
-      if (this.captureElapsed >= TIMING[this.shell.preferences.value.animation].fallMin / 2) {
+      if (
+        this.captureElapsed >=
+        (this.captureTarget === 'clear-burst'
+          ? 45
+          : TIMING[this.shell.preferences.value.animation].fallMin / 2)
+      ) {
         this.tweens.pauseAll();
         this.captureHeld = true;
+        this.playback?.freeze(true);
       }
     }
     this.samples.push(delta);
@@ -265,7 +275,10 @@ export class PlayScene extends Phaser.Scene {
   selectBar(id: number): void {
     if (this.paused || this.session.isBusy) return;
     this.cancelSelection();
-    if (this.chosen.select(id)) this.showSelection();
+    if (this.chosen.select(id)) {
+      this.shell.sound.play('select');
+      this.showSelection();
+    }
   }
   stepSelection(direction: -1 | 1): void {
     if (this.paused || this.session.isBusy) return;
@@ -294,6 +307,7 @@ export class PlayScene extends Phaser.Scene {
   }
   setPaused(paused: boolean): void {
     this.paused = paused;
+    this.shell.sound.pause(paused);
     if (paused) {
       this.interrupt();
       this.tweens.pauseAll();

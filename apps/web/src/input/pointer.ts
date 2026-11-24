@@ -81,6 +81,7 @@ export class PointerController {
         point.y < (bar.y + 1) * CELL,
     );
     if (!bar) return;
+    this.shell.sound.play('select');
     this.scene.cancelSelection();
     const sprite = this.bars.get(bar.id);
     if (!sprite) return;
