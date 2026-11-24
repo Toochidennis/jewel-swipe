@@ -1,7 +1,8 @@
 /**
  * @prismline/game-engine — pure TypeScript, deterministic, independent of Phaser and the browser.
  *
- * Foundation only: no game rules yet. They are implemented from the Prismline master specification.
+ * Gate 1 (ADR-0010): legal-move enumeration and move validation. Gravity, clears, insertion
+ * and the committed turn arrive at Gate 2.
  */
 import { CONTRACTS_VERSION } from '@prismline/game-contracts';
 
@@ -15,3 +16,5 @@ export interface EngineInfo {
 export function getEngineInfo(): EngineInfo {
   return { name: ENGINE_NAME, contractsVersion: CONTRACTS_VERSION };
 }
+
+export { enumerateLegalMoves, gate1Api, validateAdvanceRow, validateSubmitMove } from './movement';

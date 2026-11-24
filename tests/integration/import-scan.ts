@@ -2,7 +2,12 @@ import { builtinModules } from 'node:module';
 import { posix } from 'node:path';
 
 export type ViolationKind =
-  'phaser' | 'node builtin' | 'browser global' | 'cross-workspace path' | 'non-literal specifier';
+  | 'phaser'
+  | 'node builtin'
+  | 'browser global'
+  | 'nondeterministic API'
+  | 'cross-workspace path'
+  | 'non-literal specifier';
 
 export interface Violation {
   readonly kind: ViolationKind;
@@ -19,6 +24,10 @@ export interface ScanOptions {
 }
 
 const builtins = new Set(builtinModules.flatMap((m) => [m, m.split('/')[0] ?? m]));
+
+/** Time, randomness and scheduling: the engine must be deterministic (04 B, C-17). */
+const nondeterministic =
+  /\b(Date|setTimeout|setInterval|setImmediate|queueMicrotask)\b|\bMath\s*\.\s*random\b|\bcrypto\s*\./;
 
 const browserGlobals =
   /\b(window|document|navigator|localStorage|sessionStorage|requestAnimationFrame|performance)\b/;
@@ -129,6 +138,8 @@ export function findViolations(source: string, options: ScanOptions): Violation[
   if (options.pure) {
     const match = browserGlobals.exec(codeOnly);
     if (match) violations.push({ kind: 'browser global', detail: match[1] ?? '' });
+    const random = nondeterministic.exec(codeOnly);
+    if (random) violations.push({ kind: 'nondeterministic API', detail: random[0] });
   }
   return violations;
 }

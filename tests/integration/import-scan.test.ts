@@ -63,6 +63,27 @@ describe('import scanner', () => {
     expect(findViolations(source, pure)).toEqual([]);
   });
 
+  it.each([
+    'const now = Date.now();',
+    'const d = new Date();',
+    'const r = Math.random();',
+    'setTimeout(tick, 10);',
+    'setInterval(tick, 10);',
+    'setImmediate(tick);',
+    'queueMicrotask(tick);',
+    'const id = crypto.randomUUID();',
+  ])('flags nondeterministic API %s in pure packages (C-17, 04 B)', (source) => {
+    expect(findViolations(source, pure).map((v) => v.kind)).toContain('nondeterministic API');
+  });
+
+  it.each([
+    'const updatedAt = 3; // Date.now() is not allowed here',
+    'export const label = "Math.random";',
+    'const mathRandom = 1; const dateOfBirth = 2;',
+  ])('does not flag look-alikes in strings, comments or identifiers: %s', (source) => {
+    expect(findViolations(source, pure)).toEqual([]);
+  });
+
   it('allows Phaser and browser globals in the web app', () => {
     expect(findViolations("import * as Phaser from 'phaser';\nwindow.focus();", web)).toEqual([]);
   });

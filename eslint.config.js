@@ -104,6 +104,17 @@ export default tseslint.config(
         'requestAnimationFrame',
         'performance',
         'process',
+        // Determinism (04 B, C-17): no clocks, timers or randomness in the engine or contracts.
+        'Date',
+        'setTimeout',
+        'setInterval',
+        'setImmediate',
+        'queueMicrotask',
+        'crypto',
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: 'Use the seeded gameplay PRNG (02 R10).' },
       ],
     },
   },
