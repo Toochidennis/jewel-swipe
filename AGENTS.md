@@ -45,6 +45,15 @@ If it fails acceptance criteria, investigate, research better approaches, redesi
 - Errata: `docs/prismline/errata/ERRATA.md`. Animate in the **engine's event order**: gravity before clears (E-002).
 - Engine/UI contract: `@prismline/game-contracts` (`docs/prismline/contracts/CONTRACT_V0.md`). Preliminary until it is frozen as 1.0.0 at Gate 3; Gate 4 UI work starts only after that.
 
+## Execution efficiency (CLAUDE.md "Execution efficiency policy" is binding)
+
+- **Size the work to the risk.** No long plans for small tasks. Read files directly rather than asking for pasted content.
+- **During development, run focused tests** (`npx vitest run <path>`). Run every gate only for gate acceptance, on the final tree. Never present stale results as current.
+- **On correction rounds, recheck the earlier blockers and the changed files.** Widen the review only when the fix adds new risk.
+- **Fail fast on configuration errors.** Don't retry an identical failing command without a diagnosis.
+- **Report briefly:** status, key evidence, failures, remaining blockers.
+- **Speed never justifies lowering your reasoning effort** (always medium) or skipping a required test, coverage check or review.
+
 ## Research and problem-solving protocol
 
 When you hit an unfamiliar technical problem or an unsatisfactory design:

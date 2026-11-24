@@ -248,7 +248,7 @@ Rules:
 3. Critical code and design outcomes get independent verification: an Opus reviewer, and Codex for cross-agent review.
 4. When a smaller model fails, find out why (missing context, unclear task, or capability), then retry with better context or escalate one level (Haiku → Sonnet → Opus). Record the reason.
 5. **Never pass `model: "haiku"` as a per-call override:** the `haiku` alias resolves to Haiku 4.5. Use `prismline-retriever`, which pins `claude-haiku-5-5`. The `opus` and `sonnet` aliases resolve to the 5.5 models (verified 2026-11-23).
-6. Log every delegation to `.metaswarm/routing-log.jsonl`, one JSON object per line: `{"ts","task","complexity":"simple|routine|complex","agent","model","reason","result","verified_by"}`. Append the result once the agent returns.
+6. Log every delegation to `.metaswarm/routing-log.jsonl`, one JSON object per line: `{"ts","task","complexity":"simple|routine|complex","agent","model","reason","result","verified_by","duration_s","tokens"}`. `duration_s` and `tokens` are included when measured (see "Execution efficiency policy"). Append the result once the agent returns.
 
 ### Codex delegation: always through `scripts/codex-route.sh`
 
@@ -330,6 +330,63 @@ UI work is never complete because it compiles or passes unit tests. Claude revie
   - audits: `docs/prismline/reviews/`
   - gate plans and reports: `reports/PHASE_<N>_PLAN.md`, `reports/PHASE_<N>_GATE_REPORT.md`
 - **Gate discipline** (spec `07`): one gate at a time; never start the next gate without the owner's explicit approval.
+
+### Execution efficiency policy (mandatory)
+
+Applies to Claude, Codex, metaswarm agents, researchers and reviewers in every phase. The goal is speed and fewer tokens **without** weakening correctness, safety, independent review, tests, coverage or owner approval.
+
+**1. Size the process to the risk.** Classify each task before acting:
+- **SIMPLE:** do it directly; no subagent; proportional checks.
+- **MODERATE:** the cheapest adequate model (routing table above); targeted tests and review.
+- **COMPLEX:** a short plan; delegate only clearly bounded work; targeted tests plus independent review.
+- **CRITICAL:** every required independent review, safety check, regression test and gate is kept.
+
+No long plans for trivial tasks.
+
+**2. Preflight before anything expensive.** Check:
+- files, working directory and CLI options exist
+- prompt size: the Codex adapter passes the prompt as one argument, so a diff over ~25 KB fails on Windows (T-01); use an empty-diff anchor worktree
+- whether the work, test or research is already done and still valid
+- prerequisites such as auth and dependencies
+
+Fail fast on configuration errors; never wait out a timeout you could have predicted.
+
+**3. Collaboration.**
+- Never duplicate implementation.
+- Run independent reviews concurrently. Never parallelize dependent steps.
+- Keep isolated worktrees and branches.
+- Brief agents with paths, acceptance criteria and evidence, and let them read files themselves; don't paste large files into prompts.
+
+**4. Focused correction rounds.** The first review is as thorough as the risk requires. On a correction round:
+1. Recheck the previous blockers.
+2. Review the changed files and what they affect (give reviewers the commit range).
+3. Run the relevant regression tests.
+
+Broaden the review only if the fix adds a new risk or changes an earlier assumption. Never rerun an unchanged review to collect another PASS. After two unsuccessful correction cycles, investigate the root cause and ask the owner if owner, strategy or scope must change (ADR-0006). Gate-mandated independent reviews always happen.
+
+**5. Smart test execution.**
+- **During development:** run the focused or package-level tests (`npx vitest run <path>`). Reuse results for unchanged code. Skip full builds and coverage runs after trivial edits.
+- **At gate acceptance:** run every required gate on the final tree. Never present stale evidence as current. Never bypass coverage, security or determinism requirements.
+
+**6. Timeouts by task, not one blanket wait** (observed Gate 0 durations: Codex reviews 98–193 s; Claude reviewers 268–399 s):
+
+| Operation | Timeout |
+|---|---|
+| `codex-route.sh health` | none needed (no model call; ~16 s) |
+| Focused or correction review | `--timeout 600` |
+| Full audit / spec review | `--timeout 900` |
+| `implement` | `--timeout 900` |
+
+Diagnose before retrying:
+- **Stuck on input, auth or configuration:** no new `~/.codex/sessions` rollout appears within ~60 s, the adapter exits within seconds (126 means the command line is too long), or auth fails in `health`.
+- **Slow but healthy:** the rollout file keeps growing. Don't cancel productive complex work.
+- Never retry an identical failed command without understanding why it failed.
+
+**7. Measure.** Add `duration_s` and, where the tool reports them, `tokens` (input/cached/output) to each `.metaswarm/routing-log.jsonl` entry. Codex usage is in the adapter's `raw_log` `turn.completed`; Claude subagent usage is in the completion notice. Record gate-level timings in `reports/logs/PHASE_<N>/metrics.md`. Never invent a measurement or cost. The adapter's `cost` field is always 0, so don't report it as a cost.
+
+**8. Report briefly.** Progress updates are short and only say what's new. Don't paste successful command output; keep evidence in `reports/logs/`. A final report gives: status, key evidence, important failures, measured elapsed time, remaining blockers.
+
+**9. The model policy is unchanged.** Opus 5.5 medium orchestrates. Sonnet and Haiku are used per the routing table. **GPT-6.1 Sol always runs at medium; never lower it for speed.** Luna xhigh only with the owner's task-specific authorization.
 
 ### Research and problem-solving protocol
 
