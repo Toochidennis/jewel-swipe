@@ -1,6 +1,6 @@
 # Prismline Preliminary Engine/UI Contract — v0.2.1
 
-**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.2.1` · **Status:** PRELIMINARY (Gate 0, ADR-0004). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
+**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `0.2.1` · **Status:** PROVISIONAL, approved as the Gate 1 contract (ADR-0004, ADR-0008). It evolves through Gates 1–3 by reviewed, logged changes (`CHANGELOG.md`) and is frozen as `1.0.0` at Gate 3.
 
 **Scope:** this contract fixes *representation*: ids, shapes, ordering, serialization and validation. It does **not** define gameplay. Gameplay is `02_CANONICAL_RULES_V2.md` (and `03` for scoring/generation). Every choice below is labelled:
 - **[REP]** representation only; no effect on game behavior.
@@ -72,16 +72,16 @@ Checks run in this order; **the first failing check is reported** (`REJECTION_PR
 - `enumerateLegalMoves(state, blockId)` with an id that isn't on the board returns `[]`.
 - A command that fails `validateCommand`, including a wrong `type` passed to `validateSubmitMove`, is `MALFORMED_COMMAND`.
 
-### API by gate (`GameEngineApi`) — [OPEN] pending C-32 (Option A shown)
+### API by gate (`GameEngineApi`) — APPROVED (ADR-0010, Option A)
 **Precondition:** every method except `restoreRun` assumes its `state` satisfies `validateGameState`. Behavior for an invalid state is unspecified. `restoreRun` is the validating entry point for untrusted snapshots [REP].
 
-- **Gate 1:** `enumerateLegalMoves(state, blockId?)` (sorted by blockId, then targetX; empty in GAME_OVER); `validateSubmitMove`, `validateAdvanceRow` (return the `Rejection` the full call would give, or `null`). Pure and non-mutating. This lets Gate 1 prove legality without the Gate 2 transaction.
-- **Gate 2:** `submitMove`, `advanceRow`.
-
-**GM-03 and Gate 1 (PENDING USER DECISION, issue C-32).** 11 GM-03 (Gate 1) expects "one committed turn; X changes exactly once". But a committed turn under 02 R09 includes gravity, clears and the one rising row (R11: "Exactly one rising row per accepted action"), and 07 places those in Gate 2. The spec itself splits GM-03 across two gates. Not decided here. Options for the owner:
-- **(A) Recommended:** at Gate 1, verify GM-03's legality half: a 3-cell slide with a free path is accepted (`validateSubmitMove → null`), and a pure, internal board step changes that bar's X exactly once. The "one committed turn / turnNumber + 1" half is verified at Gate 2 through `submitMove`. No public partial `submitMove` exists.
-- **(B)** Build a full `submitMove` at Gate 1. That pulls Gate 2 scope (gravity, insertion) and a preview source (C-10) forward.
+- **Gate 1:** `enumerateLegalMoves(state, blockId?)` (sorted by blockId, then targetX; empty in GAME_OVER); `validateSubmitMove`, `validateAdvanceRow` (return the `Rejection` the full call would give, or `null`). Pure and non-mutating. Plus an **internal** pure board step that applies a legal slide (the bar's X changes exactly once; no gravity, no turn).
+- **Gate 2:** `submitMove`, `advanceRow`: the complete committed turn (02 R09).
 - **Gate 3:** `newRun`, `restoreRun`, `getStateSnapshot`.
+
+**GM-03 (ADR-0010).** 11 GM-03 is verified in two parts and is **not** marked fully passed at Gate 1:
+- **Gate 1 (partial):** a valid 3-cell slide with a free path is accepted, and its X changes exactly once in the board step.
+- **Gate 2 (completes GM-03):** "one committed turn" via `submitMove`: `turnNumber + 1` and exactly one rising row (02 R09, R11).
 
 ## 5. Events
 Envelope `{type, turn, sequence, payload}`. Payloads follow 04 F:
@@ -117,7 +117,7 @@ The validator checks structure and numbering, not physics. Whether the falls and
 ## 7. PRNG, replay and versions
 | Item | Definition | Label |
 |---|---|---|
-| Gameplay PRNG state | `{algorithm: 'sfc32', words: [4 × uint32]}` | **[OWNER] before Gate 3** — the algorithm choice determines which rows a seed produces. No canonical rule constrains it. Proposed because it is small, fast, integer-only and serializable. The seeding procedure and draw functions, with published test vectors, are defined at Gate 3. |
+| Gameplay PRNG state | `{algorithm: 'sfc32', words: [4 × uint32]}` | **APPROVED (ADR-0008)**, subject to exact seed initialization, unsigned 32-bit arithmetic, this state serialization, fixed published test vectors and replay reproducibility. Seeding and draw functions are defined, with test vectors, at Gate 3. |
 | Cosmetic randomness / `styleId` source | `styleId` is a non-negative integer (appearance only, 02 R01). Whether it is drawn from the gameplay PRNG, assigned deterministically, or drawn from a separately **persisted** cosmetic PRNG is not decided. 02 R10 requires replay to be byte-identical. | **[OPEN] Gate 3** (audit C-13) |
 | Replay record | Proposed shape `{runId, seed, rulesVersion, balanceVersion, commands[], transcripts[], finalState}`, compared via canonical JSON. Typed and fixed when `test:replay` is introduced. | [OPEN] Gate 2/3 |
 | State checksum (`historyChecksum`, 07 Gate 3) | Algorithm (pure TS; the engine may not use Node `crypto`) | [OPEN] Gate 3 (audit C-16) |

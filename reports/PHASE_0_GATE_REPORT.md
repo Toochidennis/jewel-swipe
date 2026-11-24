@@ -17,7 +17,7 @@ Spec: docs/prismline/spec-v2/ (Master Handoff Pack v2.0; 17 documents verified a
 - **DEFERRED:** scheduled for a named later gate, by approved decision.
 - **PENDING USER DECISION:** needs the owner.
 
-**Agent recommendation:** **BLOCKED on one owner decision (C-32)**. Every other Gate 0 criterion is PASSED or approved-DEFERRED, and no criterion is FAILED. **Gate 1 must not start** until the owner approves Gate 0 and decides C-32.
+**Final status: GATE 0 CLOSED** (owner decisions recorded 2026-11-24, see §5). Every Gate 0 criterion is PASSED or owner-approved DEFERRED, and none is FAILED. **Gate 1 is not authorized**; it needs the owner's explicit authorization.
 
 ---
 
@@ -32,7 +32,7 @@ Spec: docs/prismline/spec-v2/ (Master Handoff Pack v2.0; 17 documents verified a
 | 4 | TS strict, Vite, Vitest, fast-check | **PASSED** | `tsconfig.base.json` strict; Vite 8.3.8; Vitest 5.1.1; fast-check 4.11.0 |
 | 5 | Playwright | **DEFERRED → before Gate 4** | Approved deviation ADR-0003. Not installed (neither package nor browsers) |
 | 6 | Formatting/lint scripts | **PASSED** | `npm run lint`, `npm run format:check`: exit 0 (logs) |
-| 7 | CI baseline / "working CI commands" | **PASSED locally; GitHub run NOT RUN** | `.github/workflows/ci.yml` runs `npm ci`, lint, format, typecheck, coverage and build. Each command passes locally (logs). The repository **has no git remote**, so GitHub Actions has never executed. That needs a remote/push (owner action) |
+| 7 | CI baseline / "working CI commands" | **PASSED locally; remote run DEFERRED (ADR-0011)** | `.github/workflows/ci.yml` runs `npm ci`, lint, format, typecheck, coverage and build. Each command passes locally (logs). The repository **has no git remote**, so GitHub Actions has never executed. That needs a remote/push (owner action) |
 | 8 | Contracts and fixtures folder | **PASSED** | `packages/game-contracts/{src,fixtures,tests}`; fixtures exported as `@prismline/game-contracts/fixtures/*` |
 | 9 | Core has no Phaser imports | **PASSED** | Enforced three ways: tsconfig (`lib: ES2022`, `types: []`), ESLint (Phaser, all Node built-ins, dynamic/non-literal imports) and the integration scanner. Probes in earlier stages proved each one. Note: the `Date`/`Math.random`/timer ban is OPEN for Gate 1 (C-17) |
 | 10 | `CONTRACT_VERSION` | **PASSED** | `CONTRACTS_VERSION = '0.2.1'` (name mapped, PATH_MAPPING row 4) |
@@ -46,10 +46,10 @@ Spec: docs/prismline/spec-v2/ (Master Handoff Pack v2.0; 17 documents verified a
 | Requirement | Status | Evidence |
 |---|---|---|
 | Reviewed monorepo path mapping | **PASSED** | PATH_MAPPING.md (every spec path reference, with file:line). Verified complete by independent Claude reviewers in rounds 1 and 3; Codex rounds 1–3 found it consistent |
-| Preliminary contracts and schema definitions | **PASSED, except C-32** | `@prismline/game-contracts` 0.2.1; `docs/prismline/contracts/CONTRACT_V0.md` (all choices labelled [REP]/[OWNER]/[OPEN]/canonical) |
+| Preliminary contracts and schema definitions | **PASSED** (provisional 0.2.1 approved, ADR-0008; gating resolved, ADR-0010) | `@prismline/game-contracts` 0.2.1; `docs/prismline/contracts/CONTRACT_V0.md` (all choices labelled [REP]/[OWNER]/[OPEN]/canonical) |
 | Validated deterministic fixture format | **PASSED** | `ContractFixture` schema; canonical JSON; fixture tests |
 | Documented simulation-order decision | **PASSED** | ADR-0005; `docs/prismline/errata/ERRATA.md` E-001 (04 §F), E-002 (05 §E) |
-| Deadlock analysis with evidence | **PASSED (analysis); design decision PENDING USER DECISION** | `docs/prismline/analysis/DEADLOCK_ANALYSIS.md`: proof plus an exhaustive test over all 1,532 row tilings (6/6 pass). ADR-0009 needs the owner |
+| Deadlock analysis with evidence | **PASSED** (Option A approved, ADR-0009) | `docs/prismline/analysis/DEADLOCK_ANALYSIS.md`: proof plus an exhaustive test over all 1,532 row tilings (6/6 pass). ADR-0009 needs the owner |
 | Updated issue and decision register | **PASSED** | `docs/prismline/issues/ISSUE_REGISTER.md`, `docs/prismline/decisions/DECISIONS.md` (ADR-0001–0009) |
 | Passing applicable unit and integration tests | **PASSED** | 268/268 tests; coverage 100% statements/branches/functions/lines (`test-coverage.txt`); codex-route 37/37 |
 | Independent Claude and Codex review results | **PASSED (performed); see §3** | 3 Claude rounds (final: PASS), 3 Codex rounds (final: FAIL solely for C-32, `needs_user`) |
@@ -63,9 +63,12 @@ Spec: docs/prismline/spec-v2/ (Master Handoff Pack v2.0; 17 documents verified a
 | C-02 agent instruction authority | APPROVED → recorded | ADR-0002 |
 | C-03 Playwright timing / scripts | APPROVED deviation → recorded | ADR-0003; `test:e2e` DEFERRED (before Gate 4); `test:replay` DEFERRED (Gate 2); `simulate:seeds` DEFERRED (Gate 3); `test:property` covered by `npm run test` (08:46). No placeholder scripts |
 | C-04 contract lifecycle | APPROVED → recorded | ADR-0004 |
-| C-05 preliminary schemas | DRAFTED, reviewed → **awaiting owner approval** | ADR-0008 (PROPOSED) |
+| C-05 preliminary schemas | **APPROVED**: provisional contract 0.2.1 and sfc32 (with conditions) | ADR-0008 |
 | C-06 gravity ordering | APPROVED → errata | ADR-0005, E-001, E-002 |
-| C-07 deadlock | Analysis done → **PENDING USER DECISION** | ADR-0009 |
+| C-07 deadlock | **APPROVED Option A** (canonical rules kept; frequency at Gate 3) | ADR-0009 |
+| C-32 GM-03 gating | **APPROVED Option A**: GM-03 PARTIAL at Gate 1, completed at Gate 2 | ADR-0010 |
+| Remote CI | **APPROVED**: local verification accepted; remote DEFERRED until GitHub is connected | ADR-0011 |
+| Change-impact testing | **APPROVED** | ADR-0012 |
 | C-22 escalation policy | APPROVED → CLAUDE.md updated | ADR-0006 |
 | C-31 documentation locations | APPROVED → recorded | ADR-0007 |
 
@@ -117,16 +120,21 @@ Notable defects found and fixed in Gate 0, each with a regression test:
 
 No golden physics fixtures yet; those are Gate 2.
 
-## 5. PENDING USER DECISIONS
-1. **C-32: GM-03 vs gate scope (blocks a clean start of Gate 1).** 11 GM-03 (Gate 1) expects "one committed turn". Under 02 R09/R11 a committed turn includes gravity, clears and the rising row, which 07 places in Gate 2.
-   - **Option A (recommended):** Gate 1 verifies the legality half: `validateSubmitMove → null`, and X changes exactly once in a pure internal board step. The committed-turn half is verified at Gate 2 via `submitMove`.
-   - **Option B:** pull the full transaction (and a preview source, C-10) into Gate 1.
-   - (CONTRACT_V0 §4.)
-2. **ADR-0008: approve the preliminary contract 0.2.1 representation choices.** This includes the [OWNER] item **sfc32** as the gameplay PRNG algorithm, needed before Gate 3.
-3. **ADR-0009: deadlock design intent.**
-   - Option A: keep as specified. Advance Row only appears after a full board clear; INS-05 uses an empty-board fixture.
-   - Option B: a gameplay CR.
-4. **CI on GitHub:** provide a remote (or accept local CI evidence for Gate 0).
+## 5. Owner decisions (2026-11-24, "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING")
+1. **C-32 → Option A (ADR-0010).**
+   - Gate 1: horizontal movement, legal-move validation, collision handling, bar position updates.
+   - Gate 2: the complete committed turn.
+   - **GM-03 is PARTIAL at Gate 1** and completed at Gate 2.
+2. **ADR-0008 → approved.** `@prismline/game-contracts` 0.2.1 is the provisional Gate 1 contract until the Gate 3 freeze. sfc32 is accepted, subject to exact seed initialization, uint32 arithmetic, state serialization, fixed test vectors and replay reproducibility.
+3. **ADR-0009 → Option A.** Canonical deadlock and Advance Row rules are kept; frequency is evaluated at Gate 3.
+4. **Remote CI (ADR-0011).** Local verification accepted; remote DEFERRED until GitHub is connected. No remote or push without authorization.
+5. **Change-impact testing (ADR-0012)** adopted; recorded in CLAUDE.md §5 and AGENTS.md.
+
+**Closure checks (by change impact):**
+- The closure commit changes documentation only, plus one TypeScript **doc comment** in `packages/game-contracts/src/types.ts`.
+- Run: Prettier and ESLint on that file, and `tsc` for the contracts package.
+- Not run: Vitest, coverage, build and wrapper tests, because no executable code changed. The §2 evidence (`e48bc29`; re-confirmed on 2026-11-24 during the metrics run at the same code) remains valid.
+- No independent review, because no contract code or acceptance test changed: ADR-0010 places existing GM-03 verification across gates exactly as the owner specified.
 
 ## 6. Open items scheduled for later gates (not Gate 0 failures)
 - **Gate 1:** C-17 (time/random API ban in the engine); F-05 (plain-object check in state validation).
@@ -160,9 +168,9 @@ No golden physics fixtures yet; those are Gate 2.
 Prior, for reference: `13ac766` (spec stored byte-for-byte), `333a9d6` (spec import).
 
 ```
-Agent recommendation: BLOCKED — awaiting owner decision C-32 (and approvals in §5); all other Gate 0 criteria PASSED or approved-DEFERRED
+Agent recommendation: READY FOR REVIEW — all Gate 0 criteria PASSED or owner-approved DEFERRED
 Independent reviewers: Claude Opus 5.5 (3 fresh instances) and Codex GPT-6.1 Sol medium (3 runs)
-Owner gate decision: PENDING
-Owner approval date/record: —
-Next phase permission: NO (Gate 1 not authorized)
+Owner gate decision: Gate 0 decisions APPROVED; closure instructed (owner message, 2026-11-24)
+Owner approval date/record: 2026-11-24 — "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING"
+Next phase permission: NO — Gate 1 requires the owner's explicit authorization
 ```

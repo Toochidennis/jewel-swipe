@@ -48,7 +48,7 @@ If it fails acceptance criteria, investigate, research better approaches, redesi
 ## Execution efficiency (CLAUDE.md "Execution efficiency policy" is binding)
 
 - **Size the work to the risk.** No long plans for small tasks. Read files directly rather than asking for pasted content.
-- **During development, run focused tests** (`npx vitest run <path>`). Run every gate only for gate acceptance, on the final tree. Never present stale results as current.
+- **Test by change impact (ADR-0012).** Identify what changed. Docs only: no test runs. Code: focused tests (`npx vitest run <path>`). Contract: affected consumers too. Run full mandatory checks once, on the final candidate, at gate acceptance. Never present stale results as current.
 - **On correction rounds, recheck the earlier blockers and the changed files.** Widen the review only when the fix adds new risk.
 - **Fail fast on configuration errors.** Don't retry an identical failing command without a diagnosis.
 - **Report briefly:** status, key evidence, failures, remaining blockers.

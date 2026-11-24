@@ -167,7 +167,7 @@ export type RestoreResult =
 
 /**
  * The engine's public API shape, implemented in @prismline/game-engine.
- * Proposed gating (Option A, PENDING owner decision C-32): Gate 1 enumerateLegalMoves,
+ * Gating (ADR-0010, approved): Gate 1 enumerateLegalMoves,
  * validateSubmitMove, validateAdvanceRow (pure, non-mutating); Gate 2 submitMove, advanceRow
  * (full turn transaction); Gate 3 newRun, restoreRun, getStateSnapshot.
  * Precondition (all methods except restoreRun): `state` satisfies validateGameState.

@@ -364,9 +364,13 @@ Fail fast on configuration errors; never wait out a timeout you could have predi
 
 Broaden the review only if the fix adds a new risk or changes an earlier assumption. Never rerun an unchanged review to collect another PASS. After two unsuccessful correction cycles, investigate the root cause and ask the owner if owner, strategy or scope must change (ADR-0006). Gate-mandated independent reviews always happen.
 
-**5. Smart test execution.**
-- **During development:** run the focused or package-level tests (`npx vitest run <path>`). Reuse results for unchanged code. Skip full builds and coverage runs after trivial edits.
-- **At gate acceptance:** run every required gate on the final tree. Never present stale evidence as current. Never bypass coverage, security or determinism requirements.
+**5. Change-impact testing (ADR-0012).** Before testing, identify the changed files and behaviors, then run only what they affect:
+- **Docs only:** no Vitest, coverage, build or wrapper tests unless a specific dependency or risk justifies them.
+- **Localized code:** focused tests for the affected behavior (`npx vitest run <path>`).
+- **Shared contract:** the affected consumers and integration boundaries too.
+- **Orchestration code or config** (`scripts/codex-*`, `.metaswarm/`, agents): the wrapper and model-routing tests, and only then.
+
+Never rerun identical tests on unchanged code and environment without a recorded reason; reuse valid evidence. At phase acceptance, run every applicable mandatory check **once** on the final candidate. After a later code change, rerun only the affected checks plus any acceptance evidence it invalidates. Never fabricate a PASS. Never skip a test required for correctness, security, determinism or gate approval. A full run is no substitute for knowing what changed.
 
 **6. Timeouts by task, not one blanket wait** (observed Gate 0 durations: Codex reviews 98–193 s; Claude reviewers 268–399 s):
 

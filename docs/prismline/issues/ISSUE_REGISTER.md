@@ -13,9 +13,9 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | C-02 | BLOCKER | Pack CLAUDE/AGENTS/MASTER files not shipped; 16 says to overwrite repo files | RESOLVED | ADR-0002 |
 | C-03 | BLOCKER | Gate 0 lists Playwright and script slots | RESOLVED (approved deviation) | ADR-0003; `test:e2e` DEFERRED (before Gate 4), `test:replay` DEFERRED (Gate 2), `simulate:seeds` DEFERRED (Gate 3) |
 | C-04 | BLOCKER | 04 §I freeze vs Gate 3 freeze | RESOLVED | ADR-0004 |
-| C-05 | BLOCKER | Missing schemas for Gate 0 fixtures | RESOLVED for Gate 0, pending review and owner approval | ADR-0008, `contracts/CONTRACT_V0.md`, `packages/game-contracts` 0.2.x |
+| C-05 | BLOCKER | Missing schemas for Gate 0 fixtures | RESOLVED (owner-approved, ADR-0008) | ADR-0008, `contracts/CONTRACT_V0.md`, `packages/game-contracts` 0.2.x |
 | C-06 | IMPORTANT | Clear/gravity order errata in 04 F, 05 E | RESOLVED | ADR-0005, `errata/ERRATA.md` E-001, E-002 |
-| C-07 | IMPORTANT | Deadlock only reachable on an empty board | PENDING USER DECISION | `analysis/DEADLOCK_ANALYSIS.md` (proof plus exhaustive test), ADR-0009 |
+| C-07 | IMPORTANT | Deadlock only reachable on an empty board | RESOLVED (ADR-0009 Option A; frequency measured at Gate 3) | `analysis/DEADLOCK_ANALYSIS.md` (proof plus exhaustive test), ADR-0009 |
 | C-08 | IMPORTANT | Event cardinality and placement | RESOLVED (proposed) | CONTRACT_V0 §5; confirmed by Gate 2 golden fixtures |
 | C-09 | IMPORTANT | Command validation, rejection shape | RESOLVED (proposed) | CONTRACT_V0 §4 |
 | C-10 | IMPORTANT | Gate 2 needs preview and score before Gate 3 | OPEN (Gate 2) | Decide the preview source (injected or stub) and whether score events are in the Gate 2 fixtures |
@@ -35,7 +35,7 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | C-31 | MINOR | Documentation locations | RESOLVED | ADR-0007 |
 | T-01 | MINOR | The metaswarm Codex adapter fails on Windows for large diffs (prompt is one command-line argument; exit 126) | OPEN (tooling) | Workaround: review from an anchor worktree with an empty diff. Plugin unchanged |
 | T-02 | MAJOR (fixed) | The ESLint Node-built-in rule matched local files named like built-ins (e.g. `./constants`) | RESOLVED (Gate 0) | Exact-specifier regex in `eslint.config.js`; verified by probe |
-| C-32 | MAJOR | 11 GM-03 (Gate 1, "one committed turn") vs 07: a committed turn includes Gate 2 work (02 R09, R11) | PENDING USER DECISION | CONTRACT_V0 §4. Recommended option A: legality half at Gate 1, commit half at Gate 2 |
+| C-32 | MAJOR | 11 GM-03 (Gate 1, "one committed turn") vs 07: a committed turn includes Gate 2 work (02 R09, R11) | RESOLVED (ADR-0010 Option A) | GM-03 PARTIAL at Gate 1 (legality and X update), completed at Gate 2 (committed turn) |
 | G0-R1 | MAJOR/MINOR (fixed) | Gate 0 review round 1: validators could throw (X-01/R-02); sparse arrays / inherited fields (X-02/X-03/R-03); canonicalJson strictness (R-04); transcript and state cross-checks (R-05/R-06); API edge cases (R-07, R-11) | RESOLVED (contract 0.2.0) | `review-fixes.test.ts`; CHANGELOG 0.2.0 |
 | G0-R1b | MINOR (fixed) | NewRun transcript grammar undefined (R-08); dangling ADR reference (R-09); deadlock table counts not asserted (R-10) | RESOLVED | R-08 recorded as OPEN Gate 3 in CONTRACT_V0 §5 |
 | G0-R2 | MAJOR/MINOR (fixed) | Gate 0 review round 2: hole plus extra property passed the density check (Codex Y-01, Claude S-01); throwing getters and proxies (Y-02/S-02); inherited transcript wrapper field (Y-03); RowInserted grammar and Advance ending (S-03); API gating and precondition labels (S-04/S-05); stale records (S-06) | RESOLVED (contract 0.2.1) | `review-fixes.test.ts` (round 2) |
@@ -45,4 +45,4 @@ Tracks audit findings (`docs/prismline/reviews/SPEC_V2_AUDIT.md`, C-xx), later r
 | F-04 | NIT | PreviewLocked id should equal RowInserted id + 1 (T-04) | OPEN (Gate 2) | — |
 | F-05 | MINOR | `validateGameState` accepts objects with non-plain prototypes that `canonicalJson` rejects (Codex round 3 Z-02) | OPEN (Gate 1) | Require plain objects in isRecord |
 | G0-R3 | MINOR/NIT (fixed) | Round 3 records: deadlock test count (T-05/Z-03); R12 command normativity wording (T-06); NewRun rejection rows (T-07); log location (T-08) | RESOLVED | Documentation only |
-
+| CI-01 | — | Remote GitHub Actions never run (no remote) | DEFERRED (until GitHub is connected; ADR-0011) | Local verification accepted for Gate 0 |

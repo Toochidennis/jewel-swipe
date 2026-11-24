@@ -49,9 +49,35 @@ Metaswarm's coder model escalation (Sonnet → Opus within Claude after 2 failed
 ## ADR-0007 — Documentation locations (audit C-31) — APPROVED
 **Decision:** architecture decisions, audit findings, errata, the issue register and change records live under `docs/prismline/` (`architecture/`, `decisions/`, `reviews/`, `errata/`, `issues/`, `changes/`, `contracts/`, `analysis/`). Phase gate reports keep the spec's path: `reports/PHASE_<N>_GATE_REPORT.md` (and `reports/PHASE_<N>_PLAN.md`).
 
-## ADR-0008 — Preliminary contract representation choices (audit C-05) — PROPOSED
-Implementation-contract choices drafted by Claude for `@prismline/game-contracts` `0.2.1`. They are not gameplay rules. Details and rationale: `docs/prismline/contracts/CONTRACT_V0.md` §1–§9; each choice there is labelled [REP], [OWNER], [OPEN] or canonical (a restated spec rule). Each choice is marked there as either *representation only* (no behavior impact) or *needs owner decision*.
-**Status:** pending independent Claude and Codex review in Gate 0, then owner approval at the Gate 0 decision.
+## ADR-0008 — Provisional contract 0.2.1 and sfc32 PRNG (audit C-05) — APPROVED
+**Decision:** `@prismline/game-contracts` **0.2.1** is approved as the **provisional Gate 1 contract**. It stays provisional until the Gate 3 freeze (ADR-0004) and changes only through logged, reviewed changes (`docs/prismline/contracts/CHANGELOG.md`). Details: `docs/prismline/contracts/CONTRACT_V0.md` §1–§9 (labels [REP], [OWNER], [OPEN], canonical).
+**sfc32** is accepted as the deterministic gameplay PRNG, **subject to** the following, all fixed and tested before generator use (Gate 3):
+- exact seed initialization from the uint32 `seed`
+- unsigned 32-bit arithmetic throughout
+- the `{algorithm: 'sfc32', words: [4 × uint32]}` state serialization
+- fixed published test vectors
+- replay reproducibility (02 R10)
 
-## ADR-0009 — Deadlock / Advance Row reachability (audit C-07) — PENDING USER DECISION
-See `docs/prismline/analysis/DEADLOCK_ANALYSIS.md`. No gameplay change is made. The Advance Row action stays in the contract.
+**Constraint:** implementing the contract must not introduce gameplay behavior; the canon (`02`) governs.
+**Source:** Owner message "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING", 2026-11-24.
+
+## ADR-0009 — Deadlock / Advance Row (audit C-07) — APPROVED: Option A
+**Decision:** keep the canonical deadlock rules (02 R08) and the Advance Row action unchanged. Don't create artificial deadlocks or change their behavior. Per `docs/prismline/analysis/DEADLOCK_ANALYSIS.md`, deadlock can only occur on an empty READY board, so INS-05 uses an empty-board fixture. The actual frequency in play is evaluated at **Gate 3** (`simulate:seeds`, 03 F "Deadlock/Advance Row incidence").
+**Source:** Owner message "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING", 2026-11-24.
+
+## ADR-0010 — GM-03 split across Gates 1 and 2 (issue C-32) — APPROVED: Option A
+**Decision:**
+- **Gate 1** implements horizontal movement, legal-move validation, collision (swept-path) handling and correct bar position updates. Public API: `enumerateLegalMoves`, `validateSubmitMove`, `validateAdvanceRow`. The position update is an internal, pure board step, unit-tested.
+- **Gate 2** implements the complete committed turn: gravity, row clears, cascades, the incoming row, and full turn resolution via `submitMove` / `advanceRow`.
+
+**11 GM-03 is PARTIAL at Gate 1 and must not be marked fully passed there.** At Gate 1, verify that a valid 3-cell slide with a free path is accepted and changes the bar's X exactly once. At Gate 2, verify "one committed turn" (`turnNumber + 1`, exactly one rising row, R09/R11).
+Canonical gameplay rules are unchanged. This decision only places verification at the right gate.
+**Source:** Owner message "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING", 2026-11-24.
+
+## ADR-0011 — Remote CI (Gate 0 item 07 "working CI commands") — APPROVED: local verification accepted
+**Decision:** for Gate 0, local verification is accepted (`reports/logs/PHASE_0/`). Remote GitHub Actions stays **DEFERRED until GitHub is connected**. No remote is created and nothing is pushed without the owner's authorization.
+**Source:** Owner message "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING", 2026-11-24.
+
+## ADR-0012 — Change-impact testing — APPROVED
+**Decision:** tests are chosen by the actual change impact (CLAUDE.md "Execution efficiency policy" §5). Documentation-only changes run no Vitest, coverage, build or wrapper tests unless a specific dependency justifies them. Full mandatory checks run once against the final candidate at phase acceptance. If code changes after that, rerun only the affected checks and any acceptance evidence the change invalidates.
+**Source:** Owner message "PRISMLINE — FINAL GATE 0 CLOSURE AND CHANGE-IMPACT TESTING", 2026-11-24.

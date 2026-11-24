@@ -1,6 +1,6 @@
 # Deadlock / Advance Row Analysis (audit C-07, ADR-0009)
 
-**Status:** analysis complete; **PENDING USER DECISION** on design intent. No gameplay rule or contract action has been removed or changed.
+**Status:** analysis complete; **owner decision: Option A** (ADR-0009, 2026-11-24): canonical rules kept; frequency evaluated at Gate 3. No gameplay rule or contract action has been removed or changed.
 **Inputs:** `02_CANONICAL_RULES_V2.md` R01, R02, R06, R08, R09, R11; `03` C. **Evidence:** `tests/integration/deadlock-analysis.test.ts` (exhaustive, executed at Gate 0).
 
 ## 1. Definitions used (quoted from the canon)
