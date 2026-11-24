@@ -96,3 +96,41 @@ Canonical gameplay rules are unchanged. This decision only places verification a
 - **Gate 3** adds the 02 R07 wave formula, level progression and `rowsClearedTotal`, and makes scoring mandatory in a later contract version.
 
 **Source:** Owner message "PRISMLINE — AUTHORIZE GATE 2: COMPLETE TURN RESOLUTION", 2026-11-24.
+
+## ADR-0014 — Production row generator (03 C–D; audit C-11, C-12) — APPROVED (owner questionnaire)
+**Source:** Owner questionnaire during Gate 3 (2026-11-24), confirmed by the owner message "GATE 3 DECISION CONFIRMATION AND IMPLEMENTATION CONTROL". Recorded answer: Row build = "Gaps then bars (Recommended)"; Ranking = "Neutral package (Recommended)".
+
+**Candidate construction ("gaps then bars").** Per draw: gap count by weight 1:15, 2:55, 3:30 (03 C); that many distinct empty cells chosen uniformly from the 8 (partial Fisher–Yates with unbiased `uniformInt`); each filled run split left to right into bars, each length drawn by weight 1:35, 2:35, 3:20, 4:10 restricted to lengths that fit the rest of the run. A draw with no bar of length 1–2 is discarded. Draws continue until 24 **distinct** rows (signature `x:len,…`) or 192 draws. Only this sampling consumes the gameplay PRNG (03 D.6); the engine never rerolls a locked preview (03 D.7).
+
+**Evaluation ("neutral package", 03 D.3–D.4).** On the fully resolved board after the current turn:
+- choices: every legal slide in canonical order (blockId, then targetX) if there are at most 12, else the 12 at indices `floor(k·N/12)`, k = 0..11; on a deadlocked board, Advance Row;
+- each choice is simulated with the real turn physics (`playTurn`: slide, settle, shift, insert the candidate, settle) and stops after the loss check (no nested preview, no deeper search: the recursion boundary of C-12);
+- survivable = the run continues; clearing = survivable with at least one wave; danger = the lowest `[stack height = 10 − top y (0 when empty), occupied cells]` over survivable choices.
+
+**Ranking and selection (03 D.4–D.5).** Best first: survivable ↓, clearing ↓, danger ↑ (height, then cells), signature ↑. Candidates with no survivable choice are dropped when any candidate survives. Sorted worst → best, the pick is index `floor(3(N−1)/5)` (= `floor(0.60·(N−1))` in integer arithmetic). If no candidate survives, the best-ranked one is used and the normal loss rules apply.
+
+**Implementation details (not owner choices, documented for review):** the generator uses the same `playTurn` as committed turns, with a non-recording `Transcript` (no events kept) for speed. Simulated inserted bars get ids above the board's maximum id. The 192-draw bound is a safety cap; at the measured discard rate (≈0.9 % of draws) 24 distinct rows took 24–25 draws in spot checks.
+
+**Not done:** 03 E/F multi-policy fairness studies (greedy and lookahead policies, human sessions) are final-tuning work (03 I), not Gate 3.
+
+## ADR-0015 — Curated starting board (03 D.8; audit C-14) — APPROVED (owner questionnaire)
+**Source:** Owner questionnaire during Gate 3 (2026-11-24), confirmed by the owner message "GATE 3 DECISION CONFIRMATION AND IMPLEMENTATION CONTROL". Recorded answer: Start board = "One fixed board (Recommended)".
+
+Every Classic run starts from the same three-row arrangement (rows 7–9), ids 1–6:
+row 9: A x0, B x2, C x6 (length 2); row 8: D x2 on B, E x6 on C (length 2); row 7: F x6 (length 1) on E.
+It is READY (no full row, all bars supported, top row empty) and has legal slides, so a run never starts deadlocked. Sliding B to x4 leaves D unsupported; D falls into row 9, which becomes full and clears (verified by `run.test.ts`). The seed only drives the PRNG and so the previews; the board is fixed. Fixture: `START_BOARD` in `packages/game-engine/src/engine.ts`, recorded in every seeded golden replay.
+
+## ADR-0016 — Bar colours (styleId; 03 C, D.1; audit C-13) — APPROVED (owner questionnaire)
+**Source:** Owner questionnaire during Gate 3 (2026-11-24), confirmed by the owner message "GATE 3 DECISION CONFIRMATION AND IMPLEMENTATION CONTROL". Recorded answer: Colours = "Deterministic cycle (Recommended)".
+
+`styleId = (previewId + bar index in the row) mod 5` for generated rows; starting-board bars use `id mod 5`. Colour is a pure function of ids, so it needs no PRNG and replays byte for byte (02 R10). Consequence: 03 D.1's "independent cosmetic PRNG" is not needed and is not implemented. Game logic never reads `styleId` (03 C). The palette size (5) can change in a later balance version.
+
+## ADR-0017 — Contract 1.0.0 (Gate 3 freeze; ADR-0004) — PROPOSED (freeze after the Gate 3 review)
+- **Scoring is mandatory** (02 R07): every `RowsCleared` has `pointsAwarded` and is directly followed by its `ScoreChanged`. This replaces ADR-0013's Gate 2 factual transcripts (contract 0.3.0).
+- **NewRun events** (turn 0): `PreviewLocked` for preview 1, optionally followed by `DeadlockDetected`; validator `validateRunStart`. With the fixed start board the deadlock form does not occur.
+- **State checksum** (07 Gate 3; C-16): FNV-1a 32-bit over the UTF-8 canonical JSON, 8 lowercase hex digits (`stateChecksum`). It detects divergence; it is not a security hash. It is not stored in `GameState` (04 E `historyChecksum?` stays absent); replays record it per step.
+- **Replay format (BREAKING):** `ReplayData` adds `previewSource: 'fixture' | 'seeded'` and per-step `stateChecksum`; `initialState` is `null` when the first step is a NewRun.
+- **F-03:** `score` is 0 with no cleared rows, otherwise a multiple of 50 and at least 100 per cleared row. **F-05:** validators accept only plain objects (prototype `Object.prototype` or `null`), matching `canonicalJson`.
+- **Restore policy (C-19, implementation assumption):** `restoreRun` order: unreadable → `INVALID_SNAPSHOT`; `schemaVersion` present and ≠ 1 → `UNSUPPORTED_SCHEMA`; rules/balance version ≠ 2.0 → `UNSUPPORTED_VERSION`; anything else failing `validateGameState` → `INVALID_SNAPSHOT`. A GAME_OVER save restores (it is a valid state) and every command on it is rejected with `GAME_OVER`. Whether the UI offers to resume a finished run is a Gate 4 UI decision.
+- **Tutorial previews (C-15):** no contract change: a scripted tutorial uses `createEngine(fixturePreviewSource(...))` and `previewSource: 'fixture'` replays. Tutorial content is Gate 5.
+- **API:** `createEngine(source?)` returns the full `GameEngineApi` (default source: the seeded generator).

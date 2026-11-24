@@ -210,8 +210,8 @@ export interface EventPayloads {
     readonly waveIndex: number;
     readonly rowIndices: readonly number[];
     readonly removedBarIds: readonly BarId[];
-    /** Gate 3 scoring (02 R07). Absent in factual Gate 2 transcripts (ADR-0013). */
-    readonly pointsAwarded?: number;
+    /** 02 R07 points for this wave; always followed by its ScoreChanged. */
+    readonly pointsAwarded: number;
   };
   ScoreChanged: { readonly from: number; readonly to: number; readonly delta: number };
   LevelChanged: { readonly fromLevel: number; readonly toLevel: number };
@@ -251,18 +251,22 @@ export type FixtureKind = 'state' | 'command' | 'transcript' | 'replay';
 export interface ReplayStep {
   readonly command: GameCommand;
   readonly status: CommandStatus;
-  /** The accepted turn's transcript; [] for a rejected command. */
+  /** The accepted command's events (NewRun: turn 0); [] for a rejected command. */
   readonly events: readonly GameEvent[];
+  /** `stateChecksum` of the state after this step (the unchanged state after a rejection). */
+  readonly stateChecksum: string;
 }
 
 /**
- * A golden replay (02 R10, 11 RNG-03): from `initialState`, applying `steps` in order with
- * incoming-row previews supplied from `previews` (previews[i] gets preview id
- * `initialState.nextPreviewId + i`) must reproduce every status, transcript and `finalState`
- * byte for byte (canonical JSON).
+ * A golden replay (02 R10, 11 RNG-03). From `initialState` (or from the NewRun that is the
+ * first step, with `initialState: null`), applying `steps` in order must reproduce every
+ * status, event list, checksum and `finalState` byte for byte (canonical JSON).
+ * Previews come from the seeded generator (`previewSource: 'seeded'`, `previews: []`) or
+ * from `previews` (`'fixture'`: previews[i] gets preview id `initialState.nextPreviewId + i`).
  */
 export interface ReplayData {
-  readonly initialState: GameState;
+  readonly previewSource: 'fixture' | 'seeded';
+  readonly initialState: GameState | null;
   readonly previews: readonly (readonly RowSegment[])[];
   readonly steps: readonly ReplayStep[];
   readonly finalState: GameState;

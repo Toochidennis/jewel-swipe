@@ -18,8 +18,12 @@ import type {
 type Issues = string[];
 type Fields = Record<string, unknown>;
 
-const isRecord = (v: unknown): v is Fields =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A plain object (F-05): exactly what canonicalJson accepts as an object. */
+const isRecord = (v: unknown): v is Fields => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const proto: unknown = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+};
 /** A dense array: no holes and no extra properties (JSON arrays always qualify). */
 const isList = (v: unknown): v is unknown[] => {
   if (!Array.isArray(v) || Object.keys(v).length !== v.length) return false;
@@ -225,6 +229,16 @@ function stateImpl(value: unknown): ValidationResult<GameState> {
     'level: must equal 1 + floor(rowsClearedTotal / 10)',
     issues,
   );
+  if (isNonNegative(s.score) && isNonNegative(s.rowsClearedTotal)) {
+    // F-03 (02 R07): every cleared row earns at least 100, and every award is a multiple of 50
+    check(
+      s.rowsClearedTotal === 0
+        ? s.score === 0
+        : s.score >= 100 * s.rowsClearedTotal && s.score % 50 === 0,
+      'score: must be 0 with no cleared rows, else a multiple of 50 and at least 100 per cleared row',
+      issues,
+    );
+  }
   check(isPositive(s.nextBarId), 'nextBarId: expected positive integer', issues);
   check(isPositive(s.nextPreviewId), 'nextPreviewId: expected positive integer', issues);
 
@@ -391,8 +405,7 @@ const PAYLOAD_CHECKS: Readonly<
     },
   },
   RowsCleared: {
-    keys: ['waveIndex', 'rowIndices', 'removedBarIds'],
-    optional: ['pointsAwarded'],
+    keys: ['waveIndex', 'rowIndices', 'removedBarIds', 'pointsAwarded'],
     check: (p, i) => {
       positive(p, 'waveIndex', i);
       check(
@@ -405,7 +418,7 @@ const PAYLOAD_CHECKS: Readonly<
         'payload.removedBarIds: expected non-empty strictly ascending positive integers',
         i,
       );
-      if (Object.hasOwn(p, 'pointsAwarded')) nonNegative(p, 'pointsAwarded', i);
+      nonNegative(p, 'pointsAwarded', i);
     },
   },
   ScoreChanged: {
@@ -643,6 +656,38 @@ function transcriptImpl(value: unknown): ValidationResult<readonly GameEvent[]> 
   return done(value, issues);
 }
 
+/**
+ * NewRun's events (turn 0): `PreviewLocked` for preview id 1, optionally followed by
+ * `DeadlockDetected` (CONTRACT §5).
+ */
+function runStartImpl(value: unknown): ValidationResult<readonly GameEvent[]> {
+  if (!isList(value) || value.length === 0) {
+    return { ok: false, issues: ['run start: expected non-empty array'] };
+  }
+  const issues: Issues = [];
+  value.forEach((e: unknown, i) => {
+    const r = eventImpl(e);
+    if (!r.ok) issues.push(...r.issues.map((m) => `events[${i}]: ${m}`));
+  });
+  if (issues.length > 0) return done(value, issues);
+  const events = value as GameEvent[];
+  events.forEach((e, i) => {
+    check(e.turn === 0, `events[${i}]: turn must be 0`, issues);
+    check(e.sequence === i, `events[${i}]: sequence must be ${i}`, issues);
+  });
+  const types = events.map((e) => e.type).join(',');
+  check(
+    types === 'PreviewLocked' || types === 'PreviewLocked,DeadlockDetected',
+    'run start: expected PreviewLocked, optionally followed by DeadlockDetected',
+    issues,
+  );
+  const first = events[0];
+  if (first?.type === 'PreviewLocked') {
+    check(first.payload.previewId === 1, 'run start: the first preview id must be 1', issues);
+  }
+  return done(value, issues);
+}
+
 /** Ids an event refers to as existing bars (they must not have been removed earlier). */
 function referencedIds(e: GameEvent): readonly number[] {
   switch (e.type) {
@@ -664,16 +709,11 @@ function referencedIds(e: GameEvent): readonly number[] {
  * - ticks and waves are numbered 1, 2, … across the turn (02 R04, R07)
  * - F-01: every wave follows a BarsFell since the action, the insertion or the previous
  *   wave; a slide, insertion or clear alone can't fill a row (02 R03, R05)
- * - scoring is all-or-nothing (ADR-0013): if the turn reports scores, every wave has
- *   pointsAwarded (02 R07) followed by its ScoreChanged
+ * - scoring (02 R07; mandatory from contract 1.0.0): every wave's pointsAwarded follows the
+ *   formula and is followed by its ScoreChanged
  * - F-02: removed bars are never referenced again; inserted ids are new (02 R01, R11)
  */
 function checkCounters(events: readonly GameEvent[], issues: Issues): void {
-  const scored = events.some(
-    (e) =>
-      e.type === 'ScoreChanged' ||
-      (e.type === 'RowsCleared' && e.payload.pointsAwarded !== undefined),
-  );
   let tick = 0;
   let wave = 0;
   let fellSinceReset = false;
@@ -707,7 +747,7 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
       );
       fellSinceReset = false;
       for (const id of e.payload.removedBarIds) removed.add(id);
-      if (scored) checkWaveScore(events, i, e.payload, issues);
+      checkWaveScore(events, i, e.payload, issues);
     } else if (e.type === 'ScoreChanged') {
       check(
         events[i - 1]?.type === 'RowsCleared',
@@ -724,17 +764,13 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
   });
 }
 
-/** In a scored turn: pointsAwarded per 02 R07, followed by a ScoreChanged with that delta. */
+/** pointsAwarded per 02 R07, followed by a ScoreChanged with that delta. */
 function checkWaveScore(
   events: readonly GameEvent[],
   i: number,
-  wave: { waveIndex: number; rowIndices: readonly number[]; pointsAwarded?: number },
+  wave: { waveIndex: number; rowIndices: readonly number[]; pointsAwarded: number },
   issues: Issues,
 ): void {
-  if (wave.pointsAwarded === undefined) {
-    issues.push(`events[${i}]: pointsAwarded is required when the turn reports scores`);
-    return;
-  }
   const rows = wave.rowIndices.length;
   const points = 100 * rows * Math.min(wave.waveIndex, 5) + 50 * Math.max(0, rows - 1);
   check(
@@ -783,39 +819,81 @@ const issuesOf = (r: ValidationResult<unknown>): readonly string[] => (r.ok ? []
 
 const STATUSES = ['accepted', 'invalid', 'no_op', 'version_mismatch'];
 
-/** Shape of a golden replay (ReplayData). Whether it replays correctly is the engine's test. */
+const CHECKSUM = /^[0-9a-f]{8}$/;
+
+/**
+ * Shape of a golden replay (ReplayData, contract 1.0.0). Whether it replays correctly is the
+ * engine's test. A replay starts from `initialState`, or from a NewRun as its first step
+ * (`initialState: null`). A seeded replay has no fixture previews.
+ */
 function replayIssues(data: unknown): readonly string[] {
   if (!isRecord(data)) return ['expected object'];
   const issues: Issues = [];
-  checkKeys(data, ['initialState', 'previews', 'steps', 'finalState'], 'replay', issues);
+  checkKeys(
+    data,
+    ['previewSource', 'initialState', 'previews', 'steps', 'finalState'],
+    'replay',
+    issues,
+  );
   const prefixed = (prefix: string, list: readonly string[]) =>
     issues.push(...list.map((m) => `${prefix}: ${m}`));
-  prefixed('initialState', issuesOf(stateImpl(data.initialState)));
+  check(
+    data.previewSource === 'fixture' || data.previewSource === 'seeded',
+    'previewSource: expected "fixture" or "seeded"',
+    issues,
+  );
+  if (data.initialState !== null) prefixed('initialState', issuesOf(stateImpl(data.initialState)));
   prefixed('finalState', issuesOf(stateImpl(data.finalState)));
   if (!isList(data.previews)) issues.push('previews: expected array');
   else {
+    check(
+      data.previewSource !== 'seeded' || data.previews.length === 0,
+      'previews: must be empty for a seeded replay',
+      issues,
+    );
     data.previews.forEach((bars, i) =>
       issues.push(...issuesOf(rowImpl({ previewId: 1, bars }, `previews[${i}]`))),
     );
   }
-  if (!isList(data.steps) || data.steps.length === 0)
+  if (!isList(data.steps) || data.steps.length === 0) {
     issues.push('steps: expected non-empty array');
-  else data.steps.forEach((step, i) => issues.push(...stepIssues(step, `steps[${i}]`)));
+    return issues.map((m) => m.replace(/^replay: /, ''));
+  }
+  data.steps.forEach((step, i) => issues.push(...stepIssues(step, `steps[${i}]`, i)));
+  const first = data.steps[0];
+  const startsWithNewRun =
+    isRecord(first) && isRecord(first.command) && first.command.type === 'NewRun';
+  check(
+    startsWithNewRun === (data.initialState === null),
+    'initialState: must be null exactly when the first step is a NewRun',
+    issues,
+  );
+  if (startsWithNewRun) {
+    check(first.status === 'accepted', 'steps[0]: the opening NewRun must be accepted', issues);
+  }
   return issues.map((m) => m.replace(/^replay: /, ''));
 }
 
-function stepIssues(step: unknown, path: string): readonly string[] {
+function stepIssues(step: unknown, path: string, index: number): readonly string[] {
   if (!isRecord(step)) return [`${path}: expected object`];
   const issues: Issues = [];
-  checkKeys(step, ['command', 'status', 'events'], path, issues);
+  checkKeys(step, ['command', 'status', 'events', 'stateChecksum'], path, issues);
   issues.push(...issuesOf(commandImpl(step.command)).map((m) => `${path}: ${m}`));
+  const isNewRun = isRecord(step.command) && step.command.type === 'NewRun';
+  check(!isNewRun || index === 0, `${path}: NewRun is only allowed as the first step`, issues);
   check(
     typeof step.status === 'string' && STATUSES.includes(step.status),
     `${path}.status: expected one of ${STATUSES.join(', ')}`,
     issues,
   );
+  check(
+    typeof step.stateChecksum === 'string' && CHECKSUM.test(step.stateChecksum),
+    `${path}.stateChecksum: expected 8 lowercase hex digits`,
+    issues,
+  );
   if (step.status === 'accepted') {
-    issues.push(...issuesOf(transcriptImpl(step.events)).map((m) => `${path}: ${m}`));
+    const events = isNewRun ? runStartImpl(step.events) : transcriptImpl(step.events);
+    issues.push(...issuesOf(events).map((m) => `${path}: ${m}`));
   } else {
     check(
       isList(step.events) && step.events.length === 0,
@@ -878,4 +956,5 @@ export const validateGameState = guarded('state', stateImpl);
 export const validateCommand = guarded('command', commandImpl);
 export const validateEvent = guarded('event', eventImpl);
 export const validateTranscript = guarded('transcript', transcriptImpl);
+export const validateRunStart = guarded('run start', runStartImpl);
 export const validateFixture = guarded('fixture', fixtureImpl);

@@ -1,6 +1,6 @@
 {
   "fixtureId": "state.game-over-sample",
-  "contractsVersion": "0.3.0",
+  "contractsVersion": "1.0.0",
   "kind": "state",
   "normative": false,
   "specRefs": ["02 R08", "02 R10", "02 R11"],

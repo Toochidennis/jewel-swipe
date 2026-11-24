@@ -117,7 +117,11 @@ describe('full rows and waves (02 R05)', () => {
     const after = settle([bar(1, 0, 9, 4), bar(2, 4, 9, 4), bar(3, 0, 8, 4), bar(4, 4, 8, 4)], t);
     expect(after).toEqual([]);
     expect(t.events.map((e) => [e.type, e.payload])).toEqual([
-      ['RowsCleared', { waveIndex: 1, rowIndices: [8, 9], removedBarIds: [1, 2, 3, 4] }],
+      [
+        'RowsCleared',
+        { waveIndex: 1, rowIndices: [8, 9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 250 },
+      ],
+      ['ScoreChanged', { from: 0, to: 250, delta: 250 }],
     ]);
   });
 
@@ -131,10 +135,15 @@ describe('full rows and waves (02 R05)', () => {
       t,
     );
     expect(t.events.map((e) => [e.type, e.payload])).toEqual([
-      ['RowsCleared', { waveIndex: 1, rowIndices: [8], removedBarIds: [3, 4] }],
+      ['RowsCleared', { waveIndex: 1, rowIndices: [8], removedBarIds: [3, 4], pointsAwarded: 100 }],
+      ['ScoreChanged', { from: 0, to: 100, delta: 100 }],
       ['BarsFell', { tickNumber: 1, moves: [{ blockId: 5, fromY: 7, toY: 8 }] }],
       ['BarsFell', { tickNumber: 2, moves: [{ blockId: 5, fromY: 8, toY: 9 }] }],
-      ['RowsCleared', { waveIndex: 2, rowIndices: [9], removedBarIds: [1, 2, 5] }],
+      [
+        'RowsCleared',
+        { waveIndex: 2, rowIndices: [9], removedBarIds: [1, 2, 5], pointsAwarded: 200 },
+      ],
+      ['ScoreChanged', { from: 100, to: 300, delta: 200 }],
     ]);
     expect(after).toEqual([]);
   });

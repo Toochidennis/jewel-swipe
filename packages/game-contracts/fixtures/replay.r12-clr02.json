@@ -1,12 +1,13 @@
 {
   "fixtureId": "replay.r12-clr02",
-  "contractsVersion": "0.3.0",
+  "contractsVersion": "1.0.0",
   "kind": "replay",
   "normative": true,
-  "specRefs": ["02 R12", "11 CLR-02", "02 R09", "02 R02"],
+  "specRefs": ["02 R12", "11 CLR-02", "02 R09", "02 R02", "02 R07"],
   "description": "R12 drop-fill: B 2->4, D falls, row 9 clears (wave 1), the preview inserts; then a stale repeat is rejected.",
-  "notes": "Gate 2 golden replay (factual transcript, no scoring: ADR-0013). Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "notes": "Gate 2 golden replay, regenerated at Gate 3 for contract 1.0.0 (mandatory scoring, per-step state checksums). The regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
   "data": {
+    "previewSource": "fixture",
     "initialState": {
       "schemaVersion": 1,
       "rulesVersion": "2.0",
@@ -141,13 +142,24 @@
             "payload": {
               "waveIndex": 1,
               "rowIndices": [9],
-              "removedBarIds": [1, 2, 3, 4]
+              "removedBarIds": [1, 2, 3, 4],
+              "pointsAwarded": 100
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 1,
+            "sequence": 4,
+            "payload": {
+              "from": 0,
+              "to": 100,
+              "delta": 100
             }
           },
           {
             "type": "BoardShiftedUp",
             "turn": 1,
-            "sequence": 4,
+            "sequence": 5,
             "payload": {
               "barIds": [],
               "fromRows": [],
@@ -157,7 +169,7 @@
           {
             "type": "RowInserted",
             "turn": 1,
-            "sequence": 5,
+            "sequence": 6,
             "payload": {
               "previewId": 1,
               "bars": [
@@ -188,7 +200,7 @@
           {
             "type": "PreviewLocked",
             "turn": 1,
-            "sequence": 6,
+            "sequence": 7,
             "payload": {
               "previewId": 2,
               "rowDefinition": {
@@ -208,7 +220,8 @@
               }
             }
           }
-        ]
+        ],
+        "stateChecksum": "64124e38"
       },
       {
         "command": {
@@ -219,7 +232,8 @@
           "targetX": 4
         },
         "status": "invalid",
-        "events": []
+        "events": [],
+        "stateChecksum": "64124e38"
       }
     ],
     "finalState": {
@@ -272,8 +286,8 @@
           }
         ]
       },
-      "score": 0,
-      "rowsClearedTotal": 0,
+      "score": 100,
+      "rowsClearedTotal": 1,
       "level": 1,
       "gameOverReason": null,
       "nextBarId": 8,

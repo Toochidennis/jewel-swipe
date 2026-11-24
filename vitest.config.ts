@@ -8,6 +8,9 @@ export default defineConfig({
   test: {
     include: ['packages/*/tests/**/*.test.ts', 'tests/integration/**/*.test.ts'],
     environment: 'node',
+    // Seeded-generator tests are CPU-bound (≈1–4 s each under coverage on the dev laptop);
+    // the 5 s default made them flaky when files run in parallel.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['packages/*/src/**/*.ts'],

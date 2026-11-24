@@ -41,12 +41,13 @@ function expectValidTurn(before: GameState, after: GameState, events: readonly G
   expect(validateTranscript(events)).toMatchObject({ ok: true });
   expect(after.turnNumber).toBe(before.turnNumber + 1);
   expect(events.filter((e) => e.type === 'RowInserted')).toHaveLength(1);
-  // Gate 2 doesn't score (ADR-0013): score, rows and level are unchanged
-  expect([after.score, after.rowsClearedTotal, after.level]).toEqual([
-    before.score,
-    before.rowsClearedTotal,
-    before.level,
-  ]);
+  // Scoring and progression (02 R07, 03 A/B): every wave scores, level follows the row total
+  const waves = events.flatMap((e) => (e.type === 'RowsCleared' ? [e.payload] : []));
+  const points = waves.reduce((n, w) => n + (w.pointsAwarded ?? 0), 0);
+  const rows = waves.reduce((n, w) => n + w.rowIndices.length, 0);
+  expect(after.score).toBe(before.score + points);
+  expect(after.rowsClearedTotal).toBe(before.rowsClearedTotal + rows);
+  expect(after.level).toBe(1 + Math.floor(after.rowsClearedTotal / 10));
 }
 
 describe('CLR-02 / R12: the constructed drop-fill example', () => {
@@ -58,7 +59,11 @@ describe('CLR-02 / R12: the constructed drop-fill example', () => {
       ['TurnStarted', { turnNumber: 1 }],
       ['MoveCommitted', { blockId: 2, fromX: 2, toX: 4 }],
       ['BarsFell', { tickNumber: 1, moves: [{ blockId: 4, fromY: 8, toY: 9 }] }],
-      ['RowsCleared', { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2, 3, 4] }],
+      [
+        'RowsCleared',
+        { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 100 },
+      ],
+      ['ScoreChanged', { from: 0, to: 100, delta: 100 }],
       ['BoardShiftedUp', { barIds: [], fromRows: [], toRows: [] }],
       [
         'RowInserted',
@@ -101,7 +106,11 @@ describe('CLR-04 / INS-02: a pre-insertion wave, then an upper bar drops into th
       ['TurnStarted', { turnNumber: 1 }],
       ['MoveCommitted', { blockId: 2, fromX: 2, toX: 4 }],
       ['BarsFell', { tickNumber: 1, moves: [{ blockId: 4, fromY: 8, toY: 9 }] }],
-      ['RowsCleared', { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2, 3, 4] }],
+      [
+        'RowsCleared',
+        { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 100 },
+      ],
+      ['ScoreChanged', { from: 0, to: 100, delta: 100 }],
       ['BarsFell', { tickNumber: 2, moves: [{ blockId: 5, fromY: 8, toY: 9 }] }],
       ['BoardShiftedUp', { barIds: [5], fromRows: [9], toRows: [8] }],
       [
@@ -115,7 +124,12 @@ describe('CLR-04 / INS-02: a pre-insertion wave, then an upper bar drops into th
         },
       ],
       ['BarsFell', { tickNumber: 3, moves: [{ blockId: 5, fromY: 8, toY: 9 }] }],
-      ['RowsCleared', { waveIndex: 2, rowIndices: [9], removedBarIds: [5, 6, 7] }],
+      // wave 2 earns 100 × 1 × 2 = 200; the turn earns 300 (spec 11 SC-03)
+      [
+        'RowsCleared',
+        { waveIndex: 2, rowIndices: [9], removedBarIds: [5, 6, 7], pointsAwarded: 200 },
+      ],
+      ['ScoreChanged', { from: 100, to: 300, delta: 200 }],
       ['PreviewLocked', { previewId: 2, rowDefinition: { previewId: 2, bars: NEXT } }],
       ['DeadlockDetected', {}],
     ]);
@@ -139,7 +153,7 @@ describe('INS-03: temporary top contact resolved by the turn survives', () => {
     expect(shifted?.payload).toMatchObject({ toRows: [8, 7, 6, 5, 4, 3, 2, 1, 0, 8] });
     const waves = result.events.filter((e) => e.type === 'RowsCleared');
     expect(waves.map((w) => w.payload)).toEqual([
-      { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 11, 12, 13] },
+      { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 11, 12, 13], pointsAwarded: 100 },
     ]);
     // the column unzips one bar per tick (9 ticks), then drops again after the clear (8 ticks)
     expect(result.events.filter((e) => e.type === 'BarsFell')).toHaveLength(17);

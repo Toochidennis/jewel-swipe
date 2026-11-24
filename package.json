@@ -19,7 +19,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:replay": "vitest run tests/integration/replay.test.ts",
-    "test:codex-route": "bash scripts/codex-route.test.sh"
+    "test:codex-route": "bash scripts/codex-route.test.sh",
+    "fixtures:replays": "vitest run --config tests/tools/vitest.config.ts tests/tools/replays.task.ts",
+    "simulate:seeds": "bash scripts/simulate-seeds.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,8 +1,9 @@
 /**
  * @prismline/game-engine — pure TypeScript, deterministic, independent of Phaser and the browser.
  *
- * Gate 1 (ADR-0010): legal-move enumeration and move validation. Gravity, clears, insertion
- * and the committed turn arrive at Gate 2.
+ * Gate 1: legal moves and validation. Gate 2: the committed turn. Gate 3: scoring and
+ * progression, the sfc32 PRNG, the seeded generator, the run lifecycle and save/restore.
+ * `createEngine()` returns the complete GameEngineApi (contract 1.0.0).
  */
 import { CONTRACTS_VERSION } from '@prismline/game-contracts';
 
@@ -18,7 +19,15 @@ export function getEngineInfo(): EngineInfo {
 }
 
 export { enumerateLegalMoves, gate1Api, validateAdvanceRow, validateSubmitMove } from './movement';
-export { advanceRow, createEngine, EngineStateError, submitMove, type Gate2Engine } from './turn';
+export { advanceRow, EngineStateError, submitMove } from './turn';
+export {
+  createEngine,
+  getStateSnapshot,
+  newRun,
+  restoreRun,
+  START_BOARD,
+  type Engine,
+} from './engine';
 export {
   fixturePreviewSource,
   PreviewSourceError,
@@ -27,3 +36,16 @@ export {
   type PreviewSource,
 } from './preview';
 export { GravityLimitError } from './physics';
+export {
+  drawCandidates,
+  drawRow,
+  evaluateCandidate,
+  GENERATOR,
+  sampleMoves,
+  seededPreviewSource,
+  selectCandidate,
+  signatureOf,
+  type Candidate,
+  type Evaluation,
+  type Shape,
+} from './generator';

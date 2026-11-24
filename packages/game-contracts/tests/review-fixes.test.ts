@@ -83,7 +83,8 @@ describe('X-03 / R-03: only own fields count', () => {
     expect(validateCommand(inherited).ok).toBe(false);
   });
   it('rejects a state whose fields are inherited', () => {
-    expect(issues(validateGameState(Object.create(readyState())))).toContain('missing field');
+    // F-05: a non-plain object is not a state at all
+    expect(issues(validateGameState(Object.create(readyState())))).toContain('expected object');
   });
 });
 
@@ -192,7 +193,7 @@ describe('Gate 0 review round 2 (Codex Y-01..Y-03, Claude S-01..S-03)', () => {
   it('Y-03: the transcript fixture wrapper needs an own events field', () => {
     const fixture = JSON.parse(JSON.stringify(transcript));
     fixture.data = Object.create({ events: fixture.data.events });
-    expect(issues(validateFixture(fixture))).toContain('missing field "events"');
+    expect(issues(validateFixture(fixture))).toContain('fixture.data: expected object'); // F-05
   });
 
   it('S-03: RowInserted geometry must satisfy the incoming-row grammar', () => {

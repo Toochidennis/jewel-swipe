@@ -15,3 +15,6 @@ scripts/
 *.md
 # Imported specification documents are stored byte-for-byte
 docs/prismline/
+# Tool output (seed simulation)
+reports/logs/PHASE_3/simulation/
+reports/logs/PHASE_3/simulation.json

@@ -5,8 +5,8 @@
  * Order (02 R09): validate → TurnStarted → slide (or Advance Row) → gravity and clear
  * waves to a fixed point (slide only) → shift up → insert the locked preview → gravity and
  * clear waves to a fixed point → loss check (top row) → otherwise lock the next preview and
- * report deadlock. Gate 2 records factual events only; scoring and level are Gate 3
- * (ADR-0013), so `score`, `rowsClearedTotal` and `level` are left unchanged.
+ * report deadlock. Every wave scores per 02 R07 (ScoreChanged after each RowsCleared);
+ * LevelChanged follows the last wave when the level rises (03 B).
  */
 import {
   BOARD_HEIGHT,
@@ -14,7 +14,6 @@ import {
   validateRowDefinition,
   type AdvanceRowCommand,
   type Bar,
-  type GameEngineApi,
   type GameState,
   type MoveResult,
   type PrngState,
@@ -35,7 +34,7 @@ export class EngineStateError extends Error {
   override readonly name = 'EngineStateError';
 }
 
-type Action =
+export type Action =
   | { readonly kind: 'slide'; readonly blockId: number; readonly targetX: number }
   | { readonly kind: 'advance' };
 
@@ -66,7 +65,7 @@ const isPrngState = (p: unknown): p is PrngState => {
 };
 
 /** Asks the source for the next preview and checks it (02 R06 grammar, PRNG state shape). */
-function nextPreview(
+export function nextPreview(
   source: PreviewSource,
   previewId: number,
   turnNumber: number,
@@ -89,49 +88,73 @@ function nextPreview(
   };
 }
 
-/** Resolves one accepted action into the next state and its ordered events. */
-function resolveTurn(state: GameState, action: Action, source: PreviewSource): MoveResult {
-  const preview = state.nextRow;
-  if (preview === null) throw new EngineStateError('a READY state must have a locked preview');
-  const t = new Transcript(state.turnNumber + 1);
-  t.emit('TurnStarted', { turnNumber: t.turn });
-
-  let bars = state.bars;
+/**
+ * The physics of one turn (02 R09 steps 4-6): slide and settle (slide only), shift up,
+ * insert `previewBars` at y=9 with ids from `firstId`, settle again. Emits into `t`.
+ * Shared by committed turns and the generator's simulations, so both use one rule set.
+ */
+export function playTurn(
+  bars: readonly Bar[],
+  action: Action,
+  preview: RowDefinition,
+  firstId: number,
+  t: Transcript,
+): { readonly bars: readonly Bar[]; readonly inserted: readonly Bar[] } {
+  let current = bars;
   if (action.kind === 'slide') {
-    const slid = slideBar(bars, action.blockId, action.targetX);
+    const slid = slideBar(current, action.blockId, action.targetX);
     t.emit('MoveCommitted', { blockId: action.blockId, fromX: slid.fromX, toX: action.targetX });
-    bars = settle(slid.bars, t);
+    current = settle(slid.bars, t);
   } else {
     t.emit('RowAdvanced', { previewId: preview.previewId });
   }
 
   // Shift every remaining bar up one row (02 R06). A READY board has an empty top row and
   // gravity only moves bars down, so no bar can be on y=0 here for a valid state.
-  if (bars.some((b) => b.y === 0)) {
+  if (current.some((b) => b.y === 0)) {
     throw new EngineStateError('a bar is on the top row before the shift; the state was not READY');
   }
-  t.emit('BoardShiftedUp', {
-    barIds: bars.map((b) => b.id),
-    fromRows: bars.map((b) => b.y),
-    toRows: bars.map((b) => b.y - 1),
-  });
-  bars = bars.map((b) => ({ ...b, y: b.y - 1 }));
+  if (t.recording) {
+    t.emit('BoardShiftedUp', {
+      barIds: current.map((b) => b.id),
+      fromRows: current.map((b) => b.y),
+      toRows: current.map((b) => b.y - 1),
+    });
+  }
+  current = current.map((b) => ({ ...b, y: b.y - 1 }));
 
   // Insert exactly the locked preview at y=9, with new ids ascending by x (CONTRACT_V0 §1).
   const inserted: Bar[] = preview.bars.map((s, i) => ({
-    id: state.nextBarId + i,
+    id: firstId + i,
     x: s.x,
     y: LAST_Y,
     length: s.length,
     styleId: s.styleId,
   }));
   t.emit('RowInserted', { previewId: preview.previewId, bars: inserted });
-  bars = settle([...bars, ...inserted], t);
+  return { bars: settle([...current, ...inserted], t), inserted };
+}
+
+/** Resolves one accepted action into the next state and its ordered events. */
+function resolveTurn(state: GameState, action: Action, source: PreviewSource): MoveResult {
+  const preview = state.nextRow;
+  if (preview === null) throw new EngineStateError('a READY state must have a locked preview');
+  const t = new Transcript(state.turnNumber + 1, state.score);
+  t.emit('TurnStarted', { turnNumber: t.turn });
+  const { bars, inserted } = playTurn(state.bars, action, preview, state.nextBarId, t);
+
+  // Progression (02 R07, 03 B): level is display-only, from the run's cleared-row total.
+  const rowsClearedTotal = state.rowsClearedTotal + t.rowsCleared;
+  const level = 1 + Math.floor(rowsClearedTotal / 10);
+  if (level !== state.level) t.emit('LevelChanged', { fromLevel: state.level, toLevel: level });
 
   const common = {
     ...state,
     turnNumber: t.turn,
     bars,
+    score: t.score,
+    rowsClearedTotal,
+    level,
     nextBarId: state.nextBarId + inserted.length,
   };
   // Loss only after all automatic resolution (02 R08).
@@ -183,20 +206,4 @@ export function advanceRow(
   const rejection = validateAdvanceRow(state, command);
   if (rejection !== null) return rejected(state, rejection);
   return resolveTurn(state, { kind: 'advance' }, source);
-}
-
-export type Gate2Engine = Pick<
-  GameEngineApi,
-  'enumerateLegalMoves' | 'validateSubmitMove' | 'validateAdvanceRow' | 'submitMove' | 'advanceRow'
->;
-
-/** The engine API (contract shape) bound to a preview source: a fixture now, the seeded generator at Gate 3. */
-export function createEngine(source: PreviewSource): Gate2Engine {
-  return {
-    enumerateLegalMoves,
-    validateSubmitMove,
-    validateAdvanceRow,
-    submitMove: (state, command) => submitMove(state, command, source),
-    advanceRow: (state, command) => advanceRow(state, command, source),
-  };
 }
