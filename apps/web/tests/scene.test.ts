@@ -3,6 +3,12 @@ import { GameSession, type SaveStore } from '../src/game/session';
 import { PlayScene } from '../src/game/scene';
 import type { GameShell } from '../src/game/shell';
 
+vi.mock('../src/fx/effects', () => ({
+  Effects: class {
+    clear = vi.fn();
+    destroy = vi.fn();
+  },
+}));
 vi.mock('phaser', () => ({ Scene: vi.fn(), Scenes: { Events: { SHUTDOWN: 'shutdown' } } }));
 
 describe('scene boot timing', () => {
@@ -24,16 +30,32 @@ describe('scene boot timing', () => {
     const scene = new PlayScene(session, shell);
     const graphic = { setDepth: vi.fn().mockReturnThis(), clear: vi.fn() };
     const once = vi.fn();
-    Reflect.set(scene, 'add', { graphics: () => graphic });
+    Reflect.set(scene, 'add', {
+      graphics: () => graphic,
+      container: () => ({ add: vi.fn(), setMask: vi.fn() }),
+    });
+    Reflect.set(scene, 'make', {
+      graphics: () => ({
+        fillStyle: vi.fn().mockReturnThis(),
+        fillRect: vi.fn().mockReturnThis(),
+        createGeometryMask: vi.fn(),
+      }),
+    });
     Reflect.set(scene, 'game', { canvas: new EventTarget() });
     Reflect.set(scene, 'events', { once });
     Reflect.set(scene, 'resize', vi.fn());
     vi.spyOn(scene, 'reconcile').mockImplementation(() => {});
+    Reflect.set(scene, 'playback', undefined);
     vi.spyOn(scene, 'interrupt').mockImplementation(() => {});
     scene.create();
-    const sprite = { setPosition: vi.fn().mockReturnThis(), setDepth: vi.fn() };
+    const sprite = {
+      setPosition: vi.fn().mockReturnThis(),
+      setDepth: vi.fn(),
+      clearTint: vi.fn(),
+      setDisplaySize: vi.fn(),
+    };
     const drag = { pointerId: 7, bar: { x: 2, y: 9 }, sprite };
-    Reflect.set(scene, 'drag', drag);
+    Reflect.set(Reflect.get(scene, 'pointerInput') as object, 'drag', drag);
     const loseCapture = (pointerId: number) =>
       surface.dispatchEvent(Object.assign(new Event('lostpointercapture'), { pointerId }));
     loseCapture(8);
@@ -47,7 +69,7 @@ describe('scene boot timing', () => {
     const shutdown = once.mock.calls[0]?.[1] as () => void;
     shutdown();
     expect(remove).toHaveBeenCalledWith('lostpointercapture', expect.any(Function));
-    Reflect.set(scene, 'drag', drag);
+    Reflect.set(Reflect.get(scene, 'pointerInput') as object, 'drag', drag);
     loseCapture(7);
     expect(scene.hasSelection).toBe(true);
   });
@@ -75,7 +97,8 @@ describe('scene boot timing', () => {
     const shell = { message, update: vi.fn() } as unknown as GameShell;
     const scene = new PlayScene(session, shell);
     Reflect.set(scene, 'ready', true);
-    Reflect.set(scene, 'event', vi.fn().mockResolvedValue(undefined));
+    Reflect.set(scene, 'playback', { stages: () => [] });
+    Reflect.set(shell, 'preferences', { value: { animation: 'normal' } });
     vi.spyOn(scene, 'cancelSelection').mockImplementation(() => {});
     const deadlock = 'No blocks can slide. Advance the next row to continue.';
     vi.spyOn(scene, 'reconcile').mockImplementation(() => message(deadlock));

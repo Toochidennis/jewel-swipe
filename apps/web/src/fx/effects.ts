@@ -1,0 +1,80 @@
+import type * as Phaser from 'phaser';
+import { TIMING, type Timing } from './timing';
+export class Effects {
+  private readonly rings: Phaser.GameObjects.Image[];
+  private ringIndex = 0;
+  private readonly shards: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
+  constructor(private readonly scene: Phaser.Scene) {
+    this.rings = Array.from({ length: 8 }, () =>
+      scene.add.image(0, 0, 'ring').setVisible(false).setDepth(11),
+    );
+    this.shards = scene.add
+      .particles(0, 0, 'shard', {
+        emitting: false,
+        maxParticles: 96,
+        lifespan: TIMING.normal.particleLife,
+        speed: { min: 50, max: 170 },
+        angle: { min: 200, max: 340 },
+        gravityY: 240,
+        scale: { start: 0.16, end: 0 },
+        alpha: { start: 0.85, end: 0 },
+        rotate: { min: 0, max: 180 },
+        blendMode: 'ADD',
+      })
+      .setDepth(12);
+    this.dust = scene.add
+      .particles(0, 0, 'dot', {
+        emitting: false,
+        maxParticles: 32,
+        lifespan: TIMING.normal.particleLife * 0.6,
+        speed: { min: 10, max: 60 },
+        angle: { min: 200, max: 340 },
+        scale: { start: 0.13, end: 0 },
+        alpha: { start: 0.45, end: 0 },
+        blendMode: 'ADD',
+      })
+      .setDepth(11);
+  }
+  burst(x: number, y: number, tint: number, wave: number, t: Timing, reduced: boolean): void {
+    if (!t.particleLife) return;
+    this.shards.maxAliveParticles = reduced ? 24 : 96;
+    this.shards
+      .setParticleLifespan(t.particleLife)
+      .setParticleTint(tint)
+      .explode(Math.round((reduced ? 3 : 8) * Math.min(1.6, 1 + (wave - 1) * 0.3)), x, y);
+  }
+  land(x: number, y: number, t: Timing, reduced: boolean): void {
+    this.dust.maxAliveParticles = reduced ? 8 : 32;
+    if (t.particleLife)
+      this.dust.setParticleLifespan(t.particleLife * 0.6).explode(reduced ? 2 : 5, x, y);
+  }
+  ring(x: number, y: number, t: Timing): void {
+    if (!t.shake) return;
+    const ring = this.rings[this.ringIndex++ % this.rings.length];
+    if (!ring) return;
+    this.scene.tweens.killTweensOf(ring);
+    ring.setPosition(x, y).setVisible(true).setScale(0.35).setTint(0xffc66d).setAlpha(0.5);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: 2,
+      alpha: 0,
+      duration: t.combo,
+      onComplete: () => ring.setVisible(false),
+    });
+  }
+  clear(): void {
+    this.shards.killAll();
+    this.dust.killAll();
+    for (const ring of this.rings) {
+      this.scene.tweens.killTweensOf(ring);
+      ring.setVisible(false);
+    }
+  }
+  destroy(): void {
+    this.clear();
+    this.shards.destroy();
+    this.dust.destroy();
+    for (const ring of this.rings) ring.destroy();
+  }
+}

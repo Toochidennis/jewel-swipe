@@ -3,35 +3,15 @@ import { BALANCE_VERSION, RULES_VERSION } from '@prismline/game-contracts';
 import { test, expect, open, read, idle, drag, tapBar, shot, required, tabTo } from './helpers';
 
 function expectDrawnPreview(data: Awaited<ReturnType<typeof read>>) {
-  const colors = [0xff7185, 0x43d4d0, 0xffc66d, 0x6daefb, 0xb49afa];
   const bars = data.state.nextRow?.bars ?? [];
-  // Inspect the actual Phaser display objects and their renderer command buffers.
   expect(data.previewGraphics).toHaveLength(bars.length);
   for (const [index, bar] of bars.entries()) {
     const graphic = required(data.previewGraphics[index]);
     expect(graphic.x).toBe(bar.x * 80);
-    expect(graphic.y).toBe(864);
-    const color = required(colors[bar.styleId % colors.length]);
-    const fill = graphic.commands.indexOf(color) - 1;
-    expect(fill).toBeGreaterThanOrEqual(0);
-    expect(graphic.commands.slice(fill, fill + 16)).toEqual([
-      7,
-      color,
-      1,
-      1,
-      5,
-      4,
-      14,
-      4,
-      14,
-      4,
-      4,
-      bar.length * 80 - 14,
-      4,
-      4,
-      bar.length * 80 - 4,
-      14,
-    ]);
+    expect(graphic.y).toBe(840);
+    expect(graphic.texture).toBe(`crystal-${bar.styleId % 5}-${bar.length}`);
+    expect(graphic.width).toBe(bar.length * 80);
+    expect(graphic.height).toBe(52);
   }
 }
 

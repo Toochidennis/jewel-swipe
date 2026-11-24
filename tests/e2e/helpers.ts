@@ -14,7 +14,12 @@ interface Hooks {
   isBusy(): boolean;
   getEvents(): GameEvent[];
   getDisplayedPreview(): RowDefinition | null;
-  getPreviewGraphics(): { x: number; y: number; commands: number[] }[];
+  getPreviewGraphics(): { x: number; y: number; texture: string; width: number; height: number }[];
+  captureAtStage(stage: string | null): void;
+  captureHeld(): boolean;
+  lastPlaybackMs(): number;
+  fps(): number;
+  playbackStage(): string;
   getPresentation(): { id: number; x: number; y: number }[];
   getSelection(): { blockId: number; x: number } | null;
   isPaused(): boolean;
@@ -22,7 +27,7 @@ interface Hooks {
   boardRect(): Rect;
   previewRect(): Rect;
 }
-interface DebugWindow extends Window {
+export interface DebugWindow extends Window {
   __prismline: Hooks;
 }
 export const test = base.extend<{ cleanBrowser: undefined }>({
@@ -37,9 +42,11 @@ export const test = base.extend<{ cleanBrowser: undefined }>({
           errors.push(message.text());
       });
       page.on('pageerror', (error) => errors.push(error.message));
-      page.on('requestfailed', (request) =>
-        errors.push(`${request.url()}: ${request.failure()?.errorText}`),
-      );
+      page.on('requestfailed', (request) => {
+        // Explicit reload tests cancel in-flight module/font requests by design.
+        if (request.failure()?.errorText !== 'net::ERR_ABORTED')
+          errors.push(`${request.url()}: ${request.failure()?.errorText}`);
+      });
       page.on('response', (response) => {
         if (response.status() >= 400) errors.push(`${response.status()}: ${response.url()}`);
       });
@@ -66,6 +73,9 @@ export async function read(page: Page) {
   return page.evaluate(() => {
     const h = (window as unknown as DebugWindow).__prismline;
     return {
+      playbackMs: h.lastPlaybackMs(),
+      fps: h.fps(),
+      stage: h.playbackStage(),
       state: h.getState(),
       moves: h.getLegalMoves(),
       busy: h.isBusy(),
@@ -84,12 +94,35 @@ export async function read(page: Page) {
 export async function idle(page: Page) {
   await expect
     .poll(
-      async () => page.evaluate(() => (window as unknown as DebugWindow).__prismline?.isBusy()),
+      async () =>
+        page.evaluate(() => {
+          const h = (window as unknown as DebugWindow).__prismline;
+          return (
+            !!h &&
+            !h.isBusy() &&
+            h.getPresentation().length === h.getState().bars.length &&
+            (() => {
+              const drawn = h.getDisplayedPreview(),
+                expected = h.getState().nextRow;
+              return (
+                (!drawn && !expected) ||
+                (!!drawn &&
+                  !!expected &&
+                  drawn.previewId === expected.previewId &&
+                  drawn.bars.length === expected.bars.length &&
+                  drawn.bars.every((bar, index) => {
+                    const e = expected.bars[index];
+                    return e?.x === bar.x && e.length === bar.length && e.styleId === bar.styleId;
+                  }))
+              );
+            })()
+          );
+        }),
       {
         timeout: 15_000,
       },
     )
-    .toBe(false);
+    .toBe(true);
 }
 export async function drag(
   page: Page,

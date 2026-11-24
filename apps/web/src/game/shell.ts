@@ -1,3 +1,6 @@
+import { Preferences } from '../settings';
+import { TIMING } from '../fx/timing';
+import { settingsPanel, animateNumber, settleNumber } from '../ui/settings-panel';
 import type { BarSelection } from './selection';
 import type { GameState } from '@prismline/game-contracts';
 import type { GameSession } from './session';
@@ -9,6 +12,13 @@ function element<T extends HTMLElement>(selector: string): T {
 }
 /** Accessible DOM chrome; canvas contains only presentation and drag gestures. */
 export class GameShell {
+  readonly preferences = new Preferences(
+    {
+      getItem: (key) => localStorage.getItem(key),
+      setItem: (key, value) => localStorage.setItem(key, value),
+    },
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   readonly surface: HTMLElement;
   private readonly score: HTMLElement;
   private readonly level: HTMLElement;
@@ -25,7 +35,7 @@ export class GameShell {
   ) {
     element('#app').innerHTML = `
       <main class="atelier" aria-label="Prismline puzzle game">
-        <header class="masthead"><span class="wordmark"><span class="brand-mark" aria-hidden="true">&#9671;</span> PRISMLINE</span><button id="pause" class="quiet" type="button" aria-label="Pause" title="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button></header>
+        <header class="masthead"><span class="wordmark"><span class="brand-mark" aria-hidden="true">&#9671;</span> PRISMLINE</span><button id="settings" class="quiet" aria-label="Settings" title="Settings">&#9881;</button><button id="pause" class="quiet" type="button" aria-label="Pause" title="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button></header>
         <section class="hud" aria-label="Run statistics">
           <div class="score-stat"><span class="label">SCORE</span><output id="score">0</output></div>
           <div><span class="label">BEST</span><output id="best">0</output></div>
@@ -44,10 +54,11 @@ export class GameShell {
           <section id="game-over" class="game-over" aria-labelledby="over-title" hidden>
             <div class="over-panel"><span class="label danger">RUN COMPLETE</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div><span class="label">FINAL SCORE</span><strong id="final-score">0</strong></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="retry" class="primary" type="button">Try again</button></div>
           </section>
-          <span id="reward" class="reward" aria-hidden="true"></span>
+          <span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
         </div>
         <footer class="guidance"><div id="selection-controls" role="group" aria-label="Selected bar controls" hidden><button id="left" class="quiet" type="button">&#9664; Left</button><button id="right" class="quiet" type="button">Right &#9654;</button><button id="commit" class="primary" type="button">Confirm</button><button id="cancel" class="quiet" type="button">Cancel</button></div><p id="status" role="status" aria-live="polite">Slide a jewel. Let gravity make room.</p></footer>
         <dialog id="pause-dialog" aria-labelledby="pause-title"><h2 id="pause-title">Paused</h2><p>Your run is saved.</p><div class="dialog-actions"><button id="resume" class="primary" type="button">Resume</button><button id="pause-restart" class="quiet" type="button">Restart</button></div></dialog><dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Start a new game?</h2><p>Your current run will be replaced.</p><div class="dialog-actions"><button id="keep-playing" class="quiet" type="button">Keep playing</button><button id="restart" class="primary" type="button">New game</button></div></dialog>
+        <dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">Settings</h2><label for="animation">Animation speed</label><select id="animation"><option value="normal">Normal</option><option value="turbo">Turbo</option><option value="reduced">Reduced motion</option></select><label for="effects">Effects</label><select id="effects"><option value="full">Full</option><option value="reduced">Reduced</option></select><label for="volume">Sound <small>Available in round 2</small></label><input id="volume" aria-label="Sound volume" type="range" min="0" max="1" step="0.05"><label class="mute"><input id="muted" type="checkbox"> Mute sound</label><button id="settings-close" class="primary">Done</button></dialog>
       </main>`;
     this.surface = element('#game-surface');
     this.score = element('#score');
@@ -67,6 +78,8 @@ export class GameShell {
     if (session.notice) this.message(session.notice);
   }
   attach(scene: PlayScene): void {
+    document.documentElement.dataset.motion = this.preferences.value.animation;
+    settingsPanel(this.preferences, (value) => scene.setPaused(value));
     const restart = () => {
       this.confirm.close();
       element<HTMLDialogElement>('#pause-dialog').close();
@@ -80,7 +93,12 @@ export class GameShell {
     };
     const pauseDialog = element<HTMLDialogElement>('#pause-dialog');
     const pause = () => {
-      if (this.confirm.open || pauseDialog.open) return;
+      if (
+        this.confirm.open ||
+        pauseDialog.open ||
+        element<HTMLDialogElement>('#settings-dialog').open
+      )
+        return;
       scene.setPaused(true);
       pauseDialog.showModal();
     };
@@ -126,7 +144,12 @@ export class GameShell {
       if (document.hidden) pause();
     });
     document.addEventListener('keydown', (event) => {
-      if (this.confirm.open || pauseDialog.open) return;
+      if (
+        this.confirm.open ||
+        pauseDialog.open ||
+        element<HTMLDialogElement>('#settings-dialog').open
+      )
+        return;
       if (event.key === 'Escape' && scene.hasSelection) {
         event.preventDefault();
         scene.cancelSelection();
@@ -154,7 +177,7 @@ export class GameShell {
     this.surface.setAttribute('aria-busy', String(busy));
     const over = !busy && state.phase === 'GAME_OVER';
     this.overlay.hidden = !over;
-    element('#final-score').textContent = state.score.toLocaleString();
+    if (over) animateNumber(element('#final-score'), state.score, this.preferences);
     element('#final-best').textContent = this.best.toLocaleString();
     this.message(
       busy
@@ -166,7 +189,18 @@ export class GameShell {
             : (state.turnNumber === 0 && this.session.notice) ||
               'Slide a jewel. Let gravity make room.',
     );
-    if (over && !this.lastOver) element<HTMLButtonElement>('#retry').focus({ preventScroll: true });
+    if (over && !this.lastOver) {
+      element<HTMLButtonElement>('#retry').focus({ preventScroll: true });
+      const duration = TIMING[this.preferences.value.animation].over;
+      if (duration)
+        element('#retry').animate(
+          [
+            { opacity: 0, transform: 'translateY(6px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          { duration },
+        );
+    }
     this.lastOver = over;
   }
   selectionChanged(selection: BarSelection): void {
@@ -179,7 +213,7 @@ export class GameShell {
     this.message(selection.announcement());
   }
   setScore(score: number): void {
-    this.score.textContent = score.toLocaleString();
+    animateNumber(this.score, score, this.preferences);
     if (score > this.best) {
       this.best = score;
       try {
@@ -190,24 +224,64 @@ export class GameShell {
     }
     this.bestLabel.textContent = this.best.toLocaleString();
   }
+  settleMotion(): void {
+    for (const selector of ['#reward', '#combo', '#level', '#retry'])
+      element(selector)
+        .getAnimations()
+        .forEach((a) => a.cancel());
+    settleNumber(this.score, this.session.state.score);
+    settleNumber(element('#final-score'), this.session.state.score);
+  }
   message(text: string): void {
     this.status.textContent = text;
   }
   levelChanged(level: number): void {
-    this.level.textContent = String(level);
+    if (this.level.textContent !== String(level)) {
+      this.level.textContent = String(level);
+      const duration = TIMING[this.preferences.value.animation].level;
+      if (duration)
+        this.level.animate(
+          [
+            { transform: 'scale(1)', textShadow: '0 0 0 #43d4d0' },
+            {
+              transform: 'scale(1.16)',
+              textShadow: '0 0 16px #43d4d0',
+              boxShadow: '0 0 0 2px #43d4d066',
+              offset: 0.4,
+            },
+            { transform: 'scale(1)', textShadow: '0 0 0 #43d4d0' },
+          ],
+          { duration },
+        );
+    }
   }
+  combo(wave: number): void {
+    this.message(`Cascade \u00d7${wave}`);
+    const combo = element('#combo');
+    combo.textContent = `Cascade \u00d7${wave}`;
+    combo.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], {
+      duration: TIMING[this.preferences.value.animation].combo,
+    });
+  }
+
   reward(points: number): void {
     const reward = element('#reward');
     reward.textContent = `+${points.toLocaleString()}`;
     reward.getAnimations().forEach((animation) => animation.cancel());
     reward.animate(
       [
-        { opacity: 0, transform: 'translateY(6px)' },
+        {
+          opacity: 0,
+          transform: this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(6px)',
+        },
         { opacity: 1, offset: 0.2 },
-        { opacity: 0, transform: 'translateY(-12px)' },
+        {
+          opacity: 0,
+          transform: this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(-12px)',
+        },
       ],
       {
-        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 600,
+        duration: TIMING[this.preferences.value.animation].reward,
       },
     );
   }

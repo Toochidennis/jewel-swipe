@@ -27,7 +27,7 @@ new Phaser.Game({
   type: Phaser.AUTO,
   parent: shell.surface,
   width: 640,
-  height: 944,
+  height: 896,
   backgroundColor: '#0C1620',
   banner: false,
   autoFocus: false,
@@ -50,7 +50,18 @@ declare global {
       isBusy(): boolean;
       getEvents(): readonly GameEvent[];
       getDisplayedPreview(): RowDefinition | null;
-      getPreviewGraphics(): { x: number; y: number; commands: number[] }[];
+      getPreviewGraphics(): {
+        x: number;
+        y: number;
+        texture: string;
+        width: number;
+        height: number;
+      }[];
+      captureAtStage(stage: string | null): void;
+      captureHeld(): boolean;
+      lastPlaybackMs(): number;
+      fps(): number;
+      playbackStage(): string;
       getPresentation(): { id: number; x: number; y: number }[];
       getSelection(): { blockId: number; x: number } | null;
       isPaused(): boolean;
@@ -71,6 +82,11 @@ if (import.meta.env.DEV) {
     };
   };
   window.__prismline = Object.freeze({
+    captureAtStage: (stage) => scene.captureAtStage(stage),
+    captureHeld: () => scene.captureHeld,
+    lastPlaybackMs: () => scene.lastPlaybackMs,
+    fps: () => scene.fps(),
+    playbackStage: () => scene.playbackStage(),
     getState: () => session.snapshot(),
     getLegalMoves: () => session.legalMoves().map((move) => ({ ...move })),
     isBusy: () => session.isBusy,
@@ -83,6 +99,6 @@ if (import.meta.env.DEV) {
     isPaused: () => scene.paused,
     getTopRowMarkers: () => [...scene.topRowMarkers],
     boardRect: () => rect(0, 800),
-    previewRect: () => rect(864, 80),
+    previewRect: () => rect(840, 52),
   });
 }
