@@ -1,0 +1,16 @@
+
+> typecheck
+> tsc -p tsconfig.json && npm run typecheck --workspaces
+
+
+> @prismline/web@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @prismline/game-contracts@0.0.0 typecheck
+> tsc -p tsconfig.json
+
+
+> @prismline/game-engine@0.0.0 typecheck
+> tsc -p tsconfig.json
+
