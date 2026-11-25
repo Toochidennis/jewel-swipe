@@ -1,3 +1,5 @@
+> **SUPERSEDED** by CR-004 (docs/prismline/changes/CR-004-special-blocks.md) and ADR-0019/ADR-0020 (2026-11-25).
+
 # Special Blocks: Design Proposal
 
 > **PROPOSAL, NOT APPROVED.** Nothing in this document is enabled in gameplay. The frozen engine and contract **1.0.0** (ADR-0017), `RULES_VERSION '2.0'` and `BALANCE_VERSION '2.0'` are unchanged. 02 R01 ("no … special blocks in v1") and R03 ("later special blocks would need separately authorized semantics") remain in force until the owner approves a change request (`docs/prismline/changes/`, not yet filed) under 02 R14 and 07 gate discipline. All numbers below are starting proposals for simulation, not tuned values.
