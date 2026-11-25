@@ -67,8 +67,7 @@ export class Playback {
       if (!event) continue;
       labels.push(event.type);
       if (event.type === 'BarsFell') {
-        const falls = new Map<number, { from: number; to: number; start: number; end: number }>();
-        let tick = 0;
+        const falls = new Map<number, { from: number; to: number }>();
         while (events[i]?.type === 'BarsFell') {
           const e = events[i];
           if (e?.type !== 'BarsFell') break;
@@ -77,41 +76,43 @@ export class Playback {
             falls.set(move.blockId, {
               from: previous?.from ?? move.fromY,
               to: move.toY,
-              start: previous?.start ?? tick,
-              end: tick,
             });
           }
-          tick++;
           i++;
         }
         i--;
         stages.push(async () => {
           this.stage = 'falling';
-          const total = Math.min(t.fallMax, t.fallMin * tick);
-          // A shared tick clock preserves synchronous ordering and prevents an upper bar
-          // catching a lower bar that vacates support on an earlier transcript tick.
+          const rows = Math.max(0, ...[...falls.values()].map((f) => f.to - f.from));
+          const total = Math.min(t.fallMax, t.fallMin * rows);
+          // One distance curve for the whole phase. Transcript tick-start delays are
+          // simulation details; only the first fromY and last toY are rendered.
           const clock = { value: 0 };
+          const landed = new Set<number>();
           const listener = () => {
+            const distance = rows ? (clock.value * clock.value) / rows : 0;
             for (const [id, f] of falls) {
               const sprite = this.bars.get(id);
               if (!sprite) continue;
-              const p = Math.max(0, Math.min(1, (clock.value - f.start) / (f.end - f.start + 1)));
-              sprite.y = (f.from + (f.to - f.from) * p * p) * CELL;
+              sprite.y = Math.min(f.from + distance, f.to) * CELL;
+              if (sprite.y === f.to * CELL && !landed.has(id)) {
+                landed.add(id);
+                this.shell.sound.play('land');
+                this.fx.land(sprite.x + sprite.displayWidth / 2, sprite.y + CELL, t, reduced);
+              }
             }
           };
           this.scene.events.on('update', listener);
           try {
-            await this.tween(clock, { value: tick }, total, 'Linear');
+            await this.tween(clock, { value: rows }, total, 'Linear');
             listener();
           } finally {
             this.scene.events.off('update', listener);
           }
-          this.shell.sound.play('land');
           for (const [id, f] of falls) {
             const s = this.bars.get(id);
             if (!s) continue;
             s.y = f.to * CELL;
-            this.fx.land(s.x + s.displayWidth / 2, s.y + CELL, t, reduced);
           }
         });
       } else if (event.type === 'BoardShiftedUp' && events[i + 1]?.type === 'RowInserted') {

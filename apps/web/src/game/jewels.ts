@@ -23,8 +23,7 @@ export function drawPreview(
     group.add(
       jewel(scene, bar)
         .setPosition(bar.x * CELL, 0)
-        .setDisplaySize(bar.length * CELL, 28)
-        .setAlpha(0.8),
+        .setDisplaySize(bar.length * CELL, 28),
     );
   return group;
 }

@@ -78,6 +78,66 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
   return { playback, bars, animate, on, off };
 }
 describe('transcript endpoints before reconcile', () => {
+  it.each(['normal', 'turbo', 'reduced'] as const)(
+    '%s starts the entire stack together on one distance curve and settles each landing once',
+    async (profile) => {
+      const h = harness(
+        new Map(
+          [7, 5, 2].map((row, index) => [
+            index + 1,
+            { x: index * 80, y: row * 80, displayWidth: 80 } as Phaser.GameObjects.Image,
+          ]),
+        ),
+      );
+      const events = [
+        { type: 'BarsFell', payload: { moves: [{ blockId: 1, fromY: 7, toY: 8 }] } },
+        { type: 'BarsFell', payload: { moves: [{ blockId: 2, fromY: 5, toY: 6 }] } },
+        {
+          type: 'BarsFell',
+          payload: {
+            moves: [
+              { blockId: 2, fromY: 6, toY: 7 },
+              { blockId: 3, fromY: 2, toY: 3 },
+            ],
+          },
+        },
+        { type: 'BarsFell', payload: { moves: [{ blockId: 3, fromY: 3, toY: 4 }] } },
+        { type: 'BarsFell', payload: { moves: [{ blockId: 3, fromY: 4, toY: 5 }] } },
+      ] as GameEvent[];
+      const land = Reflect.get(h.playback, 'fx').land;
+      h.animate.mockImplementation(async (targets, values) => {
+        const clock = targets as { value: number };
+        const update = h.on.mock.calls[0]?.[1] as () => void;
+        // Sample a small common displacement: even the late engine mover has started.
+        clock.value = Number(values.value) * 0.1;
+        update();
+        const displacement = [...h.bars.values()].map(
+          (bar, index) => bar.y - ([7, 5, 2][index] ?? 0) * 80,
+        );
+        expect(displacement[0]).toBeGreaterThan(0);
+        expect(displacement[1]).toBeCloseTo(displacement[0] ?? 0);
+        expect(displacement[2]).toBeCloseTo(displacement[0] ?? 0);
+        expect(land).not.toHaveBeenCalled();
+        clock.value = Number(values.value) * 0.7;
+        update();
+        expect(h.bars.get(1)?.y).toBe(8 * 80);
+        expect(h.bars.get(3)?.y).toBeLessThan(5 * 80);
+        expect(land).toHaveBeenCalledTimes(1);
+        Object.assign(clock, values);
+        update();
+      });
+      for (const stage of h.playback.stages(events, TIMING[profile], profile === 'reduced'))
+        await stage();
+      expect([...h.bars.values()].map((bar) => bar.y)).toEqual([640, 560, 400]);
+      expect(land).toHaveBeenCalledTimes(3);
+      expect(h.animate).toHaveBeenCalledWith(
+        expect.any(Object),
+        { value: 3 },
+        Math.min(TIMING[profile].fallMax, TIMING[profile].fallMin * 3),
+        'Linear',
+      );
+    },
+  );
   it('fades reduced clear light from zero with a bounded peak and slow pulse cadence', async () => {
     const bar = {
       x: 0,

@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
-export const COLORS = ['#19bfff', '#ff632d', '#ffcf26', '#f653c6', '#71e52e'] as const;
+import { GLASS, glassGem } from './glass';
+export const COLORS = GLASS.map((palette) => palette[1]);
 export const CELL = 80;
 export const jewelKey = (style: number, length: number) => `crystal-${style % 5}-${length}`;
 /** Straight cuts and planar reflections, shared by coloured and petrified bars. */
@@ -130,6 +131,7 @@ function cutGem(c: CanvasRenderingContext2D, w: number, color: string): void {
 }
 /** Baked at device pixel density, only at boot and resize. */
 export function bakeTextures(scene: Phaser.Scene, density: number): void {
+  density = Math.max(2, density);
   const canvas = (
     key: string,
     w: number,
@@ -148,17 +150,17 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
     paint(c);
     texture.refresh();
   };
-  for (const [style, color] of COLORS.entries())
+  for (const [style, palette] of GLASS.entries())
     for (let length = 1; length <= 4; length++) {
       canvas(jewelKey(style, length), length * CELL, CELL, (c) => {
         const w = length * CELL;
-        cutGem(c, w, color);
+        glassGem(c, w, CELL, palette);
         // Tiny colour-independent cut marks remain readable in monochrome.
         for (let mark = 0; mark <= style; mark++) {
           c.beginPath();
           c.moveTo(w / 2 - style * 3 + mark * 6, 58);
           c.lineTo(w / 2 - style * 3 + mark * 6 + 2, 55);
-          c.strokeStyle = '#ffffff65';
+          c.strokeStyle = `${palette[2]}65`;
           c.lineWidth = 1.5;
           c.stroke();
         }
