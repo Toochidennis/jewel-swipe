@@ -143,3 +143,12 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
 - **Scoring:** CR-003 (8 × rows × waves), rules/balance 2.1, contract 2.0.0 — approved; engine work by Claude with Codex review.
 - **Music:** add an original, looping, low-fatigue track with its own volume (supersedes the earlier "no music" guidance).
 - **Unity:** not adopted; stay on Phaser 4 + TypeScript (owner asked; orchestrator recommendation recorded in the session).
+
+## ADR-0019 — Ten special blocks in the main game (2026-11-25) — APPROVED
+**Source:** owner message 2026-11-25 ("we need like 10 special block with different effects and animations … begin build") and questionnaire answers.
+- **Set:** Spark, Beam, Surge, Nova, Comet, Drill, Bounty, Prism, Magnet, Guardian, each unlocking by level (1 → 10). Reserve ideas (Echo, Saltire, Kin, Tide, Gale, Oracle) stay documented only.
+- **Mode:** specials are part of the **main game** (no separate mode).
+- **Colour:** colour-based effects are **allowed** (Prism); amends ADR-0016 "colour is cosmetic" for specials only; every special also carries a glyph (colour-blind safe).
+- **Guardian:** included; amends the loss rule (02 R08) with a one-time save.
+- Exact mechanics, events, generator decoration, scoring (CR-003 scale) and contract changes are specified in CR-004 before engine work; Claude implements the engine (TDD, goldens, 10k-seed simulation), Codex reviews it and builds the UI/VFX; Claude reviews the UI.
+- Research inputs: `docs/prismline/design/SPECIAL_BLOCKS_PROPOSAL.md` and the Gate 5 special-blocks research (16 candidates, recommended 10, combos, VFX budgets).
