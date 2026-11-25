@@ -6,7 +6,7 @@ export const GLASS = [
   ['#03612f', '#10d066', '#70ffaa', '#e4ffee'],
 ] as const;
 
-/** One optical body per bar. Compositing and shadows run only at bake time. */
+/** One continuous cut slab; opaque bevels surround a transmissive, planar face. */
 export function glassGem(
   output: CanvasRenderingContext2D,
   w: number,
@@ -21,140 +21,151 @@ export function glassGem(
   const c = surface.getContext('2d');
   if (!c) throw Error('Unable to bake glass body');
   c.scale(scale, scale);
-  const path = (context: CanvasRenderingContext2D, inset = 4) => {
+  const polygon = (context: CanvasRenderingContext2D, points: number[][]) => {
     context.beginPath();
-    context.roundRect(inset, inset, w - inset * 2, h - inset * 2, h * 0.22);
+    points.forEach(([x = 0, y = 0], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+    context.closePath();
   };
-  // Exterior-only shadows cannot leave a black backing behind the clear core.
+  const cut = (context: CanvasRenderingContext2D, inset: number, corner: number) => {
+    polygon(context, [
+      [inset + corner, inset],
+      [w - inset - corner, inset],
+      [w - inset, inset + corner],
+      [w - inset, h - inset - corner],
+      [w - inset - corner, h - inset],
+      [inset + corner, h - inset],
+      [inset, h - inset - corner],
+      [inset, inset + corner],
+    ]);
+  };
+  const gap = 1.5,
+    bevel = h * 0.095,
+    corner = h * 0.1;
+  // Shadow lives only outside the body, so it cannot obscure transmission.
   output.save();
   output.beginPath();
   output.rect(0, 0, w, h);
-  output.roundRect(4, 4, w - 8, h - 8, h * 0.22);
+  output.moveTo(gap + corner, gap);
+  output.lineTo(w - gap - corner, gap);
+  output.lineTo(w - gap, gap + corner);
+  output.lineTo(w - gap, h - gap - corner);
+  output.lineTo(w - gap - corner, h - gap);
+  output.lineTo(gap + corner, h - gap);
+  output.lineTo(gap, h - gap - corner);
+  output.lineTo(gap, gap + corner);
+  output.closePath();
   output.clip('evenodd');
-  path(output);
-  output.fillStyle = mid;
-  output.shadowColor = `${mid}59`;
-  output.shadowBlur = h * 0.35 * scale;
-  output.fill();
-  output.shadowColor = '#0000008c';
-  output.shadowBlur = h * 0.25 * scale;
-  output.shadowOffsetY = h * 0.08 * scale;
+  cut(output, gap, corner);
+  output.fillStyle = dark;
+  output.shadowColor = '#000000a0';
+  output.shadowBlur = 2 * scale;
+  output.shadowOffsetX = scale;
+  output.shadowOffsetY = 2 * scale;
   output.fill();
   output.restore();
 
-  c.save();
-  path(c);
-  c.clip();
-  const body = c.createLinearGradient(0, 4, 0, h - 4);
-  body.addColorStop(0, `${dark}f2`);
-  body.addColorStop(0.35, mid);
-  body.addColorStop(1, mix(mid, light, 0.3));
+  cut(c, gap, corner);
+  const body = c.createLinearGradient(0, 0, 0, h);
+  body.addColorStop(0, light);
+  body.addColorStop(0.1, mid);
+  body.addColorStop(0.55, dark);
+  body.addColorStop(0.87, mid);
+  body.addColorStop(1, dark);
   c.fillStyle = body;
-  c.fillRect(0, 0, w, h);
-  c.save();
-  c.translate(w / 2, h * 0.48);
-  c.scale(w / 2, h * 0.6);
-  const core = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-  core.addColorStop(0, `${dark}8c`);
-  core.addColorStop(1, `${dark}00`);
-  c.globalCompositeOperation = 'multiply';
-  c.fillStyle = core;
-  c.fillRect(-1, -1, 2, 2);
-  c.restore();
-
-  const rim = c.createLinearGradient(4, 4, w, h);
-  rim.addColorStop(0, light);
-  rim.addColorStop(0.4, light);
-  rim.addColorStop(1, mid);
-  path(c, 7);
-  c.strokeStyle = rim;
-  c.globalAlpha = 0.8;
-  c.lineWidth = h * 0.12;
-  c.shadowColor = light;
-  c.shadowBlur = 2 * scale;
-  c.stroke();
-  c.globalAlpha = 1;
-  c.shadowBlur = 0;
-  c.save();
-  c.globalCompositeOperation = 'multiply';
-  c.shadowColor = `${dark}99`;
-  c.shadowBlur = h * 0.2 * scale;
-  c.shadowOffsetY = h * 0.06 * scale;
-  c.fillStyle = dark;
-  c.beginPath();
-  c.rect(-h, -h, w + h * 2, h * 3);
-  c.roundRect(9, 9, w - 18, h - 18, h * 0.18);
-  c.fill('evenodd');
-  c.restore();
-  const refraction = c.createLinearGradient(0, 15, 0, h * 0.7);
-  refraction.addColorStop(0, `${dark}40`);
-  refraction.addColorStop(1, `${dark}00`);
-  path(c, 13);
-  c.fillStyle = refraction;
   c.fill();
-
-  c.save();
-  c.globalCompositeOperation = 'screen';
-  c.globalAlpha = 0.7;
-  const caustic = c.createLinearGradient(w * 0.225, 0, w * 0.775, 0);
+  // Planar facets have sharp mitres, never a rounded or blurred tube.
+  polygon(c, [
+    [gap + corner, gap],
+    [w - gap - corner, gap],
+    [w - bevel - 4, bevel],
+    [bevel + 4, bevel],
+  ]);
+  c.fillStyle = light;
+  c.fill();
+  polygon(c, [
+    [gap, gap + corner],
+    [bevel, bevel + 4],
+    [bevel, h - bevel - 4],
+    [gap, h - gap - corner],
+  ]);
+  const left = c.createLinearGradient(0, 0, 0, h);
+  left.addColorStop(0, light);
+  left.addColorStop(1, mid);
+  c.fillStyle = left;
+  c.fill();
+  polygon(c, [
+    [w - gap, gap + corner],
+    [w - gap, h - gap - corner],
+    [w - bevel, h - bevel - 4],
+    [w - bevel, bevel + 4],
+  ]);
+  c.fillStyle = dark;
+  c.fill();
+  polygon(c, [
+    [gap + corner, h - gap],
+    [bevel + 4, h - bevel],
+    [w - bevel - 4, h - bevel],
+    [w - gap - corner, h - gap],
+  ]);
+  c.fillStyle = dark;
+  c.fill();
+  cut(c, bevel, 4);
+  const face = c.createLinearGradient(0, bevel, 0, h - bevel);
+  face.addColorStop(0, dark);
+  face.addColorStop(0.2, mix(dark, mid, 0.55));
+  face.addColorStop(0.6, mix(dark, mid, 0.78));
+  face.addColorStop(1, mid);
+  c.fillStyle = face;
+  c.fill();
+  c.strokeStyle = dark;
+  c.lineWidth = 1.5;
+  c.stroke();
+  // A single narrow, diagonal top-left reflection, wholly inside the face.
+  polygon(c, [
+    [bevel + 5, bevel + 7],
+    [Math.min(w * 0.43, bevel + 48), bevel + 4],
+    [Math.min(w * 0.43, bevel + 48) - 3, bevel + 6],
+    [bevel + 5, bevel + 9],
+  ]);
+  const streak = c.createLinearGradient(bevel, 0, Math.min(w * 0.5, 70), 0);
+  streak.addColorStop(0, `${specular}c0`);
+  streak.addColorStop(1, `${light}00`);
+  c.fillStyle = streak;
+  c.fill();
+  c.fillStyle = specular;
+  polygon(c, [
+    [bevel + 5, bevel + 5],
+    [bevel + 10, bevel + 5],
+    [bevel + 5, bevel + 8],
+  ]);
+  c.fill();
+  // Smooth transmitted caustic: no hatching or repeated per-cell marks.
+  const caustic = c.createLinearGradient(w * 0.15, 0, w * 0.85, 0);
   caustic.addColorStop(0, `${light}00`);
-  caustic.addColorStop(0.5, light);
+  caustic.addColorStop(0.5, `${light}bd`);
   caustic.addColorStop(1, `${light}00`);
   c.fillStyle = caustic;
-  c.shadowColor = light;
-  c.shadowBlur = 2 * scale;
-  c.beginPath();
-  c.ellipse(w / 2, h * 0.82, w * 0.275, h * 0.05, 0, 0, Math.PI * 2);
-  c.fill();
-  c.restore();
-
-  // Restrict pale highlights to a narrow streak and a few sharp speculars.
-  const streak = c.createLinearGradient(0, h * 0.13, 0, h * 0.31);
-  streak.addColorStop(0, '#ffffff8c');
-  streak.addColorStop(1, '#ffffff00');
-  c.fillStyle = streak;
-  c.beginPath();
-  c.roundRect(w * 0.15, h * 0.13, w * 0.7, h * 0.18, h * 0.09);
-  c.fill();
-  c.fillStyle = `${specular}f2`;
-  c.beginPath();
-  c.ellipse(18, 15, 7, 2, -0.2, 0, Math.PI * 2);
-  c.fill();
-  c.beginPath();
-  c.arc(13, 21, 1.4, 0, Math.PI * 2);
-  c.fill();
-  if (w >= h * 3) {
-    c.beginPath();
-    c.ellipse(w * 0.65, 15, 4, 1.3, 0, 0, Math.PI * 2);
-    c.fill();
-  }
-  c.restore();
-  // Transmission varies only from centre to edge, never by sprite alpha.
+  c.fillRect(bevel + 4, h - bevel - 2, w - 2 * bevel - 8, 1.5);
+  // Remove backing alpha from the entire flat core. Facets stay opaque.
   c.save();
-  c.globalCompositeOperation = 'destination-in';
-  c.translate(w / 2, h / 2);
-  c.scale(w / 2, h / 2);
-  const transmission = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-  transmission.addColorStop(0, '#ffffffc7');
-  transmission.addColorStop(0.45, '#ffffffe0');
-  transmission.addColorStop(1, '#ffffffff');
-  c.fillStyle = transmission;
-  c.fillRect(-1, -1, 2, 2);
+  c.globalCompositeOperation = 'destination-out';
+  cut(c, bevel + 1, 4);
+  c.fillStyle = '#0000002e';
+  c.fill();
   c.restore();
+  cut(c, gap + 0.5, corner);
+  c.strokeStyle = mid;
+  c.lineWidth = 1;
+  c.stroke();
+  c.beginPath();
+  c.moveTo(gap + corner, gap + 1);
+  c.lineTo(w - gap - corner, gap + 1);
+  c.moveTo(gap + 1, gap + corner);
+  c.lineTo(gap + 1, h - gap - corner);
+  c.strokeStyle = light;
+  c.lineWidth = 1;
+  c.stroke();
   output.drawImage(surface, 0, 0, w, h);
-  path(output);
-  output.strokeStyle = `${dark}cc`;
-  output.lineWidth = 1.25;
-  output.stroke();
-  output.save();
-  output.beginPath();
-  output.rect(0, 0, w, h / 2);
-  output.clip();
-  path(output, 4.75);
-  output.strokeStyle = `${light}e6`;
-  output.lineWidth = 1;
-  output.stroke();
-  output.restore();
 }
 
 function mix(from: string, to: string, amount: number): string {
@@ -162,8 +173,8 @@ function mix(from: string, to: string, amount: number): string {
     '#' +
     [1, 3, 5]
       .map((offset) => {
-        const a = parseInt(from.slice(offset, offset + 2), 16);
-        const b = parseInt(to.slice(offset, offset + 2), 16);
+        const a = parseInt(from.slice(offset, offset + 2), 16),
+          b = parseInt(to.slice(offset, offset + 2), 16);
         return Math.round(a + (b - a) * amount)
           .toString(16)
           .padStart(2, '0');

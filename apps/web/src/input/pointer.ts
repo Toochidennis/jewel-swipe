@@ -1,4 +1,4 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 import type { Bar } from '@prismline/game-contracts';
 import type { GameSession } from '../game/session';
 import type { GameShell } from '../game/shell';
@@ -108,15 +108,14 @@ export class PointerController {
     };
     sprite.setDepth(5);
     this.drawLane(this.drag);
-    sprite.setTint(0xfff4ff).setTintMode(Phaser.TintModes.FILL);
-    this.glow ??= this.scene.add.image(0, 0, 'dot').setBlendMode('ADD').setDepth(2);
+    this.glow ??= this.scene.add.image(0, 0, 'dot').setBlendMode('ADD').setDepth(6);
     this.glow
+      .setTexture(sprite.texture.key)
       .setPosition(sprite.x + (bar.length * CELL) / 2, bar.y * CELL + 40)
-      .setDisplaySize(bar.length * CELL + 24, CELL + 32)
-      .setTint(0xf8dcff)
-      .setAlpha(0.4)
+      .setDisplaySize(bar.length * CELL, CELL)
+      .setTint(0xffffff)
+      .setAlpha(0.24)
       .setVisible(this.shell.preferences.value.animation !== 'reduced');
-    if (this.shell.preferences.value.animation !== 'reduced') sprite.scaleY *= 1.03;
     this.shell.message('Release to slide. Escape to cancel.');
   };
   readonly move = (event: PointerEvent): void => {

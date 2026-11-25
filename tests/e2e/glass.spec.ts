@@ -6,6 +6,39 @@ import type { DebugWindow } from './helpers';
 
 type Frame = { ms: number; positions: { id: number; x: number; y: number }[]; png: string };
 
+test('glass has a transmissive flat core, cut corners and hairline cell gaps', async ({ page }) => {
+  await open(page);
+  const pixels = await page.evaluate(async () => {
+    const modulePath = '/src/art/glass.ts';
+    const { glassGem, GLASS } = await import(/* @vite-ignore */ modulePath);
+    return GLASS.map((palette: readonly string[]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 80;
+      const c = canvas.getContext('2d');
+      if (!c) throw Error('No material context');
+      glassGem(c, 320, 80, palette);
+      const pixel = (x: number, y: number) => [...c.getImageData(x, y, 1, 1).data];
+      return {
+        centre: pixel(160, 40),
+        quarter: pixel(80, 40),
+        rim: pixel(160, 3),
+        side: pixel(2, 40),
+        corner: pixel(2, 2),
+      };
+    });
+  });
+  for (const p of pixels) {
+    for (const core of [p.centre, p.quarter]) {
+      expect(required(core[3])).toBeGreaterThanOrEqual(198);
+      expect(required(core[3])).toBeLessThanOrEqual(217);
+    }
+    expect(required(p.rim[3])).toBeGreaterThan(240);
+    expect(required(p.side[3])).toBeGreaterThan(240);
+    expect(required(p.corner[3])).toBeLessThan(20);
+  }
+});
+
 // Validate a supported stack whose post-clear phase has bars entering on different
 // engine ticks. The engine validates the fixture and supplies all endpoints.
 function stackFixture() {

@@ -78,7 +78,40 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
   return { playback, bars, animate, on, off };
 }
 describe('transcript endpoints before reconcile', () => {
-  it.each(['normal', 'turbo', 'reduced'] as const)(
+  it('uses fades around reduced-motion gravity rather than interpolating its position', async () => {
+    const bar = {
+      x: 0,
+      y: 560,
+      alpha: 1,
+      displayWidth: 80,
+      displayHeight: 80,
+    } as Phaser.GameObjects.Image;
+    const h = harness(new Map([[1, bar]]));
+    for (const stage of h.playback.stages(
+      [{ type: 'BarsFell', payload: { moves: [{ blockId: 1, fromY: 7, toY: 8 }] } }] as GameEvent[],
+      TIMING.reduced,
+      true,
+    ))
+      await stage();
+    expect(h.on).not.toHaveBeenCalled();
+    expect(h.animate).toHaveBeenCalledWith([bar], { alpha: 0 }, 20, undefined);
+    expect(bar.y).toBe(640);
+    expect(bar.alpha).toBe(1);
+  });
+  it('compresses a landing by one pixel and restores the exact engine endpoint', async () => {
+    const bar = { x: 0, y: 560, displayWidth: 80, displayHeight: 80 } as Phaser.GameObjects.Image;
+    const h = harness(new Map([[1, bar]]));
+    for (const stage of h.playback.stages(
+      [{ type: 'BarsFell', payload: { moves: [{ blockId: 1, fromY: 7, toY: 8 }] } }] as GameEvent[],
+      TIMING.normal,
+      false,
+    ))
+      await stage();
+    expect(h.animate).toHaveBeenCalledWith(bar, { displayHeight: 79, y: 641 }, 16, 'Sine.easeOut');
+    expect(bar.y).toBe(640);
+    expect(bar.displayHeight).toBe(80);
+  });
+  it.each(['normal', 'turbo'] as const)(
     '%s starts the entire stack together on one distance curve and settles each landing once',
     async (profile) => {
       const h = harness(
@@ -106,6 +139,11 @@ describe('transcript endpoints before reconcile', () => {
       ] as GameEvent[];
       const land = Reflect.get(h.playback, 'fx').land;
       h.animate.mockImplementation(async (targets, values) => {
+        if (!('value' in values)) {
+          for (const target of Array.isArray(targets) ? targets : [targets])
+            Object.assign(target, values);
+          return;
+        }
         const clock = targets as { value: number };
         const update = h.on.mock.calls[0]?.[1] as () => void;
         // Sample a small common displacement: even the late engine mover has started.
@@ -126,8 +164,7 @@ describe('transcript endpoints before reconcile', () => {
         Object.assign(clock, values);
         update();
       });
-      for (const stage of h.playback.stages(events, TIMING[profile], profile === 'reduced'))
-        await stage();
+      for (const stage of h.playback.stages(events, TIMING[profile], false)) await stage();
       expect([...h.bars.values()].map((bar) => bar.y)).toEqual([640, 560, 400]);
       expect(land).toHaveBeenCalledTimes(3);
       expect(h.animate).toHaveBeenCalledWith(
@@ -212,5 +249,6 @@ describe('transcript endpoints before reconcile', () => {
     ] as GameEvent[];
     for (const stage of h.playback.stages(events, TIMING.normal, false)) await stage();
     expect([...h.bars.values()].map((bar) => bar.y)).toEqual([320, 560, 640]);
+    expect(h.animate).toHaveBeenCalledWith(expect.any(Object), { y: 560 }, 234, undefined);
   });
 });

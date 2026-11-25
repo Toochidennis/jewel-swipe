@@ -155,17 +155,27 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
       canvas(jewelKey(style, length), length * CELL, CELL, (c) => {
         const w = length * CELL;
         glassGem(c, w, CELL, palette);
-        // Tiny colour-independent cut marks remain readable in monochrome.
-        for (let mark = 0; mark <= style; mark++) {
-          c.beginPath();
-          c.moveTo(w / 2 - style * 3 + mark * 6, 58);
-          c.lineTo(w / 2 - style * 3 + mark * 6 + 2, 55);
-          c.strokeStyle = `${palette[2]}65`;
-          c.lineWidth = 1.5;
-          c.stroke();
-        }
       });
     }
+  for (let length = 1; length <= 4; length++)
+    canvas(`cracks-${length}`, length * CELL, CELL, (c) => {
+      c.strokeStyle = '#ffffffcc';
+      c.lineWidth = 1.1;
+      for (let cell = 0; cell < length; cell++) {
+        const x = cell * CELL;
+        c.beginPath();
+        c.moveTo(x + 10, 51);
+        c.lineTo(x + 31, 38);
+        c.lineTo(x + 45, 45);
+        c.lineTo(x + 62, 23);
+        c.lineTo(x + 70, 14);
+        c.moveTo(x + 31, 38);
+        c.lineTo(x + 26, 18);
+        c.moveTo(x + 45, 45);
+        c.lineTo(x + 53, 65);
+        c.stroke();
+      }
+    });
   for (let length = 1; length <= 4; length++)
     canvas(`stone-${length}`, length * CELL, CELL, (c) => {
       const w = length * CELL;
@@ -198,7 +208,7 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
         c.arc(32, 32, 27, 0, Math.PI * 2);
         c.stroke();
       } else if (key === 'shard') {
-        c.fillStyle = '#fff';
+        c.fillStyle = '#999';
         c.beginPath();
         c.moveTo(12, 8);
         c.lineTo(48, 18);
@@ -206,7 +216,7 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
         c.lineTo(22, 56);
         c.closePath();
         c.fill();
-        c.fillStyle = '#ffffff88';
+        c.fillStyle = '#fff';
         c.beginPath();
         c.moveTo(12, 8);
         c.lineTo(32, 30);

@@ -62,6 +62,10 @@ export class Playback {
       0,
     );
     let popupShown = false;
+    const rise =
+      events.some((event) => event.type === 'RowsCleared') || t === TIMING.reduced
+        ? t.rise
+        : t.rise * 1.8;
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
       if (!event) continue;
@@ -83,6 +87,19 @@ export class Playback {
         i--;
         stages.push(async () => {
           this.stage = 'falling';
+          if (t === TIMING.reduced) {
+            const sprites = [...falls.keys()].flatMap((id) => {
+              const sprite = this.bars.get(id);
+              return sprite ? [sprite] : [];
+            });
+            await this.tween(sprites, { alpha: 0 }, t.fallMin / 2);
+            for (const [id, f] of falls) {
+              const sprite = this.bars.get(id);
+              if (sprite) sprite.y = f.to * CELL;
+            }
+            await this.tween(sprites, { alpha: 1 }, t.fallMin / 2);
+            return;
+          }
           const rows = Math.max(0, ...[...falls.values()].map((f) => f.to - f.from));
           const total = Math.min(t.fallMax, t.fallMin * rows);
           // One distance curve for the whole phase. Transcript tick-start delays are
@@ -114,6 +131,27 @@ export class Playback {
             if (!s) continue;
             s.y = f.to * CELL;
           }
+          if (t.shake) {
+            await Promise.all(
+              [...falls].map(async ([id, f]) => {
+                const sprite = this.bars.get(id);
+                if (!sprite) return;
+                // Compress into the landing surface, then recover without overshoot.
+                await this.tween(
+                  sprite,
+                  { displayHeight: CELL - 1, y: f.to * CELL + 1 },
+                  16,
+                  'Sine.easeOut',
+                );
+                await this.tween(
+                  sprite,
+                  { displayHeight: CELL, y: f.to * CELL },
+                  24,
+                  'Sine.easeOut',
+                );
+              }),
+            );
+          }
         });
       } else if (event.type === 'BoardShiftedUp' && events[i + 1]?.type === 'RowInserted') {
         const insert = events[++i];
@@ -128,6 +166,25 @@ export class Playback {
               this.bars.set(bar.id, s);
               return s;
             });
+            if (t === TIMING.reduced) {
+              const shifted = event.payload.barIds.flatMap((id) => {
+                const sprite = this.bars.get(id);
+                return sprite ? [sprite] : [];
+              });
+              for (const sprite of entering) sprite.alpha = 0;
+              await this.tween(shifted, { alpha: 0 }, t.rise / 2);
+              for (const [index, id] of event.payload.barIds.entries()) {
+                const sprite = this.bars.get(id),
+                  row = event.payload.toRows[index];
+                if (sprite && row !== undefined) sprite.y = row * CELL;
+              }
+              for (const bar of insert.payload.bars) {
+                const sprite = this.bars.get(bar.id);
+                if (sprite) sprite.y = bar.y * CELL;
+              }
+              await this.tween([...shifted, ...entering], { alpha: 1 }, t.rise / 2);
+              return;
+            }
             const pulse = this.scene.add
               .rectangle(
                 320,
@@ -154,18 +211,16 @@ export class Playback {
               await Promise.all([
                 ...insert.payload.bars.map((bar) => {
                   const sprite = this.bars.get(bar.id);
-                  return sprite
-                    ? this.tween(sprite, { y: bar.y * CELL }, t.rise)
-                    : Promise.resolve();
+                  return sprite ? this.tween(sprite, { y: bar.y * CELL }, rise) : Promise.resolve();
                 }),
                 ...event.payload.barIds.map((id, index) => {
                   const s = this.bars.get(id);
                   const row = event.payload.toRows[index];
                   return s && row !== undefined
-                    ? this.tween(s, { y: row * CELL }, t.rise)
+                    ? this.tween(s, { y: row * CELL }, rise)
                     : Promise.resolve();
                 }),
-                this.tween(pulse, { alpha: 0 }, t.rise),
+                this.tween(pulse, { alpha: 0 }, rise),
               ]);
             } finally {
               this.scene.events.off('update', crop);
@@ -210,6 +265,12 @@ export class Playback {
         this.shell.sound.play('slide');
         const s = this.bars.get(event.payload.blockId);
         if (s) {
+          if (t === TIMING.reduced) {
+            await this.tween(s, { alpha: 0 }, t.slide / 2);
+            s.x = event.payload.toX * CELL;
+            await this.tween(s, { alpha: 1 }, t.slide / 2);
+            break;
+          }
           const streak = this.scene.add
             .image(s.x + s.displayWidth / 2, s.y + 40, 'dot')
             .setDisplaySize(s.displayWidth, 18)
@@ -241,6 +302,18 @@ export class Playback {
             .setTint(0xffe9bb)
             .setAlpha(0)
             .setDepth(8);
+          const cracks = this.scene.add
+            .image(bar.x, bar.y, `cracks-${Math.round(bar.displayWidth / CELL)}`)
+            .setOrigin(0)
+            .setDisplaySize(bar.displayWidth, bar.displayHeight)
+            .setTint(
+              parseInt(COLORS[Number(bar.texture.key.split('-')[1]) % 5]?.slice(1) ?? 'ffffff', 16),
+            )
+            .setBlendMode('ADD')
+            .setAlpha(0)
+            .setDepth(9);
+          lights.push(cracks);
+          this.temporary.add(cracks);
           lights.push(light);
           this.temporary.add(light);
         }
@@ -248,8 +321,8 @@ export class Playback {
         await this.tween(lights, { alpha: gentle ? 0.3 : 0.75 }, t.charge);
         const sweeps = event.payload.rowIndices.map((row) => {
           const sweep = this.scene.add
-            .image(320, row * CELL + 40, 'dot')
-            .setDisplaySize(680, 35)
+            .image(-40, row * CELL + 40, 'dot')
+            .setDisplaySize(100, 30)
             .setBlendMode('ADD')
             .setAlpha(t.sweep ? 1 : 0)
             .setDepth(10);
@@ -264,7 +337,7 @@ export class Playback {
         await Promise.all([
           this.tween(lights, { alpha: gentle ? 0.15 : 0.08 }, t.sweep),
           this.tween(removed, { alpha: gentle ? 0.7 : 0.42 }, t.sweep),
-          this.tween(sweeps, { alpha: gentle ? 0 : 1 }, t.sweep, 'Linear'),
+          this.tween(sweeps, { x: 680, alpha: gentle ? 0 : 1 }, t.sweep, 'Linear'),
         ]);
         if (wave >= 2) {
           this.shell.combo(wave, event.payload.rowIndices[0]);

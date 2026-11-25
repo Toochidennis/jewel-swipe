@@ -15,12 +15,12 @@ export class Effects {
         maxParticles: 128,
         lifespan: TIMING.normal.particleLife,
         speed: { min: 120, max: 340 },
-        angle: { min: 0, max: 360 },
-        gravityY: 240,
-        scale: { start: 0.34, end: 0 },
-        alpha: { start: 1, end: 0 },
-        rotate: { min: 0, max: 180 },
-        blendMode: 'ADD',
+        angle: { min: 205, max: 335 },
+        gravityY: 1300,
+        scale: { min: 0.2, max: 0.42 },
+        alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
+        rotate: { start: -180, end: 540, random: true },
+        blendMode: 'NORMAL',
       })
       .setDepth(12);
     this.dust = scene.add
@@ -32,7 +32,7 @@ export class Effects {
         angle: { min: 200, max: 340 },
         scale: { start: 0.13, end: 0 },
         alpha: { start: 0.45, end: 0 },
-        blendMode: 'ADD',
+        blendMode: 'NORMAL',
       })
       .setDepth(11);
   }
