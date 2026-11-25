@@ -134,3 +134,12 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
 - **Restore policy (C-19, implementation assumption):** `restoreRun` reads the save once into a canonical JSON copy and checks and returns only that copy. Order: unreadable or not plain JSON data → `INVALID_SNAPSHOT`; `schemaVersion` present and ≠ 1 → `UNSUPPORTED_SCHEMA`; rules/balance version ≠ 2.0 → `UNSUPPORTED_VERSION`; anything else failing `validateGameState` → `INVALID_SNAPSHOT`. A GAME_OVER save restores (it is a valid state) and every command on it is rejected with `GAME_OVER`. Whether the UI offers to resume a finished run is a Gate 4 UI decision.
 - **Tutorial previews (C-15):** no contract change: a scripted tutorial uses `createEngine(fixturePreviewSource(...))` and `previewSource: 'fixture'` replays. Tutorial content is Gate 5.
 - **API:** `createEngine(source?)` returns the full `GameEngineApi` (default source: the seeded generator).
+
+## ADR-0018 — Owner direction after the reference review (2026-11-25) — APPROVED
+**Source:** owner messages 2026-11-25 ("the current game we have built is not accepted … strict and rigid order") and two questionnaires; analysis `docs/prismline/design/REFERENCE_ANALYSIS_AND_IMPROVEMENT_PLAN.md`.
+- **Target:** match and exceed the quality of the reference game *Jewel Sliding – Block Puzzle* (owner's recording): composition, block material, motion timing, effects, feedback, audio character.
+- **Art direction:** "Purple cosmic like reference" — a vivid violet/cosmic palette family. **Overrides spec 05 A's "Mineral Atelier … zero dependence on the original game's purple cosmic UI"** (spec file unchanged; this ADR governs). All artwork, mascots/emblems, sounds and music remain **original** — no copying of the reference's logo, astronaut mascot, background art, gem sprites, UI art, sounds or music.
+- **Rise order:** unchanged (02 R09). The reference uses the same order (verified frame by frame); presentation makes the rise fast (≈ 130 ms) and overlaps it with the clear burst.
+- **Scoring:** CR-003 (8 × rows × waves), rules/balance 2.1, contract 2.0.0 — approved; engine work by Claude with Codex review.
+- **Music:** add an original, looping, low-fatigue track with its own volume (supersedes the earlier "no music" guidance).
+- **Unity:** not adopted; stay on Phaser 4 + TypeScript (owner asked; orchestrator recommendation recorded in the session).
