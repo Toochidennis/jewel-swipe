@@ -152,3 +152,11 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
 - **Guardian:** included; amends the loss rule (02 R08) with a one-time save.
 - Exact mechanics, events, generator decoration, scoring (CR-003 scale) and contract changes are specified in CR-004 before engine work; Claude implements the engine (TDD, goldens, 10k-seed simulation), Codex reviews it and builds the UI/VFX; Claude reviews the UI.
 - Research inputs: `docs/prismline/design/SPECIAL_BLOCKS_PROPOSAL.md` and the Gate 5 special-blocks research (16 candidates, recommended 10, combos, VFX budgets).
+
+## ADR-0020 — Fast unlocks and permanent player progression (2026-11-25) — APPROVED
+**Source:** owner questionnaire answers 2026-11-25 ("Fast unlock by rows cleared"; "Permanent player level + kept unlocks"); CR-004 (Plan Review Gate passed, round 3).
+- **Supersedes ADR-0019's "each unlocking by level (1 → 10)".** Special types unlock by **effective unlock rows** in this order: Spark 0, Beam 3, Surge 6, Nova 9, Comet 12, Drill 15, Bounty 18, Prism 21, Magnet 24, Guardian 27 (Guardian also needs turn ≥ 30 and its other CR-004 gates).
+- **Permanent progression:** the UI keeps a profile `{lifetimeRows, lastCounted:{runId, turnNumber}}` separate from the save; Player Level = 1 + floor(lifetimeRows / 10), shown on the HUD emblem; it is never lost after a loss or Try again. Each run records its starting progress as `unlockBaseRows = min(lifetimeRows, 27)` in the NewRun command and GameState; effective unlock rows = min(27, unlockBaseRows + rowsClearedTotal). Score still resets every run; the per-run level (1 + floor(rowsClearedTotal / 10)) still drives the special row rate.
+- **ADR-0014 amendment (declared):** decoration consumes the gameplay PRNG after the unchanged ADR-0014 selection; generator simulations run with a Guardian charge of 0; candidate styles are assigned (previewId + index) before evaluation so Prism is simulated with real colours.
+- **Compatibility (owner accepts):** schema-1 saves (rules 2.1) cannot be restored; the game starts a new run with a notice. Rules/balance 2.2, schema 2, contract 3.0.0.
+- `docs/prismline/design/SPECIAL_BLOCKS_PROPOSAL.md` is superseded by `docs/prismline/changes/CR-004-special-blocks.md`.
