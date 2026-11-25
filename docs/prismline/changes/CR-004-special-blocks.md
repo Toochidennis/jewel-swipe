@@ -497,7 +497,7 @@ The UI renders events and state. It **never** computes targets, bonuses, ages, c
 { lifetimeRows, lastCounted: { runId, turnNumber } }
 ```
 
-- **Update:** after each accepted turn, if `(runId, turnNumber)` is newer than `lastCounted`, add `newState.rowsClearedTotal − previousState.rowsClearedTotal` to `lifetimeRows`, then set `lastCounted`. This de-duplicates after a reload or restore.
+- **Update:** after each accepted turn, count it if `runId ≠ lastCounted.runId`, or if `runId = lastCounted.runId` and `turnNumber > lastCounted.turnNumber`; then add `newState.rowsClearedTotal − previousState.rowsClearedTotal` to `lifetimeRows`, then set `lastCounted`. This de-duplicates after a reload or restore.
 - **HUD emblem:** Player Level `= 1 + floor(lifetimeRows / 10)`.
 - **NewRun / Try again:** send `unlockBaseRows = min(lifetimeRows, 27)`.
 
@@ -581,9 +581,9 @@ Each is replayed straight and with a save/restore before every step.
 **Greedy-1 policy:** maximise rows cleared, then the lowest stack height, then canonical order. It is simulated with `playTurn` on copies and uses no gameplay PRNG.
 
 **2.1 baselines (exact protocol):**
-- **Random, 2.1:** reuse the stored CR-003 run `reports/logs/CR003/simulation.json` (rules 2.1, same machine). Do not re-run it.
+- **Random, 2.1:** reuse the stored CR-003 run `reports/logs/CR003/simulation.json` (rules 2.1, same machine) **for run-length and outcome metrics only** (not timing). Do not re-run it.
 - **Greedy-1, 2.1:** create a worktree at commit `fd08b27` (the 2.1 engine). Back-port **only** the greedy-1 policy and the parameterisation into that worktree's `tests/tools/simulate.task.ts`; the engine stays untouched. Run seeds 1..10000 there.
-- **Timing:** baseline and candidate run on the same machine with the same shard count (4), back to back. Timing from different machines or shard counts is not compared.
+- **Timing:** the timing baseline is the **greedy-1 2.1 run from the `fd08b27` worktree**, whose back-port includes the per-preview generator timing instrumentation (p50/p99 per preview) as well as the greedy-1 policy and parameterisation. Baseline and candidate run on the same machine with the same shard count (4), back to back. Timing from different machines or shard counts, and the stored CR-003 run, are not used for timing.
 
 **2.2 runs:** random and greedy-1, each with base rows 0 and 27 (four runs), on the final candidate once (ADR-0012). Every 100th seed gets the determinism and save/restore check.
 
@@ -607,8 +607,8 @@ All units follow TDD at 100 % coverage (`.coverage-thresholds.json`). Engine and
 
 | WU | Title | Scope | DoD | Depends |
 |---|---|---|---|---|
-| 0 | Records first | `DECISIONS.md` (ADR-0020: 3-row unlocks, `unlockBaseRows` and the cap of 27, the profile Player Level, owner acceptance of dropped schema-1 saves, the declared ADR-0014 amendment); `SPECIAL_BLOCKS_PROPOSAL.md` status → superseded by CR-004; CR status | ADR-0020 written and approved **before WU1** | — |
-| 1 | Contract 3.0.0 + engine data plumbing (merged so the unit is green) | `game-contracts/src/*`, contract fixtures, `CONTRACT_V0.md`, `CHANGELOG.md`; `engine.ts`, `turn.ts` (insertion, `nextPreview` signature with `level`, `unlockRows`, `guardianCharges`; restore; versions), `transcript.ts` (constructor charge, `guardianCharged`, `bonus`, `RowsCleared.specials`), `preview.ts` (`PreviewRequest`), `index.ts` (`unlockRows`, `unlockedKinds`); `replays.task.ts` + regenerated goldens | §2, §8 shapes and grammar, S-1..S-7, V-1..V-10; specials carried but inert; unlock-keying tests for the request; goldens regenerated, physics identical | 0 |
+| 0 | Records first | `DECISIONS.md` (ADR-0020, which explicitly **supersedes ADR-0019's "unlocking by level (1 → 10)"** sentence: 3-row unlocks, `unlockBaseRows` and the cap of 27, the profile Player Level, owner acceptance of dropped schema-1 saves, the declared ADR-0014 amendment); `SPECIAL_BLOCKS_PROPOSAL.md` status → superseded by CR-004; CR status | ADR-0020 written and approved **before WU1** | — |
+| 1 | Contract 3.0.0 + engine data plumbing (merged so the unit is green) | `game-contracts/src/*`, contract fixtures, `CONTRACT_V0.md`, `CHANGELOG.md`; `engine.ts`, `turn.ts` (insertion, `nextPreview` signature with `level`, `unlockRows`, `guardianCharges`; restore; versions), `transcript.ts` (constructor charge, `guardianCharged`, `bonus`, `RowsCleared.specials`), `preview.ts` (`PreviewRequest`); **every existing NewRun caller outside the packages, passing `unlockBaseRows: 0` as a stub until the UI profile lands:** `apps/web/src/game/session.ts`, `tests/e2e/*.spec.ts` (gameplay, polish, visuals and any other NewRun builders), `tests/tools/simulate.task.ts` — so `npm test`, typecheck and the playable app stay green, `index.ts` (`unlockRows`, `unlockedKinds`); `replays.task.ts` + regenerated goldens | §2, §8 shapes and grammar, S-1..S-7, V-1..V-10; specials carried but inert; unlock-keying tests for the request; goldens regenerated, physics identical | 0 |
 | 2 | Effect Phase core + score-only types | new `special.ts`, `physics.ts` (`settle` hook), `turn.ts` (Bounty ageing, step 6), `index.ts` (`bountyValue`) | §3.3 loop, depths, fizzles, union and credit; Spark, Surge, Bounty (pay and age), resonance; §3.6 property | 1 |
 | 3 | Decoration (**early playable slice**) | `generator.ts` (`decorate`, real-colour evaluation, Guardian-free simulations), `IMPLEMENTED_KINDS = {spark, surge, bounty}`; regenerated seeded goldens | §7; draw-sequence and PRNG vectors; specials playable in seeded runs | 2 |
 | 4 | Removal kinds | `special.ts`; `generator.ts` (`IMPLEMENTED_KINDS` += beam, nova, comet, drill, prism); regenerated seeded goldens | §5.2/5.4/5.5/5.6/5.8, Prism cap; brute-force oracle property | 3 |
