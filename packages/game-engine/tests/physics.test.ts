@@ -119,9 +119,9 @@ describe('full rows and waves (02 R05)', () => {
     expect(t.events.map((e) => [e.type, e.payload])).toEqual([
       [
         'RowsCleared',
-        { waveIndex: 1, rowIndices: [8, 9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 250 },
+        { waveIndex: 1, rowIndices: [8, 9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 16 },
       ],
-      ['ScoreChanged', { from: 0, to: 250, delta: 250 }],
+      ['ScoreChanged', { from: 0, to: 16, delta: 16 }],
     ]);
   });
 
@@ -135,15 +135,15 @@ describe('full rows and waves (02 R05)', () => {
       t,
     );
     expect(t.events.map((e) => [e.type, e.payload])).toEqual([
-      ['RowsCleared', { waveIndex: 1, rowIndices: [8], removedBarIds: [3, 4], pointsAwarded: 100 }],
-      ['ScoreChanged', { from: 0, to: 100, delta: 100 }],
+      ['RowsCleared', { waveIndex: 1, rowIndices: [8], removedBarIds: [3, 4], pointsAwarded: 8 }],
+      ['ScoreChanged', { from: 0, to: 8, delta: 8 }],
       ['BarsFell', { tickNumber: 1, moves: [{ blockId: 5, fromY: 7, toY: 8 }] }],
       ['BarsFell', { tickNumber: 2, moves: [{ blockId: 5, fromY: 8, toY: 9 }] }],
       [
         'RowsCleared',
-        { waveIndex: 2, rowIndices: [9], removedBarIds: [1, 2, 5], pointsAwarded: 200 },
+        { waveIndex: 2, rowIndices: [9], removedBarIds: [1, 2, 5], pointsAwarded: 24 },
       ],
-      ['ScoreChanged', { from: 100, to: 300, delta: 200 }],
+      ['ScoreChanged', { from: 8, to: 32, delta: 24 }],
     ]);
     expect(after).toEqual([]);
   });

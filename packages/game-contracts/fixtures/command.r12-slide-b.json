@@ -1,6 +1,6 @@
 {
   "fixtureId": "command.r12-slide-b",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "command",
   "normative": true,
   "specRefs": ["02 R12", "02 R09 step 1", "04 D"],

@@ -74,16 +74,16 @@ describe('state checksum: FNV-1a 32 over the UTF-8 canonical JSON', () => {
   });
 });
 
-describe('F-03: score consistent with cleared rows (02 R07)', () => {
+describe('F-03: score consistent with cleared rows (CR-003)', () => {
   it.each([
     [0, 0, true],
-    [100, 1, true],
-    [450, 3, true], // 2 rows in wave 1 (250) + 1 row in wave 2 (200)
-    [1000, 10, true],
-    [50, 0, false],
+    [8, 1, true],
+    [48, 3, true], // CR-003: 2 rows in wave 1 (16) + 1 row in wave 2 (32)
+    [80, 10, true],
+    [4, 0, false],
     [0, 1, false],
-    [150, 2, false],
-    [325, 3, false],
+    [8, 2, false],
+    [12, 1, false],
   ])('score %i with %i rows: valid=%s', (score, rows, ok) => {
     const s = { ...readyState(), score, rowsClearedTotal: rows, level: 1 + Math.floor(rows / 10) };
     const text = issues(validateGameState(s));
@@ -104,7 +104,7 @@ describe('replays starting from NewRun (seeded)', () => {
   const finalState = (): Json => ({ ...readyState(), runId: 'run-0001' });
   const replay = (): Json => ({
     fixtureId: 'replay.sample-seeded',
-    contractsVersion: '1.0.0',
+    contractsVersion: '2.0.0',
     kind: 'replay',
     normative: false,
     specRefs: ['02 R10'],
@@ -120,8 +120,8 @@ describe('replays starting from NewRun (seeded)', () => {
             type: 'NewRun',
             runId: 'run-0001',
             seed: 1,
-            rulesVersion: '2.0',
-            balanceVersion: '2.0',
+            rulesVersion: '2.1',
+            balanceVersion: '2.1',
           },
           status: 'accepted',
           events: [locked()],

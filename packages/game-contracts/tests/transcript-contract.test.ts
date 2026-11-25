@@ -22,9 +22,9 @@ const r12Turn = (): Json[] =>
       waveIndex: 1,
       rowIndices: [9],
       removedBarIds: [1, 2, 3, 4],
-      pointsAwarded: 100,
+      pointsAwarded: 8,
     }),
-    ev('ScoreChanged', { from: 0, to: 100, delta: 100 }),
+    ev('ScoreChanged', { from: 0, to: 8, delta: 8 }),
     ev('BoardShiftedUp', { barIds: [], fromRows: [], toRows: [] }),
     ev('RowInserted', {
       previewId: 1,
@@ -80,8 +80,8 @@ describe('F-01: every wave needs a gravity tick since the action, the insertion 
     e.splice(
       5,
       0,
-      ev('RowsCleared', { waveIndex: 2, rowIndices: [8], removedBarIds: [9], pointsAwarded: 200 }),
-      ev('ScoreChanged', { from: 100, to: 300, delta: 200 }),
+      ev('RowsCleared', { waveIndex: 2, rowIndices: [8], removedBarIds: [9], pointsAwarded: 24 }),
+      ev('ScoreChanged', { from: 8, to: 32, delta: 24 }),
     );
     expect(issues(validateTranscript(numbered(e)))).toContain(
       'RowsCleared without a BarsFell since the last action, insertion or wave',
@@ -97,9 +97,9 @@ describe('F-01: every wave needs a gravity tick since the action, the insertion 
         waveIndex: 2,
         rowIndices: [9],
         removedBarIds: [5, 6, 7],
-        pointsAwarded: 200,
+        pointsAwarded: 24,
       }),
-      ev('ScoreChanged', { from: 100, to: 300, delta: 200 }),
+      ev('ScoreChanged', { from: 8, to: 32, delta: 24 }),
     );
     expect(issues(validateTranscript(numbered(e)))).toContain(
       'RowsCleared without a BarsFell since the last action, insertion or wave',
@@ -140,7 +140,7 @@ describe('replay fixtures', () => {
   const finalState = () => {
     const s = readyState();
     s.turnNumber = 1;
-    s.score = 100;
+    s.score = 8;
     s.rowsClearedTotal = 1;
     s.bars = [
       { id: 5, x: 0, y: 9, length: 1, styleId: 4 },
@@ -160,7 +160,7 @@ describe('replay fixtures', () => {
   };
   const replay = (): Json => ({
     fixtureId: 'replay.sample',
-    contractsVersion: '1.0.0',
+    contractsVersion: '2.0.0',
     kind: 'replay',
     normative: false,
     specRefs: ['02 R12'],

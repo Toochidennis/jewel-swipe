@@ -1,31 +1,35 @@
-/** Scoring and progression (02 R07, 03 A/B; spec 11 SC-01..SC-05). */
+/** Scoring and progression (CR-003: 8 × rows × waves per turn; 03 B level; spec 11 SC-*). */
 import { validateGameState, validateTranscript } from '@prismline/game-contracts';
 import { describe, expect, it } from 'vitest';
 import { createEngine, fixturePreviewSource } from '../src/index';
-import { wavePoints } from '../src/transcript';
+import { turnPoints, waveDelta } from '../src/transcript';
 import { r12State, submit } from './helpers';
 
-describe('wave points (03 A formula)', () => {
+describe('turn points (CR-003: 8 × rows cleared × waves)', () => {
   it.each([
-    ['SC-01: 1 row, wave 1', 1, 1, 100],
-    ['SC-02: 2 rows, wave 1', 2, 1, 250],
-    ['1 row, wave 2', 1, 2, 200],
-    ['SC-04: 3 rows, wave 2', 3, 2, 700],
-    ['multiplier caps at 5 (wave 7, 1 row)', 1, 7, 500],
-    ['4 rows, wave 5', 4, 5, 2150],
-  ])('%s', (_, rows, wave, points) => {
-    expect(wavePoints(rows, wave)).toBe(points);
+    ['1 row, 1 wave', 1, 1, 8],
+    ['2 rows, 1 wave', 2, 1, 16],
+    ['1 + 1 rows over 2 waves (reference +32)', 2, 2, 32],
+    ['3 rows over 3 waves', 3, 3, 72],
+    ['no clears', 0, 0, 0],
+  ])('%s', (_, rows, waves, points) => {
+    expect(turnPoints(rows, waves)).toBe(points);
   });
 
-  it('SC-03 / 03 A examples: 1+1 rows over two waves = 300; 2 then 1 = 450', () => {
-    expect(wavePoints(1, 1) + wavePoints(1, 2)).toBe(300);
-    expect(wavePoints(2, 1) + wavePoints(1, 2)).toBe(450);
+  it('per-wave deltas sum to the turn total', () => {
+    // 1 row, then 1 row in wave 2: 8, then 24 → 32
+    expect(waveDelta(0, 1, 1)).toBe(8);
+    expect(waveDelta(1, 1, 2)).toBe(24);
+    // 2 rows, then 1 row in wave 2: 16, then 32 → 48 = 8 × 3 × 2
+    expect(waveDelta(0, 2, 1)).toBe(16);
+    expect(waveDelta(2, 1, 2)).toBe(32);
+    expect(waveDelta(0, 2, 1) + waveDelta(2, 1, 2)).toBe(turnPoints(3, 2));
   });
 });
 
 describe('progression (03 B: level = 1 + floor(rows / 10), display only)', () => {
   it('SC-05: the 10th cleared row raises the level to 2, reported after the last wave', () => {
-    const before = { ...r12State(), score: 900, rowsClearedTotal: 9, level: 1 };
+    const before = { ...r12State(), score: 72, rowsClearedTotal: 9, level: 1 };
     expect(validateGameState(before)).toMatchObject({ ok: true });
     const engine = createEngine(
       fixturePreviewSource(
@@ -46,7 +50,7 @@ describe('progression (03 B: level = 1 + floor(rows / 10), display only)', () =>
       fromLevel: 1,
       toLevel: 2,
     });
-    expect(result.state).toMatchObject({ score: 1000, rowsClearedTotal: 10, level: 2 });
+    expect(result.state).toMatchObject({ score: 80, rowsClearedTotal: 10, level: 2 });
   });
 
   it('a turn without clears scores nothing and emits no score or level events', () => {

@@ -1,17 +1,17 @@
 {
   "fixtureId": "replay.game-over-ins04",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "replay",
   "normative": true,
   "specRefs": ["11 INS-04", "02 R08", "02 R07"],
   "description": "Top row still occupied after resolution: GAME_OVER (TOP_ROW_OCCUPIED); a further move is rejected.",
-  "notes": "Gate 2 golden replay, regenerated at Gate 3 for contract 1.0.0 (mandatory scoring, per-step state checksums). The regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "notes": "Gate 2 golden replay, regenerated at Gate 3 (contract 1.0.0) and for CR-003 scoring (contract 2.0.0; 8 x rows x waves). Each regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
   "data": {
     "previewSource": "fixture",
     "initialState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -199,7 +199,7 @@
             }
           }
         ],
-        "stateChecksum": "7f077633"
+        "stateChecksum": "3021b2bd"
       },
       {
         "command": {
@@ -211,13 +211,13 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "7f077633"
+        "stateChecksum": "3021b2bd"
       }
     ],
     "finalState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {

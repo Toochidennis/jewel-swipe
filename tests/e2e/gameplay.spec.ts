@@ -235,7 +235,7 @@ test.describe('real input and authoritative engine parity', () => {
       }
       await idle(page);
       expect((await read(page)).state.turnNumber).toBe(turn + 1);
-      if (turn === 0) expect(await statusHistory.jsonValue()).toContain('Cleared 1 row, +100');
+      if (turn === 0) expect(await statusHistory.jsonValue()).toContain('Cleared 1 row, +8');
     }
     const before = await read(page);
     await tapBar(page, required(before.moves[0]).blockId, isMobile);
@@ -366,7 +366,7 @@ test('four-viewport layout and visual regression evidence; complete run and retr
   expect((await read(page)).busy).toBe(true);
   await shot(page, info, 'mid-animation');
   await idle(page);
-  expect((await read(page)).state.score).toBe(100);
+  expect((await read(page)).state.score).toBe(8); // CR-003
   await shot(page, info, 'after-clear');
   for (let i = 0; i < 150 && (await read(page)).state.phase !== 'GAME_OVER'; i++) {
     const before = await read(page);

@@ -1,6 +1,6 @@
 {
   "fixtureId": "state.game-over-sample",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "state",
   "normative": false,
   "specRefs": ["02 R08", "02 R10", "02 R11"],
@@ -8,8 +8,8 @@
   "notes": "Schema sample only, not reached by a specified command sequence. A column of supported bars at x=0 reaches y=0; no row is full; nextRow is null because no preview is locked after game over (02 R09 step 9).",
   "data": {
     "schemaVersion": 1,
-    "rulesVersion": "2.0",
-    "balanceVersion": "2.0",
+    "rulesVersion": "2.1",
+    "balanceVersion": "2.1",
     "runId": "fixture-game-over",
     "seed": 7,
     "prngState": { "algorithm": "sfc32", "words": [5, 6, 7, 8] },
@@ -28,7 +28,7 @@
       { "id": 49, "x": 0, "y": 0, "length": 1, "styleId": 4 }
     ],
     "nextRow": null,
-    "score": 2350,
+    "score": 192,
     "rowsClearedTotal": 12,
     "level": 2,
     "gameOverReason": "TOP_ROW_OCCUPIED",

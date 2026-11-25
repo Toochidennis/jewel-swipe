@@ -89,11 +89,11 @@ describe('X-03 / R-03: only own fields count', () => {
 });
 
 describe('R-05: transcript cross-checks', () => {
-  it('pointsAwarded must follow 02 R07 for the wave', () => {
+  it('pointsAwarded must follow CR-003 for the wave', () => {
     const e = r12Events();
     e[3].payload.pointsAwarded = 7;
     e[4].payload = { from: 0, to: 7, delta: 7 };
-    expect(issues(validateTranscript(e))).toContain('pointsAwarded must be 100');
+    expect(issues(validateTranscript(e))).toContain('pointsAwarded must be 8');
   });
   it('RowAdvanced.previewId must equal RowInserted.previewId', () => {
     const e = r12Events().filter(

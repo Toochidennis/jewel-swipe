@@ -1,6 +1,6 @@
 {
   "fixtureId": "state.r12-ready",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "state",
   "normative": false,
   "specRefs": ["02 R12", "02 R10", "02 R01"],
@@ -8,8 +8,8 @@
   "notes": "Bars A=1, B=2, C=3 (y=9) and D=4 (y=8) are exactly as specified in 02 R12. seed, prngState, runId and the locked nextRow are SAMPLE values: R12 specifies none of them.",
   "data": {
     "schemaVersion": 1,
-    "rulesVersion": "2.0",
-    "balanceVersion": "2.0",
+    "rulesVersion": "2.1",
+    "balanceVersion": "2.1",
     "runId": "fixture-r12",
     "seed": 12,
     "prngState": { "algorithm": "sfc32", "words": [1, 2, 3, 4] },

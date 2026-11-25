@@ -23,7 +23,7 @@ describe('GameSession', () => {
     const result = session.submit(2, 4);
     expect(result.status).toBe('accepted');
     expect(result.events.map((event) => event.type)).toContain('RowsCleared');
-    expect(session.state.score).toBeGreaterThanOrEqual(100);
+    expect(session.state.score).toBeGreaterThanOrEqual(8); // CR-003: 8 × rows × waves
     expect(session.state.turnNumber).toBe(1);
   });
 

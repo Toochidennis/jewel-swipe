@@ -1,11 +1,11 @@
 import type { CommandStatus, RejectionReason } from './types';
 
-/** Contract version (ADR-0004): 0.x evolved through Gates 1–3; 1.0.0 is frozen at Gate 3 (ADR-0017). */
-export const CONTRACTS_VERSION = '1.0.0';
+/** Contract version (ADR-0004): 1.0.0 frozen at Gate 3 (ADR-0017); 2.0.0 = CR-003 scoring (ADR-0018). */
+export const CONTRACTS_VERSION = '2.0.0';
 export const SCHEMA_VERSION = 1;
-/** Rules and balance versions of the imported Master Handoff Pack v2.0 (02 R10, R14). */
-export const RULES_VERSION = '2.0';
-export const BALANCE_VERSION = '2.0';
+/** Rules and balance versions: pack v2.0 plus CR-003 scoring (02 R10, R14). */
+export const RULES_VERSION = '2.1';
+export const BALANCE_VERSION = '2.1';
 
 /** Board dimensions (02 R01). */
 export const BOARD_WIDTH = 8;

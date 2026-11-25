@@ -130,8 +130,8 @@ const newRunCommand = (seed: number): GameCommand => ({
   type: 'NewRun',
   runId: `sim-${seed}`,
   seed,
-  rulesVersion: '2.0',
-  balanceVersion: '2.0',
+  rulesVersion: '2.1',
+  balanceVersion: '2.1',
 });
 
 /** Plays one run; returns the per-step checksums (for the reproducibility checks). */

@@ -1,6 +1,6 @@
 # CR-003 — Scoring: 8 × rows × waves (match the reference scale)
 
-**Status:** APPROVED BY OWNER (2026-11-25, questionnaire "Adopt 8 x rows x waves"); implementation pending (Claude, engine owner; independent Codex review).
+**Status:** APPROVED BY OWNER (2026-11-25, questionnaire "Adopt 8 x rows x waves"); implemented on branch `claude/cr003-scoring` (Claude); independent Codex review and 10k simulation pending.
 **Changes:** 02 R07 wave formula and 03 A examples (spec files stay byte-identical; this CR governs). Rules version **2.0 → 2.1**, balance **2.0 → 2.1**, contract **1.0.0 → 2.0.0** (validator semantics change). Generator, gravity, clears, insertion, loss, level formula, PRNG, event order and shapes: **unchanged**.
 
 ## Rule
