@@ -39,7 +39,7 @@ export class GameShell {
       <main class="atelier" aria-label="Prismline puzzle game">
         <header class="masthead"><span class="wordmark">PRISMLINE</span></header>
         <section class="hud" aria-label="Run statistics">
-          <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause">&#8962;</button>
+          <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
           <div class="score-stat"><span class="label">SCORE</span><output id="score">0</output></div>
           <div class="level-stat"><span class="level-emblem" aria-hidden="true"><i></i></span><span class="level-caption">Lv. <output id="level">1</output></span><progress id="level-progress" aria-label="Progress to next level" max="10" value="0"></progress><span id="level-refill" aria-hidden="true"></span></div>
           <div class="best-stat"><span class="label"><span aria-hidden="true">&#9819;</span> BEST</span><output id="best">0</output></div>
@@ -107,7 +107,7 @@ export class GameShell {
       this.session.newRun(this.nextSeed());
       scene.reconcile();
       this.message('A fresh start. Slide a jewel to begin.');
-      element<HTMLButtonElement>('#new-game').focus();
+      this.surface.focus({ preventScroll: true });
     };
     const pauseDialog = element<HTMLDialogElement>('#pause-dialog');
     const pause = () => {
@@ -185,14 +185,14 @@ export class GameShell {
   update(state: GameState, busy: boolean): void {
     if (!busy) {
       this.setScore(state.score);
-      this.levelChanged(state.level);
+      this.levelChanged(state.level, false);
+      element<HTMLProgressElement>('#level-progress').value = state.rowsClearedTotal % 10;
     }
     const deadlocked = !busy && state.phase === 'READY' && this.session.legalMoves().length === 0;
     this.advance.hidden = !deadlocked;
     this.advance.disabled = !deadlocked;
     element('#deadlock-prompt').hidden = !deadlocked;
     element('#advance-note').hidden = !deadlocked;
-    element<HTMLProgressElement>('#level-progress').value = state.rowsClearedTotal % 10;
     this.surface.setAttribute('aria-busy', String(busy));
     const over = !busy && state.phase === 'GAME_OVER';
     this.overlay.hidden = !over;
@@ -264,8 +264,13 @@ export class GameShell {
   message(text: string): void {
     this.status.textContent = text;
   }
-  levelChanged(level: number): void {
+  levelChanged(level: number, celebrate = true): void {
+    if (!celebrate) {
+      this.level.textContent = String(level);
+      return;
+    }
     if (this.level.textContent !== String(level)) {
+      element<HTMLProgressElement>('#level-progress').value = 0;
       if (level > Number(this.level.textContent)) {
         const banner = element('#level-banner');
         banner.textContent = `LEVEL ${level}`;
@@ -356,41 +361,70 @@ export class GameShell {
     );
   }
 
-  reward(points: number, row = 5): void {
+  reward(
+    points: number,
+    row = 5,
+    occupied: readonly { x: number; y: number; displayWidth: number; displayHeight: number }[] = [],
+  ): void {
     const reward = element('#reward');
     reward.textContent = `+${points.toLocaleString()}`;
-    reward.style.top = `${(((row + 0.5) * 80) / 832) * 100}%`;
     reward.dataset.popups = String(Number(reward.dataset.popups ?? 0) + 1);
     reward.style.fontSize = `${Math.min(56, 32 + Math.log2(Math.max(1, points / 8)) * 4)}px`;
     reward.getAnimations().forEach((animation) => animation.cancel());
+    // Place the text in the nearest clear space above the cleared row. Use the
+    // displayed bars, since the engine has already committed the entire turn.
+    const scale = this.surface.getBoundingClientRect().width / 640;
+    const text = document.createRange();
+    text.selectNodeContents(reward);
+    const halfWidth = (text.getBoundingClientRect().width + 12) / scale / 2;
+    const height = (reward.offsetHeight + 12) / scale;
+    let anchor = row * 80;
+    for (;;) {
+      const blockers = occupied.filter(
+        (bar) =>
+          bar.x < 320 + halfWidth &&
+          bar.x + bar.displayWidth > 320 - halfWidth &&
+          bar.y < anchor &&
+          bar.y + bar.displayHeight > anchor - height,
+      );
+      if (!blockers.length) break;
+      anchor = Math.min(...blockers.map((bar) => bar.y));
+    }
+    reward.style.top = `${(anchor / 832) * 100}%`;
+    const gentle = this.preferences.value.animation === 'reduced';
     reward.animate(
       [
         {
           opacity: 0,
-          transform:
-            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(6px) scale(0.6)',
+          transform: gentle
+            ? 'translateY(calc(-100% - 6px))'
+            : 'translateY(calc(-100% - 6px)) scale(0.8)',
         },
         {
           opacity: 1,
-          transform:
-            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(0) scale(1.1)',
-          offset: 0.16,
+          transform: gentle
+            ? 'translateY(calc(-100% - 6px))'
+            : 'translateY(calc(-100% - 6px)) scale(1.1)',
+          offset: 0.12,
         },
         {
           opacity: 1,
-          transform:
-            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(-2px) scale(1)',
+          transform: gentle
+            ? 'translateY(calc(-100% - 6px))'
+            : 'translateY(calc(-100% - 6px)) scale(1)',
           offset: 0.3,
         },
-        { opacity: 1, offset: 0.65 },
+        { opacity: 1, offset: 0.75 },
         {
           opacity: 0,
           transform:
-            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(-18px) scale(1)',
+            this.preferences.value.animation === 'reduced'
+              ? 'translateY(calc(-100% - 6px))'
+              : 'translateY(calc(-100% - 22px))',
         },
       ],
       {
-        duration: TIMING[this.preferences.value.animation].reward,
+        duration: Math.max(650, TIMING[this.preferences.value.animation].reward),
       },
     );
   }

@@ -1,5 +1,34 @@
 /** Original eight-bar, 100 BPM plucked constellation. No samples or external assets. */
 export function synthesizeMusic(sampleRate: number): Float32Array<ArrayBuffer> {
+  const work = musicChunks(sampleRate);
+  let step = work.next();
+  while (!step.done) step = work.next();
+  return step.value;
+}
+
+/** Yield before doing any synthesis, then spend at most a few ms in each idle slice. */
+export async function synthesizeMusicAsync(
+  sampleRate: number,
+  idle: () => Promise<void> = () =>
+    new Promise((resolve) => {
+      if (typeof requestIdleCallback === 'function')
+        requestIdleCallback(() => resolve(), { timeout: 100 });
+      else setTimeout(resolve, 0);
+    }),
+): Promise<Float32Array<ArrayBuffer>> {
+  await idle();
+  const work = musicChunks(sampleRate);
+  for (;;) {
+    const start = performance.now();
+    do {
+      const step = work.next();
+      if (step.done) return step.value;
+    } while (performance.now() - start < 3);
+    await idle();
+  }
+}
+
+function* musicChunks(sampleRate: number): Generator<void, Float32Array<ArrayBuffer>> {
   const beat = 0.6,
     duration = beat * 32;
   const samples = new Float32Array(Math.round(sampleRate * duration));
@@ -25,6 +54,7 @@ export function synthesizeMusic(sampleRate: number): Float32Array<ArrayBuffer> {
       const voice =
         Math.sin(2 * Math.PI * frequency * t) + 0.18 * Math.sin(4 * Math.PI * frequency * t);
       samples[i] = (samples[i] ?? 0) + voice * attack * Math.exp(-t * 7) * (n % 4 ? 0.12 : 0.18);
+      if (i % 4096 === 0) yield;
     }
     if (n % 2 === 0) {
       const bass = 440 * 2 ** (((chord[0] ?? 57) - 24 - 69) / 12);
@@ -40,12 +70,15 @@ export function synthesizeMusic(sampleRate: number): Float32Array<ArrayBuffer> {
           (samples[i] ?? 0) +
           0.12 * kick +
           0.1 * Math.sin(2 * Math.PI * bass * t) * Math.min(1, t / 0.015) * Math.exp(-t * 6);
+        if (i % 4096 === 0) yield;
       }
     }
   }
-  for (let i = 0; i < samples.length; i++)
+  for (let i = 0; i < samples.length; i++) {
     samples[i] =
       (samples[i] ?? 0) *
       Math.min(1, i / (sampleRate * 0.02), (samples.length - 1 - i) / (sampleRate * 0.04));
+    if (i % 4096 === 0) yield;
+  }
   return samples;
 }

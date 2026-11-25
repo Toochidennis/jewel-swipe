@@ -60,7 +60,7 @@ test('music waits for a gesture and has an independent persisted volume', async 
   const audio = () => page.evaluate(() => Reflect.get(window, '__prismline').audioStatus());
   expect((await audio()).musicPlaying).toBe(false);
   await page.locator('#game-surface').click({ position: { x: 12, y: 12 } });
-  await expect.poll(async () => (await audio()).musicPlaying).toBe(true);
+  await expect.poll(async () => (await audio()).musicPlaying, { timeout: 15_000 }).toBe(true);
   await page.locator('#settings').click();
   expect((await audio()).musicPlaying).toBe(false);
   await page.locator('#music-volume').fill('0');

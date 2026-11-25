@@ -269,7 +269,8 @@ export class Playback {
           this.shell.combo(wave, event.payload.rowIndices[0]);
           this.stage = 'cascade';
         } else this.stage = 'clear-burst';
-        if (turnPoints !== undefined) this.shell.reward(turnPoints, event.payload.rowIndices[0]);
+        if (turnPoints !== undefined)
+          this.shell.reward(turnPoints, event.payload.rowIndices[0], [...this.bars.values()]);
         this.shell.sound.play('clear', wave);
         for (const id of event.payload.removedBarIds) {
           const bar = this.bars.get(id);
@@ -323,11 +324,13 @@ export class Playback {
         const title = document.querySelector<HTMLElement>('#loss-title');
         title?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
         const wave = { value: -1 };
+        const remaining = new Set(this.bars.values());
         const petrify = () => {
-          for (const sprite of this.bars.values()) {
+          for (const sprite of remaining) {
             if (sprite.y / CELL <= wave.value) {
               const length = Math.round(sprite.displayWidth / CELL);
               sprite.setTexture(`stone-${length}`).setDisplaySize(length * CELL, CELL);
+              remaining.delete(sprite);
             }
           }
         };

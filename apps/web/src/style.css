@@ -47,13 +47,13 @@ button:disabled {
 }
 .atelier {
   --board: min(
-    100vw - 28px,
+    95vw,
     540px,
-    (100svh - 186px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640/896
+    (100svh - 186px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640/832
   );
-  width: calc(var(--board) + 28px);
+  width: var(--board);
   margin: auto;
-  padding: max(8px, env(safe-area-inset-top)) 14px max(8px, env(safe-area-inset-bottom));
+  padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
 }
 .masthead {
   height: 44px;
@@ -99,25 +99,11 @@ button:disabled {
 .hud > div {
   display: contents;
 }
-.hud > div:nth-child(1) > * {
-  grid-column: 1;
-}
-.hud > div:nth-child(2) > * {
-  grid-column: 2;
-}
-.hud > div:nth-child(3) > * {
-  grid-column: 3;
-}
 .hud .label {
   grid-row: 1;
 }
 .hud output {
   grid-row: 2;
-}
-.hud #new-game {
-  grid-column: 4;
-  grid-row: 1/3;
-  align-self: center;
 }
 .label {
   display: block;
@@ -162,7 +148,7 @@ output {
 }
 #game-surface {
   width: 100%;
-  aspect-ratio: 640/896;
+  aspect-ratio: 640/832;
   position: relative;
   touch-action: none;
   user-select: none;
@@ -270,10 +256,10 @@ output {
 }
 .game-over {
   position: absolute;
-  top: calc(100% * 800 / 896 + 4px);
+  top: calc(100% * 800 / 832 + 4px);
   left: 0;
   width: 100%;
-  background: #0c1620;
+  background: transparent;
   z-index: 3;
 }
 .over-panel {
@@ -448,15 +434,6 @@ body::before,
     opacity: 0.9;
   }
 }
-.atelier {
-  --board: min(
-    95vw,
-    540px,
-    (100svh - 186px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 640/832
-  );
-  width: var(--board);
-  padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
-}
 .masthead {
   height: 18px;
   margin: 0 0 4px;
@@ -471,7 +448,7 @@ body::before,
 .hud {
   height: 82px;
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 86px minmax(0, 1fr) 38px;
+  grid-template-columns: 44px minmax(0, 1fr) 86px minmax(0, 1fr) 44px;
   grid-template-rows: 1fr;
   align-items: center;
   gap: 4px;
@@ -523,7 +500,7 @@ body::before,
 #settings,
 #pause,
 .icon-button {
-  width: 38px;
+  width: 44px;
   min-height: 44px;
   padding: 0;
   font-size: 24px;
@@ -602,9 +579,6 @@ body::before,
   background: linear-gradient(90deg, #ff9d25, #fff271);
   border-radius: 8px;
   transition: width 0.4s;
-}
-#game-surface {
-  aspect-ratio: 640/832;
 }
 #game-surface::before {
   inset: -2px -2px auto;
@@ -809,11 +783,6 @@ input[type='range'] {
 .play-area:has(.petrified) .loss-title {
   opacity: 1;
 }
-.game-over {
-  top: calc(100% * 800 / 832 + 4px);
-  background: transparent;
-  padding-top: 0;
-}
 .over-panel {
   background: #291042f5;
   border-color: #ff839f88;
@@ -834,12 +803,12 @@ input[type='range'] {
   .hud {
     height: 72px;
     margin-bottom: 14px;
-    grid-template-columns: 34px 1fr 76px 1fr 34px;
+    grid-template-columns: 40px minmax(0, 1fr) 76px minmax(0, 1fr) 40px;
     gap: 2px;
   }
   #settings,
   #pause {
-    width: 34px;
+    width: 40px;
   }
   .level-emblem {
     width: 46px;

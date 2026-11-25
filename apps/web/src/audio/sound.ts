@@ -1,4 +1,4 @@
-import { synthesizeMusic } from './music';
+import { synthesizeMusicAsync } from './music';
 import type { Preferences } from '../settings';
 export type Cue =
   | 'select'
@@ -80,6 +80,7 @@ export class Sound {
   private sources = new Set<AudioScheduledSourceNode>();
   private musicGain?: GainNode;
   private musicBuffer?: AudioBuffer;
+  private musicRendering = false;
   private musicSource: AudioBufferSourceNode | undefined;
   get musicPlaying(): boolean {
     return (
@@ -131,6 +132,8 @@ export class Sound {
     document.addEventListener('input', () => queueMicrotask(() => this.volume()));
   }
   volume(): void {
+    if (this.preferences.value.music.muted || !this.preferences.value.music.volume)
+      this.stopMusic();
     if (this.musicGain && this.context) {
       this.musicGain.gain.cancelScheduledValues(this.context.currentTime);
       this.musicGain.gain.setValueAtTime(
@@ -158,12 +161,25 @@ export class Sound {
       !this.preferences.value.music.volume
     )
       return;
-    this.musicGain ??= context.createGain();
-    this.musicGain.connect(context.destination);
     if (!this.musicBuffer) {
-      const samples = synthesizeMusic(context.sampleRate);
-      this.musicBuffer = context.createBuffer(1, samples.length, context.sampleRate);
-      this.musicBuffer.copyToChannel(samples, 0);
+      if (!this.musicRendering) {
+        this.musicRendering = true;
+        void synthesizeMusicAsync(context.sampleRate)
+          .then((samples) => {
+            this.musicBuffer = context.createBuffer(1, samples.length, context.sampleRate);
+            this.musicBuffer.copyToChannel(samples, 0);
+            this.startMusic();
+          })
+          .catch(() => {})
+          .finally(() => {
+            this.musicRendering = false;
+          });
+      }
+      return;
+    }
+    if (!this.musicGain) {
+      this.musicGain = context.createGain();
+      this.musicGain.connect(context.destination);
     }
     const source = context.createBufferSource();
     source.buffer = this.musicBuffer;
@@ -176,9 +192,7 @@ export class Sound {
   pause(value: boolean): void {
     this.scheduler.paused = value;
     if (value) {
-      this.musicSource?.stop();
-      this.musicSource?.disconnect();
-      this.musicSource = undefined;
+      this.stopMusic();
       this.scheduler.reset();
       for (const source of this.sources) {
         try {
@@ -189,7 +203,19 @@ export class Sound {
       }
       this.sources.clear();
       if (this.context?.state === 'running') void this.context.suspend().catch(() => {});
+    } else if (this.scheduler.unlocked && !document.hidden) {
+      if (this.context?.state === 'suspended')
+        void this.context
+          .resume()
+          .then(() => this.startMusic())
+          .catch(() => {});
+      else this.startMusic();
     }
+  }
+  private stopMusic(): void {
+    this.musicSource?.stop();
+    this.musicSource?.disconnect();
+    this.musicSource = undefined;
   }
   play(cue: Cue, wave = 1): void {
     const context = this.context,

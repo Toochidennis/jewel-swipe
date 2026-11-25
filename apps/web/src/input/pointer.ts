@@ -17,9 +17,12 @@ interface Drag {
 export class PointerController {
   private drag: Drag | undefined;
   private glow: Phaser.GameObjects.Image | undefined;
+  private lane: Phaser.GameObjects.Graphics | undefined;
   resetArt(): void {
     this.glow?.destroy();
     this.glow = undefined;
+    this.lane?.destroy();
+    this.lane = undefined;
   }
   returning = false;
   get active(): boolean {
@@ -42,6 +45,7 @@ export class PointerController {
     if (!drag) return;
     this.drag = undefined;
     this.glow?.setVisible(false);
+    this.lane?.setVisible(false);
     drag.sprite.setPosition(drag.bar.x * CELL, drag.bar.y * CELL).setDepth(0);
     drag.sprite.clearTint();
     drag.sprite.setDisplaySize(drag.bar.length * CELL, CELL);
@@ -130,25 +134,25 @@ export class PointerController {
     const x = (point.x - drag.offset) / CELL;
     drag.sprite.x =
       Math.max(Math.min(...drag.targets), Math.min(Math.max(...drag.targets), x)) * CELL;
-    this.drawLane(drag);
+    this.lane?.setX(drag.sprite.x);
     if (this.glow) this.glow.x = drag.sprite.x + (drag.bar.length * CELL) / 2;
   };
   private drawLane(drag: Drag): void {
     const lo = Math.min(...drag.targets),
       hi = Math.max(...drag.targets);
     this.shell.surface.dataset.lane = 'true';
+    this.lane ??= this.scene.add.graphics().setDepth(4);
+    this.lane
+      .clear()
+      .setPosition(drag.sprite.x, 0)
+      .setVisible(true)
+      .fillStyle(0xf2d7ff, 0.18)
+      .fillRect(0, 0, drag.bar.length * CELL, 800)
+      .lineStyle(2, 0xffffff, 0.5)
+      .lineBetween(0, 0, 0, 800)
+      .lineBetween(drag.bar.length * CELL, 0, drag.bar.length * CELL, 800);
     this.overlay()
       .clear()
-      .fillStyle(0xf2d7ff, 0.18)
-      .fillRect(drag.sprite.x, 0, drag.bar.length * CELL, 800)
-      .lineStyle(2, 0xffffff, 0.5)
-      .lineBetween(drag.sprite.x, 0, drag.sprite.x, 800)
-      .lineBetween(
-        drag.sprite.x + drag.bar.length * CELL,
-        0,
-        drag.sprite.x + drag.bar.length * CELL,
-        800,
-      )
       .lineStyle(3, 0xf8dbff, 0.7)
       .lineBetween(lo * CELL + 3, drag.bar.y * CELL + 18, lo * CELL + 3, drag.bar.y * CELL + 62)
       .lineBetween(
