@@ -1,4 +1,4 @@
-import type * as Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import type { Bar } from '@prismline/game-contracts';
 import type { GameSession } from '../game/session';
 import type { GameShell } from '../game/shell';
@@ -46,6 +46,7 @@ export class PointerController {
     drag.sprite.clearTint();
     drag.sprite.setDisplaySize(drag.bar.length * CELL, CELL);
     this.overlay().clear();
+    this.shell.surface.dataset.lane = 'false';
     if (this.shell.surface.hasPointerCapture(drag.pointerId))
       this.shell.surface.releasePointerCapture(drag.pointerId);
     this.shell.update(this.session.state, this.session.isBusy);
@@ -81,7 +82,7 @@ export class PointerController {
         point.y < (bar.y + 1) * CELL,
     );
     if (!bar) return;
-    this.shell.sound.play('select');
+    this.shell.sound.play('select', 1 + bar.x);
     this.scene.cancelSelection();
     const sprite = this.bars.get(bar.id);
     if (!sprite) return;
@@ -102,28 +103,14 @@ export class PointerController {
       offset: point.x - bar.x * CELL,
     };
     sprite.setDepth(5);
-    this.overlay().clear();
-    const lo = Math.min(...this.drag.targets),
-      hi = Math.max(...this.drag.targets);
-    this.overlay()
-      .fillStyle(0x43d4d0, 0.1)
-      .fillRoundedRect(lo * CELL + 3, bar.y * CELL + 28, (hi - lo + bar.length) * CELL - 6, 24, 5);
-    this.overlay()
-      .lineStyle(3, 0x43d4d0, 0.5)
-      .lineBetween(lo * CELL + 4, bar.y * CELL + 20, lo * CELL + 4, bar.y * CELL + 60)
-      .lineBetween(
-        (hi + bar.length) * CELL - 4,
-        bar.y * CELL + 20,
-        (hi + bar.length) * CELL - 4,
-        bar.y * CELL + 60,
-      );
-    sprite.setTint(0xe4ffff);
+    this.drawLane(this.drag);
+    sprite.setTint(0xfff4ff).setTintMode(Phaser.TintModes.FILL);
     this.glow ??= this.scene.add.image(0, 0, 'dot').setBlendMode('ADD').setDepth(2);
     this.glow
       .setPosition(sprite.x + (bar.length * CELL) / 2, bar.y * CELL + 40)
       .setDisplaySize(bar.length * CELL + 24, CELL + 32)
-      .setTint(0x43d4d0)
-      .setAlpha(0.13)
+      .setTint(0xf8dcff)
+      .setAlpha(0.4)
       .setVisible(this.shell.preferences.value.animation !== 'reduced');
     if (this.shell.preferences.value.animation !== 'reduced') sprite.scaleY *= 1.03;
     this.shell.message('Release to slide. Escape to cancel.');
@@ -143,8 +130,34 @@ export class PointerController {
     const x = (point.x - drag.offset) / CELL;
     drag.sprite.x =
       Math.max(Math.min(...drag.targets), Math.min(Math.max(...drag.targets), x)) * CELL;
+    this.drawLane(drag);
     if (this.glow) this.glow.x = drag.sprite.x + (drag.bar.length * CELL) / 2;
   };
+  private drawLane(drag: Drag): void {
+    const lo = Math.min(...drag.targets),
+      hi = Math.max(...drag.targets);
+    this.shell.surface.dataset.lane = 'true';
+    this.overlay()
+      .clear()
+      .fillStyle(0xf2d7ff, 0.18)
+      .fillRect(drag.sprite.x, 0, drag.bar.length * CELL, 800)
+      .lineStyle(2, 0xffffff, 0.5)
+      .lineBetween(drag.sprite.x, 0, drag.sprite.x, 800)
+      .lineBetween(
+        drag.sprite.x + drag.bar.length * CELL,
+        0,
+        drag.sprite.x + drag.bar.length * CELL,
+        800,
+      )
+      .lineStyle(3, 0xf8dbff, 0.7)
+      .lineBetween(lo * CELL + 3, drag.bar.y * CELL + 18, lo * CELL + 3, drag.bar.y * CELL + 62)
+      .lineBetween(
+        (hi + drag.bar.length) * CELL - 3,
+        drag.bar.y * CELL + 18,
+        (hi + drag.bar.length) * CELL - 3,
+        drag.bar.y * CELL + 62,
+      );
+  }
   readonly up = (event: PointerEvent): void => {
     const drag = this.drag;
     if (!drag || drag.pointerId !== event.pointerId) return;

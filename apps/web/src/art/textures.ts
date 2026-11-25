@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-export const COLORS = ['#ef526f', '#20c8bb', '#efae43', '#498eea', '#9870e4'] as const;
+export const COLORS = ['#19bfff', '#ff632d', '#ffcf26', '#f653c6', '#71e52e'] as const;
 export const CELL = 80;
 export const jewelKey = (style: number, length: number) => `crystal-${style % 5}-${length}`;
 /** Baked at device pixel density, only at boot and resize. */
@@ -26,73 +26,104 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
     for (let length = 1; length <= 4; length++) {
       canvas(jewelKey(style, length), length * CELL, CELL, (c) => {
         const w = length * CELL;
-        const path = () => {
+        const rounded = (x: number, y: number, width: number, height: number, r: number) => {
           c.beginPath();
-          c.moveTo(14, 5);
-          c.lineTo(w - 14, 5);
-          c.lineTo(w - 5, 14);
-          c.lineTo(w - 5, 64);
-          c.lineTo(w - 14, 73);
-          c.lineTo(14, 73);
-          c.lineTo(5, 64);
-          c.lineTo(5, 14);
-          c.closePath();
+          c.roundRect(x, y, width, height, r);
         };
-        c.shadowColor = '#000b';
-        c.shadowBlur = 5;
-        c.shadowOffsetY = 4;
-        path();
+        // Continuous moulded glass: one pillow across the entire bar.
+        rounded(2, 2, w - 4, 76, 9);
         c.fillStyle = color;
         c.fill();
-        c.shadowColor = 'transparent';
-        c.save();
-        path();
-        c.clip();
-        const gradient = c.createLinearGradient(0, 5, 0, 74);
-        gradient.addColorStop(0, '#ffffff88');
-        gradient.addColorStop(0.18, color);
-        gradient.addColorStop(0.55, color);
-        gradient.addColorStop(1, '#051824');
-        c.fillStyle = gradient;
-        c.fillRect(0, 0, w, 80);
-        const polygon = (points: number[], fill: string) => {
-          c.beginPath();
-          points.forEach((v, i) => {
-            if (i % 2 === 0) {
-              const y = points[i + 1] ?? 0;
-              if (i === 0) c.moveTo(v, y);
-              else c.lineTo(v, y);
-            }
-          });
-          c.closePath();
-          c.fillStyle = fill;
-          c.fill();
-        };
-        polygon([5, 14, 14, 5, w - 14, 5, w - 25, 17, 24, 17, 16, 58, 5, 64], '#ffffff32');
-        polygon([16, 58, w - 17, 58, w - 5, 64, w - 14, 73, 14, 73, 5, 64], '#071b3655');
-        for (let i = 0; i < length; i++)
-          polygon(
-            [20 + i * 80, 18, 66 + i * 80, 18, 40 + i * 80, 59],
-            i % 2 ? '#ffffff12' : '#ffffff20',
-          );
-        polygon([8, 34, w - 7, 24, w - 7, 34, 8, 48], '#ffffff1c');
-        const shine = c.createLinearGradient(12, 0, w - 10, 0);
-        shine.addColorStop(0, '#fff');
-        shine.addColorStop(0.35, '#ffffff65');
-        shine.addColorStop(1, '#ffffff08');
-        c.strokeStyle = shine;
-        c.lineWidth = 2;
+        c.strokeStyle = '#100825aa';
+        c.lineWidth = 3;
+        c.stroke();
+        const rim = c.createLinearGradient(0, 3, 0, 77);
+        rim.addColorStop(0, '#ffffffc9');
+        rim.addColorStop(0.13, color);
+        rim.addColorStop(0.78, color);
+        rim.addColorStop(1, '#00000075');
+        rounded(5, 4, w - 10, 71, 7);
+        c.fillStyle = rim;
+        c.fill();
+        const pillow = c.createLinearGradient(0, 12, 0, 69);
+        pillow.addColorStop(0, '#ffffff88');
+        pillow.addColorStop(0.35, color);
+        pillow.addColorStop(0.72, color);
+        pillow.addColorStop(1, '#ffffff38');
+        rounded(11, 12, w - 22, 55, 8);
+        c.fillStyle = pillow;
+        c.fill();
+        c.strokeStyle = '#ffffff55';
+        c.lineWidth = 1.5;
+        c.stroke();
         c.beginPath();
-        c.moveTo(15, 7);
-        c.lineTo(w - 15, 7);
+        c.moveTo(13, 20);
+        c.bezierCurveTo(w * 0.28, 10, w * 0.65, 28, w - 14, 15);
+        c.lineTo(w - 18, 29);
+        c.bezierCurveTo(w * 0.63, 41, w * 0.3, 22, 13, 30);
+        c.closePath();
+        c.fillStyle = '#ffffff38';
+        c.fill();
+        const shine = c.createLinearGradient(10, 0, w - 10, 0);
+        shine.addColorStop(0, '#fff');
+        shine.addColorStop(0.55, '#ffffffb0');
+        shine.addColorStop(1, '#ffffff20');
+        c.beginPath();
+        c.moveTo(12, 7);
+        c.lineTo(w - 12, 7);
+        c.strokeStyle = shine;
+        c.lineWidth = 3;
         c.stroke();
-        c.restore();
-        path();
-        c.strokeStyle = color;
-        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(8, 15);
+        c.lineTo(8, 36);
+        c.strokeStyle = '#ffffff99';
+        c.lineWidth = 2;
         c.stroke();
+        // Tiny colour-independent cut marks remain readable in monochrome.
+        for (let mark = 0; mark <= style; mark++) {
+          c.beginPath();
+          c.moveTo(w / 2 - style * 3 + mark * 6, 58);
+          c.lineTo(w / 2 - style * 3 + mark * 6 + 2, 55);
+          c.strokeStyle = '#ffffff65';
+          c.lineWidth = 1.5;
+          c.stroke();
+        }
       });
     }
+  for (let length = 1; length <= 4; length++)
+    canvas(`stone-${length}`, length * CELL, CELL, (c) => {
+      const w = length * CELL;
+      c.beginPath();
+      c.roundRect(2, 2, w - 4, 76, 9);
+      const gradient = c.createLinearGradient(0, 0, 0, 80);
+      gradient.addColorStop(0, '#a9a5b8');
+      gradient.addColorStop(0.2, '#777489');
+      gradient.addColorStop(1, '#383344');
+      c.fillStyle = gradient;
+      c.fill();
+      c.strokeStyle = '#262131';
+      c.lineWidth = 3;
+      c.stroke();
+      c.beginPath();
+      c.roundRect(11, 12, w - 22, 55, 8);
+      c.fillStyle = '#8d889b';
+      c.fill();
+      c.strokeStyle = '#b8b0c366';
+      c.lineWidth = 2;
+      c.stroke();
+      for (let i = 0; i < length * 24; i++) {
+        c.fillStyle = i % 2 ? '#ffffff10' : '#100a2118';
+        c.fillRect(12 + ((i * 37) % (w - 25)), 14 + ((i * 23) % 50), 2, 2);
+      }
+      c.beginPath();
+      c.moveTo(w * 0.35, 13);
+      c.lineTo(w * 0.4, 30);
+      c.lineTo(w * 0.32, 38);
+      c.strokeStyle = '#29223644';
+      c.lineWidth = 1;
+      c.stroke();
+    });
   for (const key of ['shard', 'dot', 'ring', 'glint'])
     canvas(key, 64, 64, (c) => {
       if (key === 'dot') {

@@ -6,12 +6,16 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
   const speed = dialog.querySelector<HTMLSelectElement>('#animation');
   const effects = dialog.querySelector<HTMLSelectElement>('#effects');
   const volume = dialog.querySelector<HTMLInputElement>('#volume');
+  const musicVolume = dialog.querySelector<HTMLInputElement>('#music-volume');
+  const musicMuted = dialog.querySelector<HTMLInputElement>('#music-muted');
   const muted = dialog.querySelector<HTMLInputElement>('#muted');
   if (!speed || !effects || !volume || !muted) return;
   speed.value = preferences.value.animation;
   effects.value = preferences.value.effects;
   volume.value = String(preferences.value.sound.volume);
   muted.checked = preferences.value.sound.muted;
+  if (musicVolume) musicVolume.value = String(preferences.value.music.volume);
+  if (musicMuted) musicMuted.checked = preferences.value.music.muted;
   document.querySelector('#settings')?.addEventListener('click', () => {
     pause(true);
     dialog.showModal();
@@ -23,11 +27,13 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
       animation,
       effects: effects.value === 'reduced' ? 'reduced' : 'full',
       sound: { volume: Number(volume.value), muted: muted.checked },
+      music: { volume: Number(musicVolume?.value ?? 0.35), muted: musicMuted?.checked ?? false },
     });
     document.documentElement.dataset.motion = animation;
   };
   dialog.addEventListener('change', save);
   volume.addEventListener('input', save);
+  musicVolume?.addEventListener('input', save);
   const close = () => {
     dialog.close();
     pause(false);

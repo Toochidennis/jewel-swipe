@@ -37,16 +37,17 @@ export class GameShell {
   ) {
     element('#app').innerHTML = `
       <main class="atelier" aria-label="Prismline puzzle game">
-        <header class="masthead"><span class="wordmark"><span class="brand-mark" aria-hidden="true">&#9671;</span> PRISMLINE</span><button id="settings" class="quiet" aria-label="Settings" title="Settings">&#9881;</button><button id="pause" class="quiet" type="button" aria-label="Pause" title="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button></header>
+        <header class="masthead"><span class="wordmark">PRISMLINE</span></header>
         <section class="hud" aria-label="Run statistics">
+          <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause">&#8962;</button>
           <div class="score-stat"><span class="label">SCORE</span><output id="score">0</output></div>
-          <div><span class="label">BEST</span><output id="best">0</output></div>
-          <div><span class="label">LEVEL</span><output id="level">1</output></div>
-          <button id="new-game" class="quiet" type="button">New game</button>
+          <div class="level-stat"><span class="level-emblem" aria-hidden="true"><i></i></span><span class="level-caption">Lv. <output id="level">1</output></span><progress id="level-progress" aria-label="Progress to next level" max="10" value="0"></progress></div>
+          <div class="best-stat"><span class="label"><span aria-hidden="true">&#9819;</span> BEST</span><output id="best">0</output></div>
+          <button id="settings" class="icon-button" aria-label="Settings" title="Settings">&#9881;</button>
         </section>
         <div class="play-area">
           <div id="game-surface" tabindex="0" role="group" aria-label="Puzzle board. Use arrow keys to choose a bar, Enter to select. Tap or drag jewels horizontally.">
-            <div class="preview-label"><span>NEXT ROW</span><span class="preview-detail">ONE ROW · EVERY MOVE</span></div>
+            <div class="preview-label"><span>NEXT</span></div>
           </div>
           <section id="deadlock-prompt" class="deadlock-prompt" aria-label="No available slides" hidden>
             <p>No blocks can slide.<br />Advance the next row to continue.</p>
@@ -56,12 +57,21 @@ export class GameShell {
           <section id="game-over" class="game-over" aria-labelledby="over-title" hidden>
             <div class="over-panel"><span class="label danger">RUN COMPLETE</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div><span class="label">FINAL SCORE</span><strong id="final-score">0</strong></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="retry" class="primary" type="button">Try again</button></div>
           </section>
-          <span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
+          <span id="level-banner" class="level-banner" aria-hidden="true"></span><span id="loss-title" class="loss-title" aria-hidden="true">TOP REACHED</span><span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
         </div>
         <footer class="guidance"><div id="selection-controls" role="group" aria-label="Selected bar controls" hidden><button id="left" class="quiet" type="button">&#9664; Left</button><button id="right" class="quiet" type="button">Right &#9654;</button><button id="commit" class="primary" type="button">Confirm</button><button id="cancel" class="quiet" type="button">Cancel</button></div><p id="status" role="status" aria-live="polite">Slide a jewel. Let gravity make room.</p></footer>
-        <dialog id="pause-dialog" aria-labelledby="pause-title"><h2 id="pause-title">Paused</h2><p>Your run is saved.</p><div class="dialog-actions"><button id="resume" class="primary" type="button">Resume</button><button id="pause-restart" class="quiet" type="button">Restart</button></div></dialog><dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Start a new game?</h2><p>Your current run will be replaced.</p><div class="dialog-actions"><button id="keep-playing" class="quiet" type="button">Keep playing</button><button id="restart" class="primary" type="button">New game</button></div></dialog>
-        <dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">Settings</h2><label for="animation">Animation speed</label><select id="animation"><option value="normal">Normal</option><option value="turbo">Turbo</option><option value="reduced">Reduced motion</option></select><label for="effects">Effects</label><select id="effects"><option value="full">Full</option><option value="reduced">Reduced</option></select><label for="volume">SFX volume</label><input id="volume" aria-label="Sound volume" type="range" min="0" max="1" step="0.05"><label class="mute"><input id="muted" type="checkbox"> Mute sound</label><button id="settings-close" class="primary">Done</button></dialog>
+        <dialog id="pause-dialog" aria-labelledby="pause-title"><h2 id="pause-title">Paused</h2><button id="new-game" class="quiet" type="button">New game</button><p>Your run is saved.</p><div class="dialog-actions"><button id="resume" class="primary" type="button">Resume</button><button id="pause-restart" class="quiet" type="button">Restart</button></div></dialog><dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Start a new game?</h2><p>Your current run will be replaced.</p><div class="dialog-actions"><button id="keep-playing" class="quiet" type="button">Keep playing</button><button id="restart" class="primary" type="button">New game</button></div></dialog>
+        <dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">Settings</h2><label for="animation">Animation speed</label><select id="animation"><option value="normal">Normal</option><option value="turbo">Turbo</option><option value="reduced">Reduced motion</option></select><label for="effects">Effects</label><select id="effects"><option value="full">Full</option><option value="reduced">Reduced</option></select><label for="volume">SFX volume</label><input id="volume" aria-label="Sound volume" type="range" min="0" max="1" step="0.05"><label class="mute"><input id="muted" type="checkbox"> Mute sound</label><label for="music-volume">Music volume</label><input id="music-volume" type="range" min="0" max="1" step="0.05"><label class="mute"><input id="music-muted" type="checkbox"> Mute music</label><button id="settings-close" class="primary">Done</button></dialog>
       </main>`;
+    const stars = document.createElement('div');
+    stars.className = 'cosmic-stars';
+    stars.setAttribute('aria-hidden', 'true');
+    stars.innerHTML = Array.from(
+      { length: 62 },
+      (_, i) =>
+        `<i style="left:${(i * 47.31) % 100}%;top:${(i * 29.17) % 100}%;animation-delay:-${i % 7}s;opacity:${0.3 + (i % 5) / 8};width:${i % 9 === 0 ? 3 : 1.5}px;height:${i % 9 === 0 ? 3 : 1.5}px"></i>`,
+    ).join('');
+    document.body.prepend(stars);
     this.surface = element('#game-surface');
     this.score = element('#score');
     this.level = element('#level');
@@ -177,6 +187,7 @@ export class GameShell {
     this.advance.disabled = !deadlocked;
     element('#deadlock-prompt').hidden = !deadlocked;
     element('#advance-note').hidden = !deadlocked;
+    element<HTMLProgressElement>('#level-progress').value = state.rowsClearedTotal % 10;
     this.surface.setAttribute('aria-busy', String(busy));
     const over = !busy && state.phase === 'GAME_OVER';
     this.overlay.hidden = !over;
@@ -228,7 +239,14 @@ export class GameShell {
     this.bestLabel.textContent = this.best.toLocaleString();
   }
   settleMotion(): void {
-    for (const selector of ['#reward', '#combo', '#level', '#retry'])
+    for (const selector of [
+      '#reward',
+      '#combo',
+      '#level',
+      '#retry',
+      '#level-banner',
+      '#loss-title',
+    ])
       element(selector)
         .getAnimations()
         .forEach((a) => a.cancel());
@@ -240,6 +258,20 @@ export class GameShell {
   }
   levelChanged(level: number): void {
     if (this.level.textContent !== String(level)) {
+      if (level > Number(this.level.textContent)) {
+        const banner = element('#level-banner');
+        banner.textContent = `LEVEL ${level}`;
+        banner.getAnimations().forEach((a) => a.cancel());
+        banner.animate(
+          [
+            { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
+            { opacity: 1, clipPath: 'inset(0 0 0 0)', offset: 0.2 },
+            { opacity: 1, offset: 0.75 },
+            { opacity: 0 },
+          ],
+          { duration: this.preferences.value.animation === 'reduced' ? 400 : 1500 },
+        );
+      }
       this.level.textContent = String(level);
       const duration = TIMING[this.preferences.value.animation].level;
       if (duration)
@@ -259,17 +291,19 @@ export class GameShell {
     }
   }
   combo(wave: number): void {
-    this.message(`Cascade \u00d7${wave}`);
+    this.message(`Combo \u00d7${wave}`);
     const combo = element('#combo');
-    combo.textContent = `Cascade \u00d7${wave}`;
+    combo.textContent = `Combo \u00d7${wave}`;
     combo.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], {
       duration: TIMING[this.preferences.value.animation].combo,
     });
   }
 
-  reward(points: number): void {
+  reward(points: number, row = 5): void {
     const reward = element('#reward');
     reward.textContent = `+${points.toLocaleString()}`;
+    reward.style.top = `${(((row + 0.5) * 80) / 832) * 100}%`;
+    reward.dataset.popups = String(Number(reward.dataset.popups ?? 0) + 1);
     reward.getAnimations().forEach((animation) => animation.cancel());
     reward.animate(
       [

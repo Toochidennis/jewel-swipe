@@ -27,8 +27,8 @@ new Phaser.Game({
   type: Phaser.AUTO,
   parent: shell.surface,
   width: 640,
-  height: 896,
-  backgroundColor: '#0C1620',
+  height: 832,
+  transparent: true,
   banner: false,
   autoFocus: false,
   antialias: true,
@@ -61,7 +61,7 @@ declare global {
       captureHeld(): boolean;
       lastPlaybackMs(): number;
       lastPlaybackStages(): { event: string; startMs: number; durationMs: number }[];
-      audioStatus(): { unlocked: boolean; cuesPlayed: number };
+      audioStatus(): { unlocked: boolean; cuesPlayed: number; musicPlaying: boolean };
       fps(): number;
       playbackStage(): string;
       getPresentation(): { id: number; x: number; y: number }[];
@@ -78,7 +78,7 @@ if (import.meta.env.DEV) {
   link.href = '/showcase.html';
   link.textContent = 'Specials concept preview';
   link.className = 'showcase-link';
-  document.querySelector('.guidance')?.append(link);
+  document.querySelector('#settings-dialog')?.append(link);
   const rect = (top: number, height: number): CssRect => {
     const bounds = shell.surface.getBoundingClientRect();
     return {
@@ -96,6 +96,7 @@ if (import.meta.env.DEV) {
     audioStatus: () => ({
       unlocked: shell.sound.scheduler.unlocked,
       cuesPlayed: shell.sound.cuesPlayed,
+      musicPlaying: shell.sound.musicPlaying,
     }),
     fps: () => scene.fps(),
     playbackStage: () => scene.playbackStage(),
@@ -111,6 +112,6 @@ if (import.meta.env.DEV) {
     isPaused: () => scene.paused,
     getTopRowMarkers: () => [...scene.topRowMarkers],
     boardRect: () => rect(0, 800),
-    previewRect: () => rect(840, 52),
+    previewRect: () => rect(804, 28),
   });
 }

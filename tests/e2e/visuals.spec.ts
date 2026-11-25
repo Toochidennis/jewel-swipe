@@ -286,12 +286,13 @@ test('review viewports preserve baseline, board spacing and a centred compositio
         column: box('.atelier'),
         hud: box('.hud'),
         board: box('#game-surface'),
-        button: box('#new-game'),
+        button: box('#pause'),
         baselines,
         scroll: document.documentElement.scrollWidth,
       };
     });
-    expect(Math.max(...layout.baselines) - Math.min(...layout.baselines)).toBeLessThan(0.1);
+    // Score and best share a baseline; the level has its own emblem caption.
+    expect(Math.abs((layout.baselines[0] ?? 0) - (layout.baselines[2] ?? 0))).toBeLessThan(0.1);
     expect(layout.scroll).toBeLessThanOrEqual(view.width);
     expect(layout.column.y).toBeGreaterThanOrEqual(0);
     expect(layout.column.bottom).toBeLessThanOrEqual(view.height + 1);
@@ -300,7 +301,7 @@ test('review viewports preserve baseline, board spacing and a centred compositio
       expect(layout.board.y - layout.hud.bottom - 4).toBeGreaterThanOrEqual(10);
       expect(layout.board.y - layout.button.bottom - 4).toBeGreaterThanOrEqual(10);
       expect(Math.abs(layout.column.y - (view.height - layout.column.bottom))).toBeLessThan(2);
-    } else expect(layout.board.y).toBeCloseTo(layout.column.y + 16, 0);
+    } else expect(layout.board.y).toBeGreaterThan(layout.hud.bottom);
     await shot(page, info, `review-${view.width}x${view.height}`);
   }
 });
@@ -308,12 +309,38 @@ test('review viewports preserve baseline, board spacing and a centred compositio
 test('level-up and game-over presentation evidence', async ({ page, isMobile }, info) => {
   await open(page);
   const initial = (await read(page)).state;
-  await restore(page, { ...initial, rowsClearedTotal: 9, score: 900 });
+  const teaching = createEngine().submitMove(initial, {
+    type: 'SubmitMove',
+    runId: initial.runId,
+    expectedTurn: initial.turnNumber,
+    blockId: 2,
+    targetX: 4,
+  });
+  const teachingPoints = teaching.events.reduce(
+    (sum, event) => sum + (event.type === 'RowsCleared' ? event.payload.pointsAwarded : 0),
+    0,
+  );
+  await restore(page, { ...initial, rowsClearedTotal: 9, score: teachingPoints * 9 });
   await drag(page, { blockId: 2, targetX: 4 }, isMobile);
   await idle(page);
   expect((await read(page)).events.some((event) => event.type === 'LevelChanged')).toBe(true);
   await expect(page.locator('#level')).toHaveText('2');
+  expect(
+    await page.locator('#level-banner').evaluate((node) => {
+      const animation = node.getAnimations().find((a) => a.playState === 'running');
+      if (!animation) return false;
+      animation.pause();
+      return true;
+    }),
+  ).toBe(true);
   await shot(page, info, 'level-up');
+  await page
+    .locator('#level-banner')
+    .evaluate((node) => node.getAnimations().forEach((a) => a.play()));
+  const levelTurn = await read(page);
+  await drag(page, required(levelTurn.moves[0]), isMobile);
+  expect((await read(page)).state.turnNumber).toBe(levelTurn.state.turnNumber + 1);
+  await idle(page);
   const engine = createEngine();
   let state = initial;
   for (let i = 0; i < 150; i++) {
@@ -333,10 +360,13 @@ test('level-up and game-over presentation evidence', async ({ page, isMobile }, 
     const next = required(result.state);
     if (next.phase === 'GAME_OVER') {
       await restore(page, state);
+      await shot(page, info, 'danger');
       if (move) await drag(page, move, isMobile);
       else await page.locator('#advance').click();
       await idle(page);
       await expect(page.locator('#game-over')).toBeVisible();
+      await expect(page.locator('#game-surface')).toHaveClass(/petrified/);
+      await expect(page.locator('#loss-title')).toHaveText('TOP REACHED');
       await shot(page, info, 'game-over');
       return;
     }

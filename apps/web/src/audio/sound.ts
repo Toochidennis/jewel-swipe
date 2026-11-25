@@ -1,3 +1,4 @@
+import { synthesizeMusic } from './music';
 import type { Preferences } from '../settings';
 export type Cue =
   | 'select'
@@ -16,11 +17,11 @@ export type Cue =
   | 'echo'
   | 'guardian';
 const tones: Record<Cue, [number, number, number]> = {
-  select: [660, 880, 70],
-  slide: [440, 620, 90],
+  select: [1046, 1318, 70],
+  slide: [880, 1174, 80],
   land: [180, 100, 90],
   energize: [520, 1040, 130],
-  clear: [880, 440, 180],
+  clear: [1174, 2349, 220],
   cascade: [740, 1480, 160],
   rise: [220, 440, 180],
   level: [660, 1320, 260],
@@ -77,6 +78,18 @@ export class Sound {
   private master?: GainNode;
   private noiseBuffer?: AudioBuffer;
   private sources = new Set<AudioScheduledSourceNode>();
+  private musicGain?: GainNode;
+  private musicBuffer?: AudioBuffer;
+  private musicSource: AudioBufferSourceNode | undefined;
+  get musicPlaying(): boolean {
+    return (
+      !!this.musicSource &&
+      !this.scheduler.paused &&
+      this.context?.state === 'running' &&
+      !this.preferences.value.music.muted &&
+      this.preferences.value.music.volume > 0
+    );
+  }
   cuesPlayed = 0;
   constructor(private readonly preferences: Preferences) {}
   gesture = (event: Event): void => {
@@ -98,7 +111,12 @@ export class Sound {
         const samples = this.noiseBuffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.2;
       }
-      if (this.context.state === 'suspended') void this.context.resume().catch(() => {});
+      if (this.context.state === 'suspended')
+        void this.context
+          .resume()
+          .then(() => this.startMusic())
+          .catch(() => {});
+      else this.startMusic();
     } catch {
       /* Sound is optional on browsers without WebAudio. */
     }
@@ -113,15 +131,54 @@ export class Sound {
     document.addEventListener('input', () => queueMicrotask(() => this.volume()));
   }
   volume(): void {
+    if (this.musicGain && this.context) {
+      this.musicGain.gain.cancelScheduledValues(this.context.currentTime);
+      this.musicGain.gain.setValueAtTime(
+        this.preferences.value.music.muted ? 0 : this.preferences.value.music.volume * 0.45,
+        this.context.currentTime,
+      );
+    }
     if (this.master && this.context)
       this.master.gain.setValueAtTime(
         cueGain(this.preferences.value.sound.volume, this.preferences.value.sound.muted),
         this.context.currentTime,
       );
+    this.startMusic();
+  }
+  private startMusic(): void {
+    const context = this.context;
+    if (
+      !context ||
+      context.state !== 'running' ||
+      this.musicSource ||
+      document.hidden ||
+      this.scheduler.paused ||
+      !this.scheduler.unlocked ||
+      this.preferences.value.music.muted ||
+      !this.preferences.value.music.volume
+    )
+      return;
+    this.musicGain ??= context.createGain();
+    this.musicGain.connect(context.destination);
+    if (!this.musicBuffer) {
+      const samples = synthesizeMusic(context.sampleRate);
+      this.musicBuffer = context.createBuffer(1, samples.length, context.sampleRate);
+      this.musicBuffer.copyToChannel(samples, 0);
+    }
+    const source = context.createBufferSource();
+    source.buffer = this.musicBuffer;
+    source.loop = true;
+    source.connect(this.musicGain);
+    source.start();
+    this.musicSource = source;
+    this.volume();
   }
   pause(value: boolean): void {
     this.scheduler.paused = value;
     if (value) {
+      this.musicSource?.stop();
+      this.musicSource?.disconnect();
+      this.musicSource = undefined;
       this.scheduler.reset();
       for (const source of this.sources) {
         try {
@@ -142,10 +199,21 @@ export class Sound {
     if (!scheduled) return;
     this.volume();
     this.cuesPlayed++;
+    if (this.musicGain) {
+      const gain = this.preferences.value.music.muted
+        ? 0
+        : this.preferences.value.music.volume * 0.45;
+      this.musicGain.gain.cancelScheduledValues(context.currentTime);
+      this.musicGain.gain.setValueAtTime(gain * 0.35, context.currentTime);
+      this.musicGain.gain.linearRampToValueAtTime(gain, context.currentTime + 0.35);
+    }
     const [from, to] = tones[cue],
       start = context.currentTime,
       end = start + scheduled.duration / 1000;
-    const pitch = cuePitch(cue === 'cascade' ? wave : 1, Math.random());
+    const pitch = cuePitch(
+      ['cascade', 'clear', 'select', 'slide'].includes(cue) ? wave : 1,
+      Math.random(),
+    );
     const envelope = context.createGain();
     envelope.gain.setValueAtTime(0, start);
     envelope.gain.linearRampToValueAtTime(0.16, start + 0.008);

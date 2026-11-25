@@ -83,7 +83,10 @@ describe('scene boot timing', () => {
         disconnect = vi.fn();
       },
     );
-    const surface = Object.assign(new EventTarget(), { hasPointerCapture: () => false });
+    const surface = Object.assign(new EventTarget(), {
+      hasPointerCapture: () => false,
+      dataset: {},
+    });
     const remove = vi.spyOn(surface, 'removeEventListener');
     const store: SaveStore = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
     const session = new GameSession(store, 1);

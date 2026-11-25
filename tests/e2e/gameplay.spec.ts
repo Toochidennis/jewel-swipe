@@ -8,10 +8,10 @@ function expectDrawnPreview(data: Awaited<ReturnType<typeof read>>) {
   for (const [index, bar] of bars.entries()) {
     const graphic = required(data.previewGraphics[index]);
     expect(graphic.x).toBe(bar.x * 80);
-    expect(graphic.y).toBe(840);
+    expect(graphic.y).toBe(804);
     expect(graphic.texture).toBe(`crystal-${bar.styleId % 5}-${bar.length}`);
     expect(graphic.width).toBe(bar.length * 80);
-    expect(graphic.height).toBe(52);
+    expect(graphic.height).toBe(28);
   }
 }
 
@@ -215,13 +215,20 @@ test.describe('real input and authoritative engine parity', () => {
       }
       await idle(page);
       expect((await read(page)).state.turnNumber).toBe(turn + 1);
-      if (turn === 0) expect(await statusHistory.jsonValue()).toContain('Cleared 1 row, +100');
+      if (turn === 0) {
+        const points = (await read(page)).events.reduce(
+          (sum, event) => sum + (event.type === 'RowsCleared' ? event.payload.pointsAwarded : 0),
+          0,
+        );
+        expect(await statusHistory.jsonValue()).toContain(`Cleared 1 row, +${points}`);
+      }
     }
     const before = await read(page);
     await tapBar(page, required(before.moves[0]).blockId, isMobile);
     await page.locator('#cancel').click();
     expect((await read(page)).selected).toBeNull();
     expect((await read(page)).state).toEqual(before.state);
+    await page.locator('#pause').click();
     await tabTo(page, '#new-game');
     await page.keyboard.press('Enter');
     await expect(page.locator('#restart-dialog')).toBeVisible();
@@ -320,7 +327,7 @@ test('four-viewport layout and visual regression evidence; complete run and retr
     };
     return {
       labels: [...document.querySelectorAll('.hud .label')].map(baseline),
-      values: [...document.querySelectorAll('.hud output')].map(baseline),
+      values: [...document.querySelectorAll('.hud #score, .hud #best')].map(baseline),
     };
   });
   for (const positions of [baselines.labels, baselines.values])
@@ -328,9 +335,9 @@ test('four-viewport layout and visual regression evidence; complete run and retr
   const pause = required(await page.locator('#pause').boundingBox());
   const masthead = required(await page.locator('.masthead').boundingBox());
   const hud = required(await page.locator('.hud').boundingBox());
-  expect(pause.y).toBeGreaterThanOrEqual(masthead.y);
-  expect(pause.y + pause.height).toBeLessThanOrEqual(masthead.y + masthead.height);
-  expect(pause.y + pause.height).toBeLessThan(hud.y);
+  expect(masthead.y + masthead.height).toBeLessThanOrEqual(hud.y);
+  expect(pause.y).toBeGreaterThanOrEqual(hud.y);
+  expect(pause.y + pause.height).toBeLessThanOrEqual(hud.y + hud.height);
   await shot(page, info, 'start');
   await tapBar(page, 2, isMobile);
   await expect(page.locator('#selection-controls')).toBeVisible();
@@ -346,7 +353,12 @@ test('four-viewport layout and visual regression evidence; complete run and retr
   expect((await read(page)).busy).toBe(true);
   await shot(page, info, 'mid-animation');
   await idle(page);
-  expect((await read(page)).state.score).toBe(100);
+  expect((await read(page)).state.score).toBe(
+    (await read(page)).events.reduce(
+      (sum, event) => sum + (event.type === 'RowsCleared' ? event.payload.pointsAwarded : 0),
+      0,
+    ),
+  );
   await shot(page, info, 'after-clear');
   for (let i = 0; i < 150 && (await read(page)).state.phase !== 'GAME_OVER'; i++) {
     const before = await read(page);

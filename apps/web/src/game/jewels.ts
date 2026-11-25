@@ -15,16 +15,15 @@ export function drawPreview(
   scene: Phaser.Scene,
   row: RowDefinition | null,
 ): Phaser.GameObjects.Container {
-  const group = scene.add.container(0, 840);
+  const group = scene.add.container(0, 804);
   const cells = scene.add.graphics();
-  for (let x = 0; x < 8; x++)
-    cells.fillStyle(0x142632).fillRoundedRect(x * CELL + 4, 3, CELL - 8, 46, 3);
+  cells.fillStyle(0x170a30, 0.85).fillRoundedRect(0, 0, 640, 28, 8);
   group.add(cells);
   for (const bar of row?.bars ?? [])
     group.add(
       jewel(scene, bar)
         .setPosition(bar.x * CELL, 0)
-        .setDisplaySize(bar.length * CELL, 52)
+        .setDisplaySize(bar.length * CELL, 28)
         .setAlpha(0.8),
     );
   return group;

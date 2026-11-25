@@ -39,6 +39,7 @@ describe('trusted gesture unlock', () => {
         }),
       );
       const prefs = new Preferences({ getItem: () => null, setItem: vi.fn() }, false);
+      prefs.set({ music: { volume: 0.35, muted: true } });
       const sound = new Sound(prefs);
       sound.scheduler.paused = mode === 'paused';
       prefs.set({ sound: { volume: 0.5, muted: mode === 'muted' } });

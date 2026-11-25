@@ -23,7 +23,12 @@ describe('GameSession', () => {
     const result = session.submit(2, 4);
     expect(result.status).toBe('accepted');
     expect(result.events.map((event) => event.type)).toContain('RowsCleared');
-    expect(session.state.score).toBeGreaterThanOrEqual(100);
+    expect(session.state.score).toBe(
+      result.events.reduce(
+        (sum, event) => sum + (event.type === 'RowsCleared' ? event.payload.pointsAwarded : 0),
+        0,
+      ),
+    );
     expect(session.state.turnNumber).toBe(1);
   });
 

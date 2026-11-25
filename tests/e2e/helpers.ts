@@ -120,6 +120,7 @@ export async function idle(page: Page) {
         }),
       {
         timeout: 15_000,
+        intervals: [25, 50, 100],
       },
     )
     .toBe(true);

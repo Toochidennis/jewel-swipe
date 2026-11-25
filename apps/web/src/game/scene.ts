@@ -206,7 +206,7 @@ export class PlayScene extends Phaser.Scene {
     this.boardHeight = rect.height;
     this.textureDpr = dpr;
     const width = Math.max(1, Math.round(rect.width * dpr));
-    const height = Math.round((width * 896) / 640);
+    const height = Math.round((width * 832) / 640);
     this.scale.resize(width, height);
     this.cameras.main
       .setViewport(0, 0, width, height)
@@ -233,6 +233,8 @@ export class PlayScene extends Phaser.Scene {
     this.bars.clear();
     for (const bar of this.session.state.bars) {
       const sprite = jewel(this, bar).setPosition(bar.x * CELL, bar.y * CELL);
+      if (this.session.state.phase === 'GAME_OVER')
+        sprite.setTexture(`stone-${bar.length}`).setDisplaySize(bar.length * CELL, CELL);
       this.board.add(sprite);
       this.bars.set(bar.id, sprite);
     }
@@ -246,22 +248,16 @@ export class PlayScene extends Phaser.Scene {
         this.outline(bar, bar.x, 0xff7185, 5);
         this.topRowMarkers.push(bar.id);
       }
+      this.board.bringToTop(this.selection);
     }
     this.grid.clear();
     const danger = this.session.state.bars.some((bar) => bar.y <= 2);
-    for (let y = 0; y < 10; y++)
-      for (let x = 0; x < 8; x++) {
-        this.grid
-          .fillStyle(0x14232e)
-          .fillRoundedRect(x * CELL + 3, y * CELL + 3, CELL - 8, CELL - 8, 3);
-        if (danger && y <= 2)
-          this.grid
-            .fillStyle(0xff7185, 0.07 * (3 - y))
-            .fillRoundedRect(x * CELL + 3, y * CELL + 3, CELL - 8, CELL - 8, 3);
-      }
-    this.grid
-      .lineStyle(2, danger ? 0xff7185 : 0x38535f, danger ? 0.6 : 0.4)
-      .lineBetween(6, 1, 634, 1);
+    this.shell.surface.classList.toggle('danger-board', danger);
+    this.shell.surface.classList.toggle('petrified', this.session.state.phase === 'GAME_OVER');
+    this.grid.fillStyle(0x14092f, 0.68).fillRoundedRect(0, 0, 640, 800, 10);
+    this.grid.lineStyle(1, 0xc4a6ff, 0.11);
+    for (let x = 1; x < 8; x++) this.grid.lineBetween(x * CELL, 0, x * CELL, 800);
+    for (let y = 1; y < 10; y++) this.grid.lineBetween(0, y * CELL, 640, y * CELL);
     this.shell.update(this.session.state, this.session.isBusy);
     if (keepSelection && this.chosen.bar) this.showSelection();
   }
@@ -278,7 +274,11 @@ export class PlayScene extends Phaser.Scene {
   private showSelection(): void {
     this.selection.clear();
     const bar = this.chosen.bar;
+    this.shell.surface.dataset.lane = String(!!bar);
     if (bar) {
+      this.selection
+        .fillStyle(0xf3d9ff, 0.18)
+        .fillRect(this.chosen.x * CELL, 0, bar.length * CELL, 800);
       for (const x of this.chosen.targets)
         this.selection
           .fillStyle(0x43d4d0, 0.12)
@@ -316,6 +316,7 @@ export class PlayScene extends Phaser.Scene {
     if (bar) this.bars.get(bar.id)?.setPosition(bar.x * CELL, bar.y * CELL);
     this.chosen.cancel();
     this.selection?.clear();
+    this.shell.surface.dataset.lane = 'false';
     this.shell.selectionChanged(this.chosen);
   }
   get hasSelection(): boolean {
@@ -338,6 +339,11 @@ export class PlayScene extends Phaser.Scene {
   }
   interrupt(): void {
     if (!this.ready) return;
+    this.shell.surface.classList.remove('petrifying');
+    document
+      .querySelector('#loss-title')
+      ?.getAnimations()
+      .forEach((a) => a.cancel());
     this.cancelSelection();
     this.clock.skip();
     this.session.finishPlayback();

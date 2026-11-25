@@ -79,7 +79,25 @@ export class ConceptScene extends Phaser.Scene {
     super(`concept-${name}`);
   }
   create(): void {
-    bakeTextures(this, 1.5);
+    const resize = () => {
+      const rect = this.game.canvas.parentElement?.getBoundingClientRect();
+      if (!rect) return;
+      const dpr = window.devicePixelRatio;
+      const width = Math.round(rect.width * dpr),
+        height = Math.round(rect.height * dpr);
+      this.scale.resize(width, height);
+      const zoom = Math.min(width / 320, height / 220);
+      this.cameras.main
+        .setViewport(0, 0, width, height)
+        .setZoom(zoom)
+        .setOrigin(0, 0)
+        .setScroll((320 - width / zoom) / 2, (220 - height / zoom) / 2);
+    };
+    const observer = new ResizeObserver(resize);
+    if (this.game.canvas.parentElement) observer.observe(this.game.canvas.parentElement);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => observer.disconnect());
+    resize();
+    bakeTextures(this, window.devicePixelRatio);
     const c = this.concept;
     this.add.image(160, 120, 'dot').setTint(c.color).setDisplaySize(260, 180).setAlpha(0.08);
     this.base = this.add.container(160, 128);

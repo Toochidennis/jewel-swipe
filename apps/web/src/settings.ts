@@ -3,6 +3,7 @@ export const PREFS_KEY = 'prismline.prefs.v1';
 export interface PresentationPreferences {
   animation: AnimationProfile;
   effects: 'full' | 'reduced';
+  music: { volume: number; muted: boolean };
   sound: { volume: number; muted: boolean };
 }
 interface Store {
@@ -18,6 +19,7 @@ export class Preferences {
     this.value = {
       animation: reduced ? 'reduced' : 'normal',
       effects: 'full',
+      music: { volume: 0.35, muted: false },
       sound: { volume: 0.5, muted: false },
     };
     try {
@@ -30,6 +32,12 @@ export class Preferences {
           this.value.animation = raw.animation;
         if ('effects' in raw && (raw.effects === 'full' || raw.effects === 'reduced'))
           this.value.effects = raw.effects;
+        if ('music' in raw && raw.music && typeof raw.music === 'object') {
+          const m = raw.music;
+          if ('volume' in m && typeof m.volume === 'number' && Number.isFinite(m.volume))
+            this.value.music.volume = Math.max(0, Math.min(1, m.volume));
+          if ('muted' in m && typeof m.muted === 'boolean') this.value.music.muted = m.muted;
+        }
         if ('sound' in raw && raw.sound && typeof raw.sound === 'object') {
           const s = raw.sound;
           if ('volume' in s && typeof s.volume === 'number' && Number.isFinite(s.volume))

@@ -57,6 +57,11 @@ export class Playback {
   stages(events: readonly GameEvent[], t: Timing, reduced: boolean): (() => Promise<void>)[] {
     const stages: (() => Promise<void>)[] = [];
     const labels: string[] = [];
+    const totalPoints = events.reduce(
+      (sum, e) => sum + (e.type === 'RowsCleared' ? e.payload.pointsAwarded : 0),
+      0,
+    );
+    let popupShown = false;
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
       if (!event) continue;
@@ -82,7 +87,7 @@ export class Playback {
         i--;
         stages.push(async () => {
           this.stage = 'falling';
-          const total = Math.min(t.fallMax, t.fallMin + ((tick - 1) * (t.fallMax - t.fallMin)) / 8);
+          const total = Math.min(t.fallMax, t.fallMin * tick);
           // A shared tick clock preserves synchronous ordering and prevents an upper bar
           // catching a lower bar that vacates support on an earlier transcript tick.
           const clock = { value: 0 };
@@ -168,7 +173,12 @@ export class Playback {
             pulse.destroy();
             this.temporary.delete(pulse);
           });
-      } else stages.push(() => this.event(event, t, reduced));
+      } else
+        stages.push(() => {
+          const popup = event.type === 'RowsCleared' && !popupShown;
+          if (popup) popupShown = true;
+          return this.event(event, t, reduced, popup ? totalPoints : undefined);
+        });
     }
     this.measurements = [];
     const origin = performance.now();
@@ -187,7 +197,12 @@ export class Playback {
       }
     });
   }
-  private async event(event: GameEvent, t: Timing, reduced: boolean): Promise<void> {
+  private async event(
+    event: GameEvent,
+    t: Timing,
+    reduced: boolean,
+    turnPoints?: number,
+  ): Promise<void> {
     switch (event.type) {
       case 'MoveCommitted': {
         this.stage = 'slide';
@@ -232,21 +247,30 @@ export class Playback {
         await this.tween(lights, { alpha: gentle ? 0.3 : 0.75 }, t.charge);
         const sweeps = event.payload.rowIndices.map((row) => {
           const sweep = this.scene.add
-            .image(-25, row * CELL + 40, 'dot')
-            .setDisplaySize(42, 110)
+            .image(320, row * CELL + 40, 'dot')
+            .setDisplaySize(680, 35)
             .setBlendMode('ADD')
             .setAlpha(t.sweep ? 1 : 0)
             .setDepth(10);
           this.temporary.add(sweep);
           return sweep;
         });
-        await this.tween(sweeps, { x: 670 }, t.sweep, 'Linear');
+        // Reference charge: brighten, then mute the completed row before release.
+        const removed = event.payload.removedBarIds.flatMap((id) => {
+          const bar = this.bars.get(id);
+          return bar ? [bar] : [];
+        });
+        await Promise.all([
+          this.tween(lights, { alpha: gentle ? 0.15 : 0.08 }, t.sweep),
+          this.tween(removed, { alpha: gentle ? 0.7 : 0.42 }, t.sweep),
+          this.tween(sweeps, { alpha: gentle ? 0 : 1 }, t.sweep, 'Linear'),
+        ]);
         if (wave >= 2) {
           this.shell.combo(wave);
           this.stage = 'cascade';
         } else this.stage = 'clear-burst';
-        this.shell.reward(event.payload.pointsAwarded);
-        this.shell.sound.play('clear');
+        if (turnPoints !== undefined) this.shell.reward(turnPoints, event.payload.rowIndices[0]);
+        this.shell.sound.play('clear', wave);
         for (const id of event.payload.removedBarIds) {
           const bar = this.bars.get(id);
           if (!bar) continue;
@@ -256,7 +280,6 @@ export class Playback {
           );
           for (let cell = 0; cell < Math.round(bar.displayWidth / CELL); cell++)
             this.fx.burst(bar.x + (cell + 0.5) * CELL, bar.y + 40, tint, wave, t, reduced);
-          if (!reduced) this.fx.ring(bar.x + bar.displayWidth / 2, bar.y + 40, t);
         }
         await Promise.all([
           this.tween(lights, { alpha: 0 }, t.clear),
@@ -296,11 +319,25 @@ export class Playback {
         this.stage = 'game-over';
         this.shell.sound.play('over');
         this.shell.message('Top row occupied');
-        const fatal = [...this.bars.values()].filter((s) => s.y === 0);
-        for (const sprite of fatal) sprite.setTint(0xff7185);
-        if (t.over) {
-          await this.tween(fatal, { alpha: 0.55 }, t.over / 2);
-          await this.tween(fatal, { alpha: 1 }, t.over / 2);
+        this.shell.surface.classList.add('petrifying');
+        const title = document.querySelector<HTMLElement>('#loss-title');
+        title?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
+        const wave = { value: -1 };
+        const petrify = () => {
+          for (const sprite of this.bars.values()) {
+            if (sprite.y / CELL <= wave.value) {
+              const length = Math.round(sprite.displayWidth / CELL);
+              sprite.setTexture(`stone-${length}`).setDisplaySize(length * CELL, CELL);
+            }
+          }
+        };
+        this.scene.events.on('update', petrify);
+        try {
+          await this.tween(wave, { value: 10 }, t.over, 'Linear');
+          petrify();
+        } finally {
+          this.scene.events.off('update', petrify);
+          this.shell.surface.classList.remove('petrifying');
         }
         break;
       }
