@@ -1,6 +1,6 @@
 {
   "fixtureId": "replay.seeded-s1-start",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "replay",
   "normative": false,
   "specRefs": ["02 R10", "11 RNG-01", "11 RNG-03", "11 RNG-04", "03 C", "03 D"],
@@ -16,8 +16,8 @@
           "type": "NewRun",
           "runId": "golden-s1",
           "seed": 1,
-          "rulesVersion": "2.0",
-          "balanceVersion": "2.0"
+          "rulesVersion": "2.1",
+          "balanceVersion": "2.1"
         },
         "status": "accepted",
         "events": [
@@ -55,7 +55,7 @@
             }
           }
         ],
-        "stateChecksum": "c9a329d8"
+        "stateChecksum": "b2642b3a"
       },
       {
         "command": {
@@ -67,7 +67,7 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "c9a329d8"
+        "stateChecksum": "b2642b3a"
       },
       {
         "command": {
@@ -79,7 +79,7 @@
         },
         "status": "no_op",
         "events": [],
-        "stateChecksum": "c9a329d8"
+        "stateChecksum": "b2642b3a"
       },
       {
         "command": {
@@ -89,7 +89,7 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "c9a329d8"
+        "stateChecksum": "b2642b3a"
       },
       {
         "command": {
@@ -206,7 +206,7 @@
             }
           }
         ],
-        "stateChecksum": "407fd4ff"
+        "stateChecksum": "e2f3f991"
       },
       {
         "command": {
@@ -325,7 +325,7 @@
             }
           }
         ],
-        "stateChecksum": "dcd628a5"
+        "stateChecksum": "e083c86f"
       },
       {
         "command": {
@@ -517,7 +517,7 @@
             }
           }
         ],
-        "stateChecksum": "b51c0995"
+        "stateChecksum": "0fc1226d"
       },
       {
         "command": {
@@ -631,7 +631,7 @@
             }
           }
         ],
-        "stateChecksum": "22d6b975"
+        "stateChecksum": "cd3a184f"
       },
       {
         "command": {
@@ -799,7 +799,7 @@
             }
           }
         ],
-        "stateChecksum": "aa83a109"
+        "stateChecksum": "2f94dfe7"
       },
       {
         "command": {
@@ -982,7 +982,7 @@
               "waveIndex": 1,
               "rowIndices": [8],
               "removedBarIds": [20, 21, 26, 27],
-              "pointsAwarded": 100
+              "pointsAwarded": 8
             }
           },
           {
@@ -991,8 +991,8 @@
             "sequence": 11,
             "payload": {
               "from": 0,
-              "to": 100,
-              "delta": 100
+              "to": 8,
+              "delta": 8
             }
           },
           {
@@ -1199,7 +1199,7 @@
             }
           }
         ],
-        "stateChecksum": "852d2f38"
+        "stateChecksum": "d2fe487f"
       },
       {
         "command": {
@@ -1318,7 +1318,7 @@
             }
           }
         ],
-        "stateChecksum": "511670c1"
+        "stateChecksum": "50b25d8a"
       },
       {
         "command": {
@@ -1434,7 +1434,7 @@
             }
           }
         ],
-        "stateChecksum": "2e918a56"
+        "stateChecksum": "b02a9df3"
       },
       {
         "command": {
@@ -1612,7 +1612,7 @@
               "waveIndex": 1,
               "rowIndices": [4],
               "removedBarIds": [8, 11, 15, 18, 19],
-              "pointsAwarded": 100
+              "pointsAwarded": 8
             }
           },
           {
@@ -1620,9 +1620,9 @@
             "turn": 9,
             "sequence": 11,
             "payload": {
-              "from": 100,
-              "to": 200,
-              "delta": 100
+              "from": 8,
+              "to": 16,
+              "delta": 8
             }
           },
           {
@@ -1778,7 +1778,7 @@
               "waveIndex": 2,
               "rowIndices": [6],
               "removedBarIds": [9, 17, 25, 28, 30, 31],
-              "pointsAwarded": 200
+              "pointsAwarded": 24
             }
           },
           {
@@ -1786,9 +1786,9 @@
             "turn": 9,
             "sequence": 18,
             "payload": {
-              "from": 200,
-              "to": 400,
-              "delta": 200
+              "from": 16,
+              "to": 40,
+              "delta": 24
             }
           },
           {
@@ -1939,7 +1939,7 @@
               "waveIndex": 3,
               "rowIndices": [7],
               "removedBarIds": [13, 22, 29, 32, 34, 35],
-              "pointsAwarded": 300
+              "pointsAwarded": 40
             }
           },
           {
@@ -1947,9 +1947,9 @@
             "turn": 9,
             "sequence": 25,
             "payload": {
-              "from": 400,
-              "to": 700,
-              "delta": 300
+              "from": 40,
+              "to": 80,
+              "delta": 40
             }
           },
           {
@@ -2121,7 +2121,7 @@
             }
           }
         ],
-        "stateChecksum": "fe73ff17"
+        "stateChecksum": "3526c13a"
       },
       {
         "command": {
@@ -2261,7 +2261,7 @@
             }
           }
         ],
-        "stateChecksum": "832272cc"
+        "stateChecksum": "ef7b9561"
       },
       {
         "command": {
@@ -2398,7 +2398,7 @@
             }
           }
         ],
-        "stateChecksum": "92179013"
+        "stateChecksum": "c1d284a8"
       },
       {
         "command": {
@@ -2512,7 +2512,7 @@
             }
           }
         ],
-        "stateChecksum": "099614ab"
+        "stateChecksum": "cf10e52a"
       },
       {
         "command": {
@@ -2616,7 +2616,7 @@
             }
           }
         ],
-        "stateChecksum": "3aebae00"
+        "stateChecksum": "d4b39db3"
       },
       {
         "command": {
@@ -2626,13 +2626,13 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "3aebae00"
+        "stateChecksum": "d4b39db3"
       }
     ],
     "finalState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "golden-s1",
       "seed": 1,
       "prngState": {
@@ -2875,7 +2875,7 @@
         }
       ],
       "nextRow": null,
-      "score": 700,
+      "score": 80,
       "rowsClearedTotal": 4,
       "level": 1,
       "gameOverReason": "TOP_ROW_OCCUPIED",

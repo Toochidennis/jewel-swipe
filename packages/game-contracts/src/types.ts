@@ -210,7 +210,7 @@ export interface EventPayloads {
     readonly waveIndex: number;
     readonly rowIndices: readonly number[];
     readonly removedBarIds: readonly BarId[];
-    /** 02 R07 points for this wave; always followed by its ScoreChanged. */
+    /** CR-003 points for this wave (growth of 8 × rows × waves); always followed by its ScoreChanged. */
     readonly pointsAwarded: number;
   };
   ScoreChanged: { readonly from: number; readonly to: number; readonly delta: number };

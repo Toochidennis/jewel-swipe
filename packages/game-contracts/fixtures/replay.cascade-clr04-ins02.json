@@ -1,17 +1,17 @@
 {
   "fixtureId": "replay.cascade-clr04-ins02",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "replay",
   "normative": true,
   "specRefs": ["11 CLR-04", "11 INS-02", "02 R05", "02 R06", "02 R07"],
   "description": "Wave 1 before insertion; after insertion bar E falls into the incoming gap and row 9 clears as wave 2 (waveIndex continues); the empty board is a deadlock.",
-  "notes": "Gate 2 golden replay, regenerated at Gate 3 for contract 1.0.0 (mandatory scoring, per-step state checksums). The regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "notes": "Gate 2 golden replay, regenerated at Gate 3 (contract 1.0.0) and for CR-003 scoring (contract 2.0.0; 8 x rows x waves). Each regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
   "data": {
     "previewSource": "fixture",
     "initialState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -145,7 +145,7 @@
               "waveIndex": 1,
               "rowIndices": [9],
               "removedBarIds": [1, 2, 3, 4],
-              "pointsAwarded": 100
+              "pointsAwarded": 8
             }
           },
           {
@@ -154,8 +154,8 @@
             "sequence": 4,
             "payload": {
               "from": 0,
-              "to": 100,
-              "delta": 100
+              "to": 8,
+              "delta": 8
             }
           },
           {
@@ -230,7 +230,7 @@
               "waveIndex": 2,
               "rowIndices": [9],
               "removedBarIds": [5, 6, 7],
-              "pointsAwarded": 200
+              "pointsAwarded": 24
             }
           },
           {
@@ -238,9 +238,9 @@
             "turn": 1,
             "sequence": 10,
             "payload": {
-              "from": 100,
-              "to": 300,
-              "delta": 200
+              "from": 8,
+              "to": 32,
+              "delta": 24
             }
           },
           {
@@ -273,13 +273,13 @@
             "payload": {}
           }
         ],
-        "stateChecksum": "1816115b"
+        "stateChecksum": "3cbc0f85"
       }
     ],
     "finalState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -304,7 +304,7 @@
           }
         ]
       },
-      "score": 300,
+      "score": 32,
       "rowsClearedTotal": 2,
       "level": 1,
       "gameOverReason": null,

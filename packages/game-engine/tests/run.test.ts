@@ -18,8 +18,8 @@ const command = (seed = 1, runId = 'run-0001'): NewRunCommand => ({
   type: 'NewRun',
   runId,
   seed,
-  rulesVersion: '2.0',
-  balanceVersion: '2.0',
+  rulesVersion: '2.1',
+  balanceVersion: '2.1',
 });
 const engine = createEngine();
 
@@ -49,7 +49,7 @@ describe('starting board (03 D.8, ADR-0015)', () => {
     ]);
   });
 
-  it('teaches gravity: B 2→4 drops D into row 9, which clears for 100', () => {
+  it('teaches gravity: B 2→4 drops D into row 9, which clears for 8 (CR-003)', () => {
     const state = started();
     const result = engine.submitMove(state, submit(state, 2, 4));
     const types = result.events.map((e) => e.type);
@@ -60,7 +60,7 @@ describe('starting board (03 D.8, ADR-0015)', () => {
       'RowsCleared',
       'ScoreChanged',
     ]);
-    expect(result.state.score).toBeGreaterThanOrEqual(100);
+    expect(result.state.score).toBeGreaterThanOrEqual(8);
   });
 });
 
@@ -183,7 +183,7 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
       (s) => ({ ...s, bars: [{ id: 1, x: 0, y: 0, length: 9, styleId: 0 }] }),
       'INVALID_SNAPSHOT',
     ],
-    ['an inconsistent score', (s) => ({ ...s, score: 50 }), 'INVALID_SNAPSHOT'],
+    ['an inconsistent score', (s) => ({ ...s, score: 4 }), 'INVALID_SNAPSHOT'],
   ])('rejects %s', (_, corrupt, reason) => {
     const snapshot = JSON.parse(JSON.stringify(started())) as Record<string, unknown>;
     const result = engine.restoreRun(corrupt(snapshot));
@@ -218,10 +218,10 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
         let reads = 0;
         const shifty = Object.defineProperty({ ...snapshot }, key, {
           enumerable: true,
-          get: () => (++reads < flip ? '2.0' : '1.0'),
+          get: () => (++reads < flip ? '2.1' : '1.0'),
         });
         const result = engine.restoreRun(shifty);
-        if (result.status === 'ok') expect(result.state[key]).toBe('2.0');
+        if (result.status === 'ok') expect(result.state[key]).toBe('2.1');
         else expect(result.reason).toBe('UNSUPPORTED_VERSION');
       }
     },

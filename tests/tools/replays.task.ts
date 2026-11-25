@@ -119,8 +119,8 @@ it('rewrites the fixture-preview replays (physics unchanged)', () => {
       contractsVersion: CONTRACTS_VERSION,
       specRefs: [...new Set([...old.specRefs, '02 R07'])],
       notes:
-        'Gate 2 golden replay, regenerated at Gate 3 for contract 1.0.0 (mandatory scoring, ' +
-        'per-step state checksums). The regeneration proved the physics unchanged: without the ' +
+        'Gate 2 golden replay, regenerated at Gate 3 (contract 1.0.0) and for CR-003 scoring (contract 2.0.0; ' +
+        '8 x rows x waves). Each regeneration proved the physics unchanged: without the ' +
         'scoring fields, events and final state equal the Gate 2 originals. Physics outcomes ' +
         'follow 02 R04-R09 and match the hand-derived assertions in ' +
         'packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview ' +
@@ -142,8 +142,8 @@ function seededRun(
     type: 'NewRun',
     runId,
     seed,
-    rulesVersion: '2.0',
-    balanceVersion: '2.0',
+    rulesVersion: '2.1',
+    balanceVersion: '2.1',
   });
   const steps = [opening.step];
   let state = opening.state;

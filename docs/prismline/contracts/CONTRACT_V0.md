@@ -1,6 +1,6 @@
-# Prismline Engine/UI Contract — v1.0.0
+# Prismline Engine/UI Contract — v2.0.0
 
-**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `1.0.0` · **Status:** **FROZEN** — `core-contract v1` (07 Gate 3; ADR-0017). Reviewed by Codex Sol (PASS at `8d27955`); owner approved Gate 3 at `698a14b` (2026-11-24). Any change now needs a change request (`docs/prismline/changes/`) and owner approval, and is logged in `CHANGELOG.md`. It evolved through Gates 1–3 as 0.x (ADR-0004, ADR-0008). The file name `CONTRACT_V0.md` is historical.
+**Package:** `@prismline/game-contracts` (`packages/game-contracts/src`) · **`CONTRACTS_VERSION`:** `2.0.0` · **Status:** **FROZEN** — `core-contract v1` (07 Gate 3; ADR-0017). Reviewed by Codex Sol (PASS at `8d27955`); owner approved Gate 3 at `698a14b` (2026-11-24). Any change now needs a change request (`docs/prismline/changes/`) and owner approval, and is logged in `CHANGELOG.md`. It evolved through Gates 1–3 as 0.x (ADR-0004, ADR-0008). The file name `CONTRACT_V0.md` is historical.
 
 **Scope:** this contract fixes *representation*: ids, shapes, ordering, serialization and validation. It does **not** define gameplay. Gameplay is `02_CANONICAL_RULES_V2.md` (and `03` for scoring/generation). Every choice below is labelled:
 - **[REP]** representation only; no effect on game behavior.
@@ -34,7 +34,7 @@ Fields: the 02 R10 list plus `nextBarId` and `nextPreviewId` (id counters; requi
 | `bars` | Sorted by ascending id. Occupancy is derived and never stored (02 R01). | [REP] |
 | `turnNumber` | Accepted turns so far. 0 after NewRun; +1 per accepted move or Advance. | [REP] |
 | `level` | Always `1 + floor(rowsClearedTotal/10)` (02 R07). The validator checks consistency. | canonical |
-| `score`, `rowsClearedTotal`, `level` | Maintained by every accepted turn (02 R07, 03 A/B). **F-03:** `score` is 0 with no cleared rows, otherwise a multiple of 50 and at least 100 per cleared row. | canonical |
+| `score`, `rowsClearedTotal`, `level` | Maintained by every accepted turn (02 R07, 03 A/B). **F-03 (CR-003):** `score` is 0 with no cleared rows, otherwise a multiple of 8 and at least 8 per cleared row. | canonical |
 | Transitions | NewRun → READY. READY → READY (accepted turn, survives). READY → GAME_OVER (accepted turn ends with y=0 occupied). GAME_OVER is terminal (02 R11); a rejected command leaves the state unchanged. | canonical |
 
 **State validation** (`validateGameState`): exact fields; types and ranges; bars on board; ids strictly ascending and below `nextBarId`; no overlap. A resolved state has no full row and no unsupported bar (02 R11). Top row empty in READY / occupied in GAME_OVER (02 R08). Preview grammar (§3). `level` and score consistency (F-03). Only plain objects (F-05).
@@ -45,7 +45,7 @@ Fields: the 02 R10 list plus `nextBarId` and `nextPreviewId` (id counters; requi
 ## 4. Commands
 | Command | Fields | Notes |
 |---|---|---|
-| `NewRun` | `runId, seed, rulesVersion, balanceVersion` | `seed`: unsigned 32-bit integer [REP]. Current versions: `RULES_VERSION = '2.0'`, `BALANCE_VERSION = '2.0'` (pack v2.0) [REP] |
+| `NewRun` | `runId, seed, rulesVersion, balanceVersion` | `seed`: unsigned 32-bit integer [REP]. Current versions: `RULES_VERSION = '2.1'`, `BALANCE_VERSION = '2.1'` (pack v2.0 + CR-003) [REP] |
 | `SubmitMove` | `runId, expectedTurn, blockId, targetX` | `expectedTurn` must equal `state.turnNumber` [REP] |
 | `AdvanceRow` | `runId, expectedTurn` | Accepted only when the READY board has zero legal slides (02 R08) |
 
@@ -92,7 +92,7 @@ Envelope `{type, turn, sequence, payload}`. Payloads follow 04 F:
 | `TurnStarted` | `turnNumber` (= the new count = `turn`) | always first |
 | `MoveCommitted` / `RowAdvanced` | `blockId, fromX, toX` / `previewId` | always second |
 | `BarsFell` | `tickNumber, moves[{blockId, fromY, toY}]` | One per synchronous gravity tick (02 R04). `tickNumber` counts 1, 2, … across the **whole turn**. Each move is exactly one row; moves are sorted by blockId |
-| `RowsCleared` | `waveIndex, rowIndices↑, removedBarIds↑, pointsAwarded` (02 R07) | One per wave. `waveIndex` counts 1, 2, … across the whole turn (02 R07). Each wave follows a `BarsFell` since the action, insertion or previous wave (F-01) |
+| `RowsCleared` | `waveIndex, rowIndices↑, removedBarIds↑, pointsAwarded` (CR-003: growth of 8 × rows × waves in the turn) | One per wave. `waveIndex` counts 1, 2, … across the whole turn (02 R07). Each wave follows a `BarsFell` since the action, insertion or previous wave (F-01) |
 | `ScoreChanged` | `from, to, delta` | **Mandatory** (1.0.0): immediately after each `RowsCleared`, `delta = pointsAwarded`, chained `from = previous to` |
 | `BoardShiftedUp` | `barIds↑, fromRows, toRows` (= fromRows − 1) | Exactly once per accepted turn, **even with no old bars** (empty arrays) |
 | `RowInserted` | `previewId, bars` (all on y=9, ids and x ascending) | Immediately after `BoardShiftedUp` |
@@ -122,7 +122,7 @@ The validator checks structure and numbering, not physics. Whether the falls and
 | `styleId` source | Deterministic: `(previewId + index) mod 5` for generated rows, `id mod 5` for the starting board. No cosmetic PRNG. | **[OWNER] decided, ADR-0016** |
 | Replay record | **`ReplayData`** (fixture kind `replay`): `{previewSource: 'fixture'\|'seeded', initialState \| null, previews, steps: [{command, status, events, stateChecksum}], finalState}`. `initialState` is null exactly when step 0 is an accepted NewRun; NewRun only as step 0; seeded replays have no `previews`. `npm run test:replay` replays each one straight and with a save/restore before every step. | [REP] |
 | State checksum (07 Gate 3) | `stateChecksum(state)`: FNV-1a 32-bit over the UTF-8 bytes of `canonicalJson(state)`, 8 lowercase hex digits. Divergence detection, not security. | [REP] (ADR-0017) |
-| Version support | The engine supports exactly `SCHEMA_VERSION 1`, `RULES_VERSION '2.0'`, `BALANCE_VERSION '2.0'`. Anything else → `UNSUPPORTED_VERSION` / incompatible restore. | [REP] |
+| Version support | The engine supports exactly `SCHEMA_VERSION 1`, `RULES_VERSION '2.1'`, `BALANCE_VERSION '2.1'`. Anything else → `UNSUPPORTED_VERSION` / incompatible restore. | [REP] |
 
 ## 8. Fixtures
 `ContractFixture = {fixtureId, contractsVersion, kind: 'state'|'command'|'transcript'|'replay', normative, specRefs, description, notes, data}`. `normative: true` means the expected values come from the spec; `false` means schema sample only. Gate 0 fixtures (`packages/game-contracts/fixtures/`, also exported as `@prismline/game-contracts/fixtures/*`):

@@ -230,12 +230,12 @@ function stateImpl(value: unknown): ValidationResult<GameState> {
     issues,
   );
   if (isNonNegative(s.score) && isNonNegative(s.rowsClearedTotal)) {
-    // F-03 (02 R07): every cleared row earns at least 100, and every award is a multiple of 50
+    // F-03 (CR-003): every cleared row earns at least 8, and every award is a multiple of 8
     check(
       s.rowsClearedTotal === 0
         ? s.score === 0
-        : s.score >= 100 * s.rowsClearedTotal && s.score % 50 === 0,
-      'score: must be 0 with no cleared rows, else a multiple of 50 and at least 100 per cleared row',
+        : s.score >= 8 * s.rowsClearedTotal && s.score % 8 === 0,
+      'score: must be 0 with no cleared rows, else a multiple of 8 and at least 8 per cleared row',
       issues,
     );
   }
@@ -716,6 +716,7 @@ function referencedIds(e: GameEvent): readonly number[] {
 function checkCounters(events: readonly GameEvent[], issues: Issues): void {
   let tick = 0;
   let wave = 0;
+  let rowsSoFar = 0;
   let fellSinceReset = false;
   let previousTo: number | null = null;
   let maxSeenId = 0;
@@ -747,7 +748,8 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
       );
       fellSinceReset = false;
       for (const id of e.payload.removedBarIds) removed.add(id);
-      checkWaveScore(events, i, e.payload, issues);
+      checkWaveScore(events, i, e.payload, rowsSoFar, wave, issues);
+      rowsSoFar += e.payload.rowIndices.length; // events were validated before the counters run
     } else if (e.type === 'ScoreChanged') {
       check(
         events[i - 1]?.type === 'RowsCleared',
@@ -764,18 +766,23 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
   });
 }
 
-/** pointsAwarded per 02 R07, followed by a ScoreChanged with that delta. */
+/**
+ * pointsAwarded per CR-003 (the growth of the turn total 8 × rows × waves), followed by a
+ * ScoreChanged with that delta.
+ */
 function checkWaveScore(
   events: readonly GameEvent[],
   i: number,
-  wave: { waveIndex: number; rowIndices: readonly number[]; pointsAwarded: number },
+  wave: { rowIndices: readonly number[]; pointsAwarded: number },
+  rowsBefore: number,
+  waveIndex: number,
   issues: Issues,
 ): void {
-  const rows = wave.rowIndices.length;
-  const points = 100 * rows * Math.min(wave.waveIndex, 5) + 50 * Math.max(0, rows - 1);
+  const rows = rowsBefore + wave.rowIndices.length;
+  const points = 8 * rows * waveIndex - 8 * rowsBefore * (waveIndex - 1);
   check(
     wave.pointsAwarded === points,
-    `events[${i}]: pointsAwarded must be ${points} (02 R07)`,
+    `events[${i}]: pointsAwarded must be ${points} (CR-003)`,
     issues,
   );
   const next = events[i + 1];

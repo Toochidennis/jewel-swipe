@@ -1,6 +1,6 @@
 {
   "fixtureId": "command.new-run-sample",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "command",
   "normative": false,
   "specRefs": ["04 D", "02 R10"],
@@ -10,7 +10,7 @@
     "type": "NewRun",
     "runId": "run-0001",
     "seed": 4294967295,
-    "rulesVersion": "2.0",
-    "balanceVersion": "2.0"
+    "rulesVersion": "2.1",
+    "balanceVersion": "2.1"
   }
 }

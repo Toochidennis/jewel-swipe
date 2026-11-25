@@ -1,17 +1,17 @@
 {
   "fixtureId": "replay.r12-clr02",
-  "contractsVersion": "1.0.0",
+  "contractsVersion": "2.0.0",
   "kind": "replay",
   "normative": true,
   "specRefs": ["02 R12", "11 CLR-02", "02 R09", "02 R02", "02 R07"],
   "description": "R12 drop-fill: B 2->4, D falls, row 9 clears (wave 1), the preview inserts; then a stale repeat is rejected.",
-  "notes": "Gate 2 golden replay, regenerated at Gate 3 for contract 1.0.0 (mandatory scoring, per-step state checksums). The regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "notes": "Gate 2 golden replay, regenerated at Gate 3 (contract 1.0.0) and for CR-003 scoring (contract 2.0.0; 8 x rows x waves). Each regeneration proved the physics unchanged: without the scoring fields, events and final state equal the Gate 2 originals. Physics outcomes follow 02 R04-R09 and match the hand-derived assertions in packages/game-engine/tests/turn.test.ts; bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
   "data": {
     "previewSource": "fixture",
     "initialState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -143,7 +143,7 @@
               "waveIndex": 1,
               "rowIndices": [9],
               "removedBarIds": [1, 2, 3, 4],
-              "pointsAwarded": 100
+              "pointsAwarded": 8
             }
           },
           {
@@ -152,8 +152,8 @@
             "sequence": 4,
             "payload": {
               "from": 0,
-              "to": 100,
-              "delta": 100
+              "to": 8,
+              "delta": 8
             }
           },
           {
@@ -221,7 +221,7 @@
             }
           }
         ],
-        "stateChecksum": "64124e38"
+        "stateChecksum": "184a52cf"
       },
       {
         "command": {
@@ -233,13 +233,13 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "64124e38"
+        "stateChecksum": "184a52cf"
       }
     ],
     "finalState": {
       "schemaVersion": 1,
-      "rulesVersion": "2.0",
-      "balanceVersion": "2.0",
+      "rulesVersion": "2.1",
+      "balanceVersion": "2.1",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -286,7 +286,7 @@
           }
         ]
       },
-      "score": 100,
+      "score": 8,
       "rowsClearedTotal": 1,
       "level": 1,
       "gameOverReason": null,
