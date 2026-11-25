@@ -1,6 +1,6 @@
 # CR-004 — Special blocks (ten types, main game, kept unlocks)
 
-**Status:** IMPLEMENTATION SPEC, revision 2 (after Plan Review Gate round 1). The decisions are binding: ADR-0019 (the ten types, main game, colour effects, Guardian) and **ADR-0020** (unlock every 3 rows; permanent progression through `unlockBaseRows`). **ADR-0020 MUST be written in `DECISIONS.md` before WU1 starts** (WU0). The tuned numbers in §2.2 need owner sign-off at the end (WU9). This CR supersedes `docs/prismline/design/SPECIAL_BLOCKS_PROPOSAL.md`, which WU0 marks "superseded by CR-004".
+**Status:** Plan Review Gate PASSED (round 3, 2026-11-25).  IMPLEMENTATION SPEC, revision 2 (after Plan Review Gate round 1). The decisions are binding: ADR-0019 (the ten types, main game, colour effects, Guardian) and **ADR-0020** (unlock every 3 rows; permanent progression through `unlockBaseRows`). **ADR-0020 MUST be written in `DECISIONS.md` before WU1 starts** (WU0). The tuned numbers in §2.2 need owner sign-off at the end (WU9). This CR supersedes `docs/prismline/design/SPECIAL_BLOCKS_PROPOSAL.md`, which WU0 marks "superseded by CR-004".
 **Date:** 2026-11-25 · **Author:** planner (Opus 5.5) · **Engine owner:** Claude (TDD) · **Independent engine review:** Codex Sol medium · **UI/VFX:** Codex, reviewed by Claude.
 **Inputs:** 02 R01–R14; CR-003 (8 × R × W); ADR-0014..0020; CONTRACT_V0.md (2.0.0); `packages/game-engine/src/{turn,physics,transcript,generator,engine,preview,index}.ts`; `packages/game-contracts/src/{types,validate,constants}.ts`; `apps/web/src/play/playback.ts`, `apps/web/src/game/scene.ts`.
 
@@ -583,7 +583,7 @@ Each is replayed straight and with a save/restore before every step.
 **2.1 baselines (exact protocol):**
 - **Random, 2.1:** reuse the stored CR-003 run `reports/logs/CR003/simulation.json` (rules 2.1, same machine) **for run-length and outcome metrics only** (not timing). Do not re-run it.
 - **Greedy-1, 2.1:** create a worktree at commit `fd08b27` (the 2.1 engine). Back-port **only** the greedy-1 policy and the parameterisation into that worktree's `tests/tools/simulate.task.ts`; the engine stays untouched. Run seeds 1..10000 there.
-- **Timing:** the timing baseline is the **greedy-1 2.1 run from the `fd08b27` worktree**, whose back-port includes the per-preview generator timing instrumentation (p50/p99 per preview) as well as the greedy-1 policy and parameterisation. Baseline and candidate run on the same machine with the same shard count (4), back to back. Timing from different machines or shard counts, and the stored CR-003 run, are not used for timing.
+- **Timing:** the timing baseline is the **greedy-1 2.1 run from the `fd08b27` worktree**, whose back-port includes the per-preview generator timing instrumentation (p50/p99 per preview) as well as the greedy-1 policy and parameterisation. Baseline and candidate run on the same machine with the same shard count (4), back to back: the 2.1 greedy baseline runs **immediately before** the final 2.2 greedy run on the final candidate. Timing from different machines or shard counts, and the stored CR-003 run, are not used for timing.
 
 **2.2 runs:** random and greedy-1, each with base rows 0 and 27 (four runs), on the final candidate once (ADR-0012). Every 100th seed gets the determinism and save/restore check.
 
