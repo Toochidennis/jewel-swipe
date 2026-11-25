@@ -255,7 +255,12 @@ export class PlayScene extends Phaser.Scene {
     this.shell.surface.classList.toggle('danger-board', danger);
     this.shell.surface.classList.toggle('petrified', this.session.state.phase === 'GAME_OVER');
     this.grid.fillStyle(0x14092f, 0.68).fillRoundedRect(0, 0, 640, 800, 10);
-    this.grid.lineStyle(1, 0xc4a6ff, 0.11);
+    for (let y = 0; y < 10; y++)
+      for (let x = 0; x < 8; x++)
+        this.grid
+          .fillStyle(0xb685ee, (x + y) % 2 ? 0.025 : 0.045)
+          .fillRoundedRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4, 7);
+    this.grid.lineStyle(1.2, 0xc4a6ff, 0.2);
     for (let x = 1; x < 8; x++) this.grid.lineBetween(x * CELL, 0, x * CELL, 800);
     for (let y = 1; y < 10; y++) this.grid.lineBetween(0, y * CELL, 640, y * CELL);
     this.shell.update(this.session.state, this.session.isBusy);

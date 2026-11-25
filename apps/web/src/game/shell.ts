@@ -41,7 +41,7 @@ export class GameShell {
         <section class="hud" aria-label="Run statistics">
           <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause">&#8962;</button>
           <div class="score-stat"><span class="label">SCORE</span><output id="score">0</output></div>
-          <div class="level-stat"><span class="level-emblem" aria-hidden="true"><i></i></span><span class="level-caption">Lv. <output id="level">1</output></span><progress id="level-progress" aria-label="Progress to next level" max="10" value="0"></progress></div>
+          <div class="level-stat"><span class="level-emblem" aria-hidden="true"><i></i></span><span class="level-caption">Lv. <output id="level">1</output></span><progress id="level-progress" aria-label="Progress to next level" max="10" value="0"></progress><span id="level-refill" aria-hidden="true"></span></div>
           <div class="best-stat"><span class="label"><span aria-hidden="true">&#9819;</span> BEST</span><output id="best">0</output></div>
           <button id="settings" class="icon-button" aria-label="Settings" title="Settings">&#9881;</button>
         </section>
@@ -57,7 +57,7 @@ export class GameShell {
           <section id="game-over" class="game-over" aria-labelledby="over-title" hidden>
             <div class="over-panel"><span class="label danger">RUN COMPLETE</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div><span class="label">FINAL SCORE</span><strong id="final-score">0</strong></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="retry" class="primary" type="button">Try again</button></div>
           </section>
-          <span id="level-banner" class="level-banner" aria-hidden="true"></span><span id="loss-title" class="loss-title" aria-hidden="true">TOP REACHED</span><span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
+          <span id="level-beam" class="level-beam" aria-hidden="true"></span><span id="level-banner" class="level-banner" aria-hidden="true"></span><span id="loss-title" class="loss-title" aria-hidden="true">TOP REACHED</span><span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
         </div>
         <footer class="guidance"><div id="selection-controls" role="group" aria-label="Selected bar controls" hidden><button id="left" class="quiet" type="button">&#9664; Left</button><button id="right" class="quiet" type="button">Right &#9654;</button><button id="commit" class="primary" type="button">Confirm</button><button id="cancel" class="quiet" type="button">Cancel</button></div><p id="status" role="status" aria-live="polite">Slide a jewel. Let gravity make room.</p></footer>
         <dialog id="pause-dialog" aria-labelledby="pause-title"><h2 id="pause-title">Paused</h2><button id="new-game" class="quiet" type="button">New game</button><p>Your run is saved.</p><div class="dialog-actions"><button id="resume" class="primary" type="button">Resume</button><button id="pause-restart" class="quiet" type="button">Restart</button></div></dialog><dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Start a new game?</h2><p>Your current run will be replaced.</p><div class="dialog-actions"><button id="keep-playing" class="quiet" type="button">Keep playing</button><button id="restart" class="primary" type="button">New game</button></div></dialog>
@@ -72,6 +72,11 @@ export class GameShell {
         `<i style="left:${(i * 47.31) % 100}%;top:${(i * 29.17) % 100}%;animation-delay:-${i % 7}s;opacity:${0.3 + (i % 5) / 8};width:${i % 9 === 0 ? 3 : 1.5}px;height:${i % 9 === 0 ? 3 : 1.5}px"></i>`,
     ).join('');
     document.body.prepend(stars);
+    const horizon = document.createElement('div');
+    horizon.className = 'cosmic-horizon';
+    horizon.setAttribute('aria-hidden', 'true');
+    horizon.innerHTML = `<svg viewBox="0 0 1440 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ridge-far" x2="0" y2="1"><stop stop-color="#a975cb" stop-opacity=".3"/><stop offset="1" stop-color="#54326f" stop-opacity=".15"/></linearGradient><linearGradient id="ridge-near" x2="0" y2="1"><stop stop-color="#301843" stop-opacity=".65"/><stop offset="1" stop-color="#1e1237" stop-opacity=".9"/></linearGradient></defs><path d="M0 120 C95 72 115 142 210 117 S340 29 420 63 S540 130 625 96 S735 35 815 72 S930 146 1040 88 S1180 18 1270 57 S1370 108 1440 60 V260 H0Z" fill="url(#ridge-far)" stroke="#dca7ee" stroke-opacity=".12"/><path d="M0 155 C110 103 169 172 260 155 S390 88 480 133 S600 195 710 156 S840 100 950 146 S1090 185 1190 127 S1360 87 1440 116 V260 H0Z" fill="#512a6c" opacity=".4"/><path d="M0 163 C80 145 115 193 195 201 S320 178 395 212 S530 247 630 233 S760 201 855 223 S1010 251 1130 213 S1290 169 1440 200 V260 H0Z" fill="url(#ridge-near)"/></svg>`;
+    document.body.prepend(horizon);
     this.surface = element('#game-surface');
     this.score = element('#score');
     this.level = element('#level');
@@ -245,6 +250,9 @@ export class GameShell {
       '#level',
       '#retry',
       '#level-banner',
+      '#level-beam',
+      '#level-refill',
+      '.level-emblem',
       '#loss-title',
     ])
       element(selector)
@@ -262,15 +270,52 @@ export class GameShell {
         const banner = element('#level-banner');
         banner.textContent = `LEVEL ${level}`;
         banner.getAnimations().forEach((a) => a.cancel());
+        const gentle = this.preferences.value.animation === 'reduced';
         banner.animate(
           [
-            { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
-            { opacity: 1, clipPath: 'inset(0 0 0 0)', offset: 0.2 },
-            { opacity: 1, offset: 0.75 },
+            { opacity: 0, clipPath: gentle ? 'none' : 'inset(-60% 100% -60% -20%)' },
+            { opacity: 1, clipPath: gentle ? 'none' : 'inset(-60% -20% -60% -20%)', offset: 0.25 },
+            { opacity: 1, offset: 0.875 },
             { opacity: 0 },
           ],
-          { duration: this.preferences.value.animation === 'reduced' ? 400 : 1500 },
+          { duration: gentle ? 600 : 1600 },
         );
+        const beam = element('#level-beam');
+        const emblem = element('.level-emblem');
+        const refill = element('#level-refill');
+        for (const node of [beam, emblem, refill]) node.getAnimations().forEach((a) => a.cancel());
+        if (!gentle) {
+          beam.animate(
+            [
+              { opacity: 0, transform: 'translateX(-100%)' },
+              { opacity: 1, offset: 0.15 },
+              { opacity: 1, offset: 0.8 },
+              { opacity: 0, transform: 'translateX(100%)' },
+            ],
+            { duration: 400 },
+          );
+          emblem.animate(
+            [
+              { transform: 'scale(1)', filter: 'brightness(1)' },
+              {
+                transform: 'scale(1.16)',
+                filter: 'brightness(1.8) drop-shadow(0 0 12px #ffdc66)',
+                offset: 0.3,
+              },
+              { transform: 'scale(1)', filter: 'brightness(1)' },
+            ],
+            { duration: 900 },
+          );
+          refill.animate(
+            [
+              { opacity: 1, transform: 'scaleX(0)' },
+              { opacity: 1, transform: 'scaleX(1)', offset: 0.5 },
+              { opacity: 1, transform: 'scaleX(1)', offset: 0.7 },
+              { opacity: 0, transform: 'scaleX(1)' },
+            ],
+            { duration: 800 },
+          );
+        }
       }
       this.level.textContent = String(level);
       const duration = TIMING[this.preferences.value.animation].level;
@@ -290,13 +335,25 @@ export class GameShell {
         );
     }
   }
-  combo(wave: number): void {
+  combo(wave: number, row = 5): void {
     this.message(`Combo \u00d7${wave}`);
     const combo = element('#combo');
     combo.textContent = `Combo \u00d7${wave}`;
-    combo.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], {
-      duration: TIMING[this.preferences.value.animation].combo,
-    });
+    combo.style.top = `${((Math.max(0.5, row - 0.5) * 80) / 832) * 100}%`;
+    combo.style.fontSize = `${Math.min(42, 28 + (wave - 2) * 3)}px`;
+    combo.style.setProperty('--combo-glow', `${Math.min(32, 16 + wave * 3)}px`);
+    combo.getAnimations().forEach((a) => a.cancel());
+    const gentle = this.preferences.value.animation === 'reduced';
+    combo.animate(
+      [
+        { opacity: 0, transform: gentle ? 'none' : 'scale(0.6)' },
+        { opacity: 1, transform: gentle ? 'none' : 'scale(1.1)', offset: 0.2 },
+        { opacity: 1, transform: gentle ? 'none' : 'scale(1)', offset: 0.35 },
+        { opacity: 1, offset: 0.75 },
+        { opacity: 0 },
+      ],
+      { duration: gentle ? 200 : TIMING[this.preferences.value.animation].combo * 2 },
+    );
   }
 
   reward(points: number, row = 5): void {
@@ -304,17 +361,32 @@ export class GameShell {
     reward.textContent = `+${points.toLocaleString()}`;
     reward.style.top = `${(((row + 0.5) * 80) / 832) * 100}%`;
     reward.dataset.popups = String(Number(reward.dataset.popups ?? 0) + 1);
+    reward.style.fontSize = `${Math.min(56, 32 + Math.log2(Math.max(1, points / 8)) * 4)}px`;
     reward.getAnimations().forEach((animation) => animation.cancel());
     reward.animate(
       [
         {
           opacity: 0,
-          transform: this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(6px)',
+          transform:
+            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(6px) scale(0.6)',
         },
-        { opacity: 1, offset: 0.2 },
+        {
+          opacity: 1,
+          transform:
+            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(0) scale(1.1)',
+          offset: 0.16,
+        },
+        {
+          opacity: 1,
+          transform:
+            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(-2px) scale(1)',
+          offset: 0.3,
+        },
+        { opacity: 1, offset: 0.65 },
         {
           opacity: 0,
-          transform: this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(-12px)',
+          transform:
+            this.preferences.value.animation === 'reduced' ? 'none' : 'translateY(-18px) scale(1)',
         },
       ],
       {

@@ -2,6 +2,132 @@ import type * as Phaser from 'phaser';
 export const COLORS = ['#19bfff', '#ff632d', '#ffcf26', '#f653c6', '#71e52e'] as const;
 export const CELL = 80;
 export const jewelKey = (style: number, length: number) => `crystal-${style % 5}-${length}`;
+/** Straight cuts and planar reflections, shared by coloured and petrified bars. */
+function cutGem(c: CanvasRenderingContext2D, w: number, color: string): void {
+  const edge = color.replace(/[\da-f]{2}/gi, (channel) =>
+    Math.max(0, parseInt(channel, 16) - 90)
+      .toString(16)
+      .padStart(2, '0'),
+  );
+  const polygon = (points: readonly (readonly [number, number])[]) => {
+    c.beginPath();
+    points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
+  };
+  const cut = (inset: number, corner: number) =>
+    polygon([
+      [inset + corner, inset],
+      [w - inset - corner, inset],
+      [w - inset, inset + corner],
+      [w - inset, 80 - inset - corner],
+      [w - inset - corner, 80 - inset],
+      [inset + corner, 80 - inset],
+      [inset, 80 - inset - corner],
+      [inset, inset + corner],
+    ]);
+  cut(2, 4);
+  c.fillStyle = edge;
+  c.fill();
+  c.strokeStyle = edge;
+  c.lineWidth = 2;
+  c.stroke();
+  cut(5, 3);
+  const rim = c.createLinearGradient(0, 5, 0, 75);
+  rim.addColorStop(0, '#ffffffdc');
+  rim.addColorStop(0.08, color);
+  rim.addColorStop(0.5, color);
+  rim.addColorStop(1, edge);
+  c.fillStyle = rim;
+  c.fill();
+  c.strokeStyle = '#ffffff88';
+  c.lineWidth = 1;
+  c.stroke();
+  // Wide outer facets join the inset raised face at sharp mitres.
+  polygon([
+    [6, 7],
+    [w - 6, 7],
+    [w - 16, 17],
+    [16, 17],
+  ]);
+  c.fillStyle = '#ffffff83';
+  c.fill();
+  polygon([
+    [6, 7],
+    [16, 17],
+    [16, 63],
+    [6, 73],
+  ]);
+  c.fillStyle = '#ffffff40';
+  c.fill();
+  polygon([
+    [w - 6, 7],
+    [w - 16, 17],
+    [w - 16, 63],
+    [w - 6, 73],
+  ]);
+  c.fillStyle = '#00000040';
+  c.fill();
+  polygon([
+    [6, 73],
+    [16, 63],
+    [w - 16, 63],
+    [w - 6, 73],
+  ]);
+  c.fillStyle = '#00000030';
+  c.fill();
+  cut(15, 6);
+  c.fillStyle = color;
+  c.fill();
+  const face = c.createLinearGradient(0, 15, 0, 65);
+  face.addColorStop(0, '#ffffff28');
+  face.addColorStop(0.45, '#ffffff48');
+  face.addColorStop(1, '#00000015');
+  c.fillStyle = face;
+  c.fill();
+  c.strokeStyle = '#ffffffe0';
+  c.lineWidth = 1;
+  c.stroke();
+  c.save();
+  c.clip();
+  const reflection = c.createLinearGradient(16, 16, w * 0.7, 65);
+  reflection.addColorStop(0, '#ffffff80');
+  reflection.addColorStop(0.55, '#ffffff33');
+  reflection.addColorStop(1, '#ffffff00');
+  polygon([
+    [15, 17],
+    [w * 0.78, 17],
+    [w * 0.51, 41],
+    [w * 0.32, 47],
+    [15, 31],
+  ]);
+  c.fillStyle = reflection;
+  c.fill();
+  polygon([
+    [w * 0.55, 61],
+    [w - 15, 42],
+    [w - 15, 63],
+    [w * 0.7, 65],
+  ]);
+  c.fillStyle = '#ffffff20';
+  c.fill();
+  c.beginPath();
+  c.moveTo(w * 0.43, 17);
+  c.lineTo(w * 0.3, 30);
+  c.moveTo(w * 0.55, 17);
+  c.lineTo(w * 0.42, 30);
+  c.strokeStyle = '#ffffff40';
+  c.lineWidth = 1;
+  c.stroke();
+  c.restore();
+  polygon([
+    [7, 8],
+    [22, 8],
+    [16, 17],
+    [7, 23],
+  ]);
+  c.fillStyle = '#f4ffff';
+  c.fill();
+}
 /** Baked at device pixel density, only at boot and resize. */
 export function bakeTextures(scene: Phaser.Scene, density: number): void {
   const canvas = (
@@ -26,60 +152,7 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
     for (let length = 1; length <= 4; length++) {
       canvas(jewelKey(style, length), length * CELL, CELL, (c) => {
         const w = length * CELL;
-        const rounded = (x: number, y: number, width: number, height: number, r: number) => {
-          c.beginPath();
-          c.roundRect(x, y, width, height, r);
-        };
-        // Continuous moulded glass: one pillow across the entire bar.
-        rounded(2, 2, w - 4, 76, 9);
-        c.fillStyle = color;
-        c.fill();
-        c.strokeStyle = '#100825aa';
-        c.lineWidth = 3;
-        c.stroke();
-        const rim = c.createLinearGradient(0, 3, 0, 77);
-        rim.addColorStop(0, '#ffffffc9');
-        rim.addColorStop(0.13, color);
-        rim.addColorStop(0.78, color);
-        rim.addColorStop(1, '#00000075');
-        rounded(5, 4, w - 10, 71, 7);
-        c.fillStyle = rim;
-        c.fill();
-        const pillow = c.createLinearGradient(0, 12, 0, 69);
-        pillow.addColorStop(0, '#ffffff88');
-        pillow.addColorStop(0.35, color);
-        pillow.addColorStop(0.72, color);
-        pillow.addColorStop(1, '#ffffff38');
-        rounded(11, 12, w - 22, 55, 8);
-        c.fillStyle = pillow;
-        c.fill();
-        c.strokeStyle = '#ffffff55';
-        c.lineWidth = 1.5;
-        c.stroke();
-        c.beginPath();
-        c.moveTo(13, 20);
-        c.bezierCurveTo(w * 0.28, 10, w * 0.65, 28, w - 14, 15);
-        c.lineTo(w - 18, 29);
-        c.bezierCurveTo(w * 0.63, 41, w * 0.3, 22, 13, 30);
-        c.closePath();
-        c.fillStyle = '#ffffff38';
-        c.fill();
-        const shine = c.createLinearGradient(10, 0, w - 10, 0);
-        shine.addColorStop(0, '#fff');
-        shine.addColorStop(0.55, '#ffffffb0');
-        shine.addColorStop(1, '#ffffff20');
-        c.beginPath();
-        c.moveTo(12, 7);
-        c.lineTo(w - 12, 7);
-        c.strokeStyle = shine;
-        c.lineWidth = 3;
-        c.stroke();
-        c.beginPath();
-        c.moveTo(8, 15);
-        c.lineTo(8, 36);
-        c.strokeStyle = '#ffffff99';
-        c.lineWidth = 2;
-        c.stroke();
+        cutGem(c, w, color);
         // Tiny colour-independent cut marks remain readable in monochrome.
         for (let mark = 0; mark <= style; mark++) {
           c.beginPath();
@@ -94,24 +167,7 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
   for (let length = 1; length <= 4; length++)
     canvas(`stone-${length}`, length * CELL, CELL, (c) => {
       const w = length * CELL;
-      c.beginPath();
-      c.roundRect(2, 2, w - 4, 76, 9);
-      const gradient = c.createLinearGradient(0, 0, 0, 80);
-      gradient.addColorStop(0, '#a9a5b8');
-      gradient.addColorStop(0.2, '#777489');
-      gradient.addColorStop(1, '#383344');
-      c.fillStyle = gradient;
-      c.fill();
-      c.strokeStyle = '#262131';
-      c.lineWidth = 3;
-      c.stroke();
-      c.beginPath();
-      c.roundRect(11, 12, w - 22, 55, 8);
-      c.fillStyle = '#8d889b';
-      c.fill();
-      c.strokeStyle = '#b8b0c366';
-      c.lineWidth = 2;
-      c.stroke();
+      cutGem(c, w, '#817e98');
       for (let i = 0; i < length * 24; i++) {
         c.fillStyle = i % 2 ? '#ffffff10' : '#100a2118';
         c.fillRect(12 + ((i * 37) % (w - 25)), 14 + ((i * 23) % 50), 2, 2);

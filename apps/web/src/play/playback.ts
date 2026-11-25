@@ -266,7 +266,7 @@ export class Playback {
           this.tween(sweeps, { alpha: gentle ? 0 : 1 }, t.sweep, 'Linear'),
         ]);
         if (wave >= 2) {
-          this.shell.combo(wave);
+          this.shell.combo(wave, event.payload.rowIndices[0]);
           this.stage = 'cascade';
         } else this.stage = 'clear-burst';
         if (turnPoints !== undefined) this.shell.reward(turnPoints, event.payload.rowIndices[0]);

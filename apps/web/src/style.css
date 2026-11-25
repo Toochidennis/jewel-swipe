@@ -405,41 +405,19 @@ body {
     linear-gradient(155deg, #160b40 0%, #3c0b78 48%, #84289d 85%, #250e49 100%);
 }
 body::before,
-body::after {
-  content: '';
+/* Three continuous ridges, with haze and a quiet illuminated horizon. */
+.cosmic-horizon {
   position: fixed;
-  pointer-events: none;
-  z-index: -1;
-}
-body::before {
-  inset: -5%;
-  background:
-    radial-gradient(ellipse at 80% 64%, #f579e52e, transparent 30%),
-    radial-gradient(ellipse at 20% 37%, #6f75ff38, transparent 40%);
-  filter: blur(20px);
-  animation: nebula 24s ease-in-out infinite alternate;
-}
-body::after {
   inset: auto 0 0;
-  height: 15svh;
-  background: linear-gradient(125deg, #180d35, #35104a);
-  clip-path: polygon(
-    0 31%,
-    8% 44%,
-    16% 18%,
-    26% 64%,
-    34% 48%,
-    43% 76%,
-    56% 58%,
-    66% 71%,
-    78% 22%,
-    84% 40%,
-    93% 13%,
-    100% 33%,
-    100% 100%,
-    0 100%
-  );
-  opacity: 0.85;
+  height: 23svh;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 60% 45%, #d68ee51c, transparent 65%);
+}
+.cosmic-horizon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .cosmic-stars {
   position: fixed;
@@ -725,17 +703,22 @@ input[type='range'] {
   pointer-events: none;
   z-index: 3;
   text-shadow:
-    0 0 15px #ed65ff,
-    0 2px 3px #350a60;
+    0 0 3px #fff8c9,
+    0 0 8px #ffce32,
+    0 0 var(--combo-glow, 22px) #ff9a20;
+  color: #fff5b5;
+  -webkit-text-stroke: 0.4px #ffe572;
 }
 .reward {
   font-size: 34px;
   font-weight: 950;
   color: #fff;
   text-shadow:
-    0 0 3px #4924b6,
-    0 0 10px #b67cff,
-    0 0 22px #df72ff;
+    0 0 2px #fff,
+    0 0 5px #458bff,
+    0 0 12px #735bff,
+    0 0 24px #ad65ff;
+  -webkit-text-stroke: 1px #7fc4ff;
   z-index: 4;
 }
 .level-banner {
@@ -744,17 +727,63 @@ input[type='range'] {
   left: 0;
   width: 100%;
   text-align: center;
-  padding: 8px;
-  font-size: 28px;
+  padding: 8px 0;
+  font-size: clamp(28px, 8vw, 44px);
+  line-height: 1.2;
   font-weight: 950;
-  color: #fff4a2;
+  color: #fff7b0;
+  -webkit-text-stroke: 0.6px #ffe44e;
   text-shadow:
-    0 0 5px #ffb500,
-    0 0 20px #ff9e00;
-  background: linear-gradient(90deg, transparent, #ffd44433, transparent);
+    0 0 3px #ffffd8,
+    0 0 8px #ffd21a,
+    0 0 20px #ffb300,
+    0 0 36px #ff9c00;
   opacity: 0;
   pointer-events: none;
   z-index: 6;
+}
+.level-banner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -45% -2%;
+  background: radial-gradient(ellipse, #ffc82c45, #ffbb0012 45%, transparent 70%);
+}
+.level-beam {
+  position: absolute;
+  top: 7%;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #fffadf 0%,
+    #ffe45a88 8%,
+    #ffd12b22 35%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.level-beam::after {
+  content: '';
+  position: absolute;
+  inset: 49% 0;
+  background: linear-gradient(90deg, transparent, #fff3ad, #ffce37, transparent);
+  box-shadow: 0 0 8px #ffd645;
+}
+#level-refill {
+  position: absolute;
+  bottom: -1px;
+  width: 80px;
+  height: 4px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffb725, #fff9bc);
+  box-shadow: 0 0 8px #ffe958;
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
 }
 .loss-title {
   position: absolute;
@@ -818,6 +847,9 @@ input[type='range'] {
   }
   #level-progress {
     width: 74px;
+  }
+  #level-refill {
+    width: 70px;
   }
   .hud output,
   #score {

@@ -330,6 +330,7 @@ test('level-up and game-over presentation evidence', async ({ page, isMobile }, 
       const animation = node.getAnimations().find((a) => a.playState === 'running');
       if (!animation) return false;
       animation.pause();
+      animation.currentTime = 600;
       return true;
     }),
   ).toBe(true);
