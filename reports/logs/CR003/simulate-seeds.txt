@@ -1,0 +1,13 @@
+
+> simulate:seeds
+> bash scripts/simulate-seeds.sh
+
+
+ RUN  v5.1.1 C:/Users/ikech/projects/prismline
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 1 skipped (2)
+   Start at  10:41:26
+   Duration  595ms (transform 46%, import 40%, worker 7%, tests 7%)
+
