@@ -10,7 +10,9 @@
  */
 import {
   BOARD_HEIGHT,
+  MAX_SPECIALS,
   rejectionStatus,
+  UNLOCK_ROWS_CAP,
   validateRowDefinition,
   type AdvanceRowCommand,
   type Bar,
@@ -64,21 +66,46 @@ const isPrngState = (p: unknown): p is PrngState => {
   );
 };
 
-/** Asks the source for the next preview and checks it (02 R06 grammar, PRNG state shape). */
+/** Run context the preview source receives (CR-004 §7.2, ADR-0020). */
+export interface PreviewContext {
+  readonly level: number;
+  readonly unlockRows: number;
+  readonly guardianCharges: 0 | 1;
+}
+
+/**
+ * Asks the source for the next preview and checks it: 02 R06 grammar, PRNG state shape,
+ * and the special limits against the resolved board (CR-004 S-3, S-4, S-5).
+ */
 export function nextPreview(
   source: PreviewSource,
   previewId: number,
   turnNumber: number,
   bars: readonly Bar[],
   prngState: PrngState,
+  context: PreviewContext,
 ): { readonly row: RowDefinition; readonly prngState: PrngState } {
-  const response = source({ previewId, turnNumber, bars, prngState });
+  const response = source({ previewId, turnNumber, bars, prngState, ...context });
   const row: RowDefinition = {
     previewId,
-    bars: response.bars.map(({ x, length, styleId }) => ({ x, length, styleId })),
+    bars: response.bars.map(({ x, length, styleId, special }) => ({
+      x,
+      length,
+      styleId,
+      ...(special === undefined ? {} : { special }),
+    })),
   };
   const checked = validateRowDefinition(row, 'preview');
   if (!checked.ok) throw new PreviewSourceError(checked.issues.join('; '));
+  const kinds = [...bars, ...row.bars].flatMap((b) => (b.special === undefined ? [] : [b.special]));
+  const guardians = kinds.filter((k) => k === 'guardian').length;
+  if (
+    kinds.length > MAX_SPECIALS ||
+    guardians > 1 ||
+    (context.guardianCharges === 1 && guardians > 0)
+  ) {
+    throw new PreviewSourceError('preview would break the special limits (CR-004 S-4, S-5)');
+  }
   if (!isPrngState(response.prngState)) {
     throw new PreviewSourceError('preview source returned an invalid PRNG state');
   }
@@ -130,6 +157,8 @@ export function playTurn(
     y: LAST_Y,
     length: s.length,
     styleId: s.styleId,
+    ...(s.special === undefined ? {} : { special: s.special }),
+    ...(s.special === 'bounty' ? { bountyAge: 0 } : {}),
   }));
   t.emit('RowInserted', { previewId: preview.previewId, bars: inserted });
   return { bars: settle([...current, ...inserted], t), inserted };
@@ -139,7 +168,7 @@ export function playTurn(
 function resolveTurn(state: GameState, action: Action, source: PreviewSource): MoveResult {
   const preview = state.nextRow;
   if (preview === null) throw new EngineStateError('a READY state must have a locked preview');
-  const t = new Transcript(state.turnNumber + 1, state.score);
+  const t = new Transcript(state.turnNumber + 1, state.score, true, state.guardianCharges);
   t.emit('TurnStarted', { turnNumber: t.turn });
   const { bars, inserted } = playTurn(state.bars, action, preview, state.nextBarId, t);
 
@@ -169,7 +198,11 @@ function resolveTurn(state: GameState, action: Action, source: PreviewSource): M
     return { status: 'accepted', state: over, events: t.events, rejection: null };
   }
 
-  const next = nextPreview(source, state.nextPreviewId, t.turn, bars, state.prngState);
+  const next = nextPreview(source, state.nextPreviewId, t.turn, bars, state.prngState, {
+    level,
+    unlockRows: Math.min(UNLOCK_ROWS_CAP, state.unlockBaseRows + rowsClearedTotal),
+    guardianCharges: state.guardianCharges,
+  });
   t.emit('PreviewLocked', { previewId: next.row.previewId, rowDefinition: next.row });
   const ready: GameState = {
     ...common,

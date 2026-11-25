@@ -176,6 +176,9 @@ describe('seeded preview source', () => {
     turnNumber: 3,
     bars: r12State().bars,
     prngState: seedPrng(seed),
+    level: 1,
+    unlockRows: 0,
+    guardianCharges: 0 as const,
   });
 
   it('is deterministic, grammar-valid, colours cyclically, and advances the PRNG', () => {

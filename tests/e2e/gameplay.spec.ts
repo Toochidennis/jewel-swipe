@@ -268,6 +268,7 @@ test.describe('real input and authoritative engine parity', () => {
       seed: 1,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
+      unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
     });
     expect(start.status).toBe('accepted');
     const save = { ...start.state, bars: [] };

@@ -104,7 +104,7 @@ describe('replays starting from NewRun (seeded)', () => {
   const finalState = (): Json => ({ ...readyState(), runId: 'run-0001' });
   const replay = (): Json => ({
     fixtureId: 'replay.sample-seeded',
-    contractsVersion: '2.0.0',
+    contractsVersion: '3.0.0',
     kind: 'replay',
     normative: false,
     specRefs: ['02 R10'],
@@ -120,8 +120,9 @@ describe('replays starting from NewRun (seeded)', () => {
             type: 'NewRun',
             runId: 'run-0001',
             seed: 1,
-            rulesVersion: '2.1',
-            balanceVersion: '2.1',
+            rulesVersion: '2.2',
+            balanceVersion: '2.2',
+            unlockBaseRows: 0,
           },
           status: 'accepted',
           events: [locked()],

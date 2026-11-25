@@ -154,7 +154,7 @@ describe('rejection precedence (CONTRACT_V0 §4: first failing check wins)', () 
     expect(validateSubmitMove(state, { ...submit(state, 1, 1), runId: 'x' })?.reason).toBe(
       'UNSUPPORTED_VERSION',
     );
-    for (const change of [{ balanceVersion: '9.9' }, { schemaVersion: 2 }]) {
+    for (const change of [{ balanceVersion: '9.9' }, { schemaVersion: 1 }]) {
       const s = { ...stateWith(TWO_BARS), ...change } as GameState;
       expect(validateSubmitMove(s, submit(s, 1, 1))?.reason).toBe('UNSUPPORTED_VERSION');
       expect(validateAdvanceRow(s, advance(s))?.reason).toBe('UNSUPPORTED_VERSION');

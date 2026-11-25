@@ -1,6 +1,6 @@
 {
   "fixtureId": "replay.seeded-s1-start",
-  "contractsVersion": "2.0.0",
+  "contractsVersion": "3.0.0",
   "kind": "replay",
   "normative": false,
   "specRefs": ["02 R10", "11 RNG-01", "11 RNG-03", "11 RNG-04", "03 C", "03 D"],
@@ -16,8 +16,9 @@
           "type": "NewRun",
           "runId": "golden-s1",
           "seed": 1,
-          "rulesVersion": "2.1",
-          "balanceVersion": "2.1"
+          "rulesVersion": "2.2",
+          "balanceVersion": "2.2",
+          "unlockBaseRows": 0
         },
         "status": "accepted",
         "events": [
@@ -55,7 +56,7 @@
             }
           }
         ],
-        "stateChecksum": "b2642b3a"
+        "stateChecksum": "4f3a478f"
       },
       {
         "command": {
@@ -67,7 +68,7 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "b2642b3a"
+        "stateChecksum": "4f3a478f"
       },
       {
         "command": {
@@ -79,7 +80,7 @@
         },
         "status": "no_op",
         "events": [],
-        "stateChecksum": "b2642b3a"
+        "stateChecksum": "4f3a478f"
       },
       {
         "command": {
@@ -89,7 +90,7 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "b2642b3a"
+        "stateChecksum": "4f3a478f"
       },
       {
         "command": {
@@ -206,7 +207,7 @@
             }
           }
         ],
-        "stateChecksum": "e2f3f991"
+        "stateChecksum": "dad2aaa6"
       },
       {
         "command": {
@@ -325,7 +326,7 @@
             }
           }
         ],
-        "stateChecksum": "e083c86f"
+        "stateChecksum": "95b53354"
       },
       {
         "command": {
@@ -517,7 +518,7 @@
             }
           }
         ],
-        "stateChecksum": "0fc1226d"
+        "stateChecksum": "703db904"
       },
       {
         "command": {
@@ -631,7 +632,7 @@
             }
           }
         ],
-        "stateChecksum": "cd3a184f"
+        "stateChecksum": "c3fabc84"
       },
       {
         "command": {
@@ -799,7 +800,7 @@
             }
           }
         ],
-        "stateChecksum": "2f94dfe7"
+        "stateChecksum": "6a451b90"
       },
       {
         "command": {
@@ -982,7 +983,8 @@
               "waveIndex": 1,
               "rowIndices": [8],
               "removedBarIds": [20, 21, 26, 27],
-              "pointsAwarded": 8
+              "pointsAwarded": 8,
+              "specials": []
             }
           },
           {
@@ -1199,7 +1201,7 @@
             }
           }
         ],
-        "stateChecksum": "d2fe487f"
+        "stateChecksum": "8996d5d0"
       },
       {
         "command": {
@@ -1318,7 +1320,7 @@
             }
           }
         ],
-        "stateChecksum": "50b25d8a"
+        "stateChecksum": "49758603"
       },
       {
         "command": {
@@ -1434,7 +1436,7 @@
             }
           }
         ],
-        "stateChecksum": "b02a9df3"
+        "stateChecksum": "86b17c46"
       },
       {
         "command": {
@@ -1612,7 +1614,8 @@
               "waveIndex": 1,
               "rowIndices": [4],
               "removedBarIds": [8, 11, 15, 18, 19],
-              "pointsAwarded": 8
+              "pointsAwarded": 8,
+              "specials": []
             }
           },
           {
@@ -1778,7 +1781,8 @@
               "waveIndex": 2,
               "rowIndices": [6],
               "removedBarIds": [9, 17, 25, 28, 30, 31],
-              "pointsAwarded": 24
+              "pointsAwarded": 24,
+              "specials": []
             }
           },
           {
@@ -1939,7 +1943,8 @@
               "waveIndex": 3,
               "rowIndices": [7],
               "removedBarIds": [13, 22, 29, 32, 34, 35],
-              "pointsAwarded": 40
+              "pointsAwarded": 40,
+              "specials": []
             }
           },
           {
@@ -2121,7 +2126,7 @@
             }
           }
         ],
-        "stateChecksum": "3526c13a"
+        "stateChecksum": "108bf2c1"
       },
       {
         "command": {
@@ -2261,7 +2266,7 @@
             }
           }
         ],
-        "stateChecksum": "ef7b9561"
+        "stateChecksum": "f30e6176"
       },
       {
         "command": {
@@ -2398,7 +2403,7 @@
             }
           }
         ],
-        "stateChecksum": "c1d284a8"
+        "stateChecksum": "1acdc863"
       },
       {
         "command": {
@@ -2512,7 +2517,7 @@
             }
           }
         ],
-        "stateChecksum": "cf10e52a"
+        "stateChecksum": "61b46b45"
       },
       {
         "command": {
@@ -2616,7 +2621,7 @@
             }
           }
         ],
-        "stateChecksum": "d4b39db3"
+        "stateChecksum": "12376f2c"
       },
       {
         "command": {
@@ -2626,13 +2631,13 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "d4b39db3"
+        "stateChecksum": "12376f2c"
       }
     ],
     "finalState": {
-      "schemaVersion": 1,
-      "rulesVersion": "2.1",
-      "balanceVersion": "2.1",
+      "schemaVersion": 2,
+      "rulesVersion": "2.2",
+      "balanceVersion": "2.2",
       "runId": "golden-s1",
       "seed": 1,
       "prngState": {
@@ -2880,7 +2885,9 @@
       "level": 1,
       "gameOverReason": "TOP_ROW_OCCUPIED",
       "nextBarId": 55,
-      "nextPreviewId": 14
+      "nextPreviewId": 14,
+      "unlockBaseRows": 0,
+      "guardianCharges": 0
     }
   }
 }

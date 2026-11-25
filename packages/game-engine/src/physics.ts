@@ -88,6 +88,7 @@ export function settle(bars: readonly Bar[], t: Transcript): readonly Bar[] {
     t.clearWave(
       rows,
       cleared.map((b) => b.id),
+      cleared.flatMap((b) => (b.special === undefined ? [] : [{ blockId: b.id, kind: b.special }])),
     );
     current = fall(
       current.filter((b) => !rows.includes(b.y)),

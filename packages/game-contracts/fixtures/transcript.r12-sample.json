@@ -1,6 +1,6 @@
 {
   "fixtureId": "transcript.r12-sample",
-  "contractsVersion": "2.0.0",
+  "contractsVersion": "3.0.0",
   "kind": "transcript",
   "normative": false,
   "specRefs": ["02 R12", "02 R09", "02 R07", "04 F"],
@@ -8,18 +8,38 @@
   "notes": "Spec-derived: B moves 2->4, D falls 8->9 in one tick, row 9 clears as wave 1 removing A, B, C, D for 8 points (CR-003; 100 under the superseded 02 R07); then the locked preview inserts with no further falls or clears. SAMPLE: bar IDs 5-7 for the inserted row, the next preview (id 2), and event placement choices proposed in CONTRACT_V0.md. Not a golden Gate 2 fixture.",
   "data": {
     "events": [
-      { "type": "TurnStarted", "turn": 1, "sequence": 0, "payload": { "turnNumber": 1 } },
+      {
+        "type": "TurnStarted",
+        "turn": 1,
+        "sequence": 0,
+        "payload": {
+          "turnNumber": 1
+        }
+      },
       {
         "type": "MoveCommitted",
         "turn": 1,
         "sequence": 1,
-        "payload": { "blockId": 2, "fromX": 2, "toX": 4 }
+        "payload": {
+          "blockId": 2,
+          "fromX": 2,
+          "toX": 4
+        }
       },
       {
         "type": "BarsFell",
         "turn": 1,
         "sequence": 2,
-        "payload": { "tickNumber": 1, "moves": [{ "blockId": 4, "fromY": 8, "toY": 9 }] }
+        "payload": {
+          "tickNumber": 1,
+          "moves": [
+            {
+              "blockId": 4,
+              "fromY": 8,
+              "toY": 9
+            }
+          ]
+        }
       },
       {
         "type": "RowsCleared",
@@ -29,20 +49,29 @@
           "waveIndex": 1,
           "rowIndices": [9],
           "removedBarIds": [1, 2, 3, 4],
-          "pointsAwarded": 8
+          "pointsAwarded": 8,
+          "specials": []
         }
       },
       {
         "type": "ScoreChanged",
         "turn": 1,
         "sequence": 4,
-        "payload": { "from": 0, "to": 8, "delta": 8 }
+        "payload": {
+          "from": 0,
+          "to": 8,
+          "delta": 8
+        }
       },
       {
         "type": "BoardShiftedUp",
         "turn": 1,
         "sequence": 5,
-        "payload": { "barIds": [], "fromRows": [], "toRows": [] }
+        "payload": {
+          "barIds": [],
+          "fromRows": [],
+          "toRows": []
+        }
       },
       {
         "type": "RowInserted",
@@ -51,9 +80,27 @@
         "payload": {
           "previewId": 1,
           "bars": [
-            { "id": 5, "x": 0, "y": 9, "length": 1, "styleId": 4 },
-            { "id": 6, "x": 2, "y": 9, "length": 3, "styleId": 0 },
-            { "id": 7, "x": 6, "y": 9, "length": 2, "styleId": 1 }
+            {
+              "id": 5,
+              "x": 0,
+              "y": 9,
+              "length": 1,
+              "styleId": 4
+            },
+            {
+              "id": 6,
+              "x": 2,
+              "y": 9,
+              "length": 3,
+              "styleId": 0
+            },
+            {
+              "id": 7,
+              "x": 6,
+              "y": 9,
+              "length": 2,
+              "styleId": 1
+            }
           ]
         }
       },
@@ -66,8 +113,16 @@
           "rowDefinition": {
             "previewId": 2,
             "bars": [
-              { "x": 0, "length": 2, "styleId": 2 },
-              { "x": 3, "length": 4, "styleId": 3 }
+              {
+                "x": 0,
+                "length": 2,
+                "styleId": 2
+              },
+              {
+                "x": 3,
+                "length": 4,
+                "styleId": 3
+              }
             ]
           }
         }

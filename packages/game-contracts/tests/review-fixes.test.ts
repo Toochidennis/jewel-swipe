@@ -59,6 +59,7 @@ describe('X-02 / R-04: sparse arrays and non-plain values', () => {
             rowIndices: new Array(1),
             removedBarIds: [1],
             pointsAwarded: 100,
+            specials: [],
           }),
         ),
       ),

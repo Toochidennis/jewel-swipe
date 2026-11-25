@@ -36,6 +36,7 @@ export {
   type PreviewSource,
 } from './preview';
 export { GravityLimitError } from './physics';
+export { unlockedKinds, unlockRows } from './unlocks';
 export {
   drawCandidates,
   drawRow,

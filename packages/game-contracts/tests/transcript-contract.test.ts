@@ -23,6 +23,7 @@ const r12Turn = (): Json[] =>
       rowIndices: [9],
       removedBarIds: [1, 2, 3, 4],
       pointsAwarded: 8,
+      specials: [],
     }),
     ev('ScoreChanged', { from: 0, to: 8, delta: 8 }),
     ev('BoardShiftedUp', { barIds: [], fromRows: [], toRows: [] }),
@@ -80,7 +81,13 @@ describe('F-01: every wave needs a gravity tick since the action, the insertion 
     e.splice(
       5,
       0,
-      ev('RowsCleared', { waveIndex: 2, rowIndices: [8], removedBarIds: [9], pointsAwarded: 24 }),
+      ev('RowsCleared', {
+        waveIndex: 2,
+        rowIndices: [8],
+        removedBarIds: [9],
+        pointsAwarded: 24,
+        specials: [],
+      }),
       ev('ScoreChanged', { from: 8, to: 32, delta: 24 }),
     );
     expect(issues(validateTranscript(numbered(e)))).toContain(
@@ -98,6 +105,7 @@ describe('F-01: every wave needs a gravity tick since the action, the insertion 
         rowIndices: [9],
         removedBarIds: [5, 6, 7],
         pointsAwarded: 24,
+        specials: [],
       }),
       ev('ScoreChanged', { from: 8, to: 32, delta: 24 }),
     );
@@ -160,7 +168,7 @@ describe('replay fixtures', () => {
   };
   const replay = (): Json => ({
     fixtureId: 'replay.sample',
-    contractsVersion: '2.0.0',
+    contractsVersion: '3.0.0',
     kind: 'replay',
     normative: false,
     specRefs: ['02 R12'],

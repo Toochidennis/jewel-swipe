@@ -1,10 +1,14 @@
 {
   "fixtureId": "command.advance-row-sample",
-  "contractsVersion": "2.0.0",
+  "contractsVersion": "3.0.0",
   "kind": "command",
   "normative": false,
   "specRefs": ["02 R08", "04 D"],
   "description": "SAMPLE AdvanceRow command (accepted only when the READY board has zero legal slides).",
   "notes": "See docs/prismline/analysis/DEADLOCK_ANALYSIS.md: this is only acceptable on an empty board.",
-  "data": { "type": "AdvanceRow", "runId": "run-0001", "expectedTurn": 3 }
+  "data": {
+    "type": "AdvanceRow",
+    "runId": "run-0001",
+    "expectedTurn": 3
+  }
 }

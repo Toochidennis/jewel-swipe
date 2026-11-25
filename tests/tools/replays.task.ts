@@ -142,8 +142,9 @@ function seededRun(
     type: 'NewRun',
     runId,
     seed,
-    rulesVersion: '2.1',
-    balanceVersion: '2.1',
+    rulesVersion: '2.2',
+    balanceVersion: '2.2',
+    unlockBaseRows: 0,
   });
   const steps = [opening.step];
   let state = opening.state;

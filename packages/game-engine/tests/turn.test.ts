@@ -61,7 +61,13 @@ describe('CLR-02 / R12: the constructed drop-fill example', () => {
       ['BarsFell', { tickNumber: 1, moves: [{ blockId: 4, fromY: 8, toY: 9 }] }],
       [
         'RowsCleared',
-        { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 8 },
+        {
+          waveIndex: 1,
+          rowIndices: [9],
+          removedBarIds: [1, 2, 3, 4],
+          pointsAwarded: 8,
+          specials: [],
+        },
       ],
       ['ScoreChanged', { from: 0, to: 8, delta: 8 }],
       ['BoardShiftedUp', { barIds: [], fromRows: [], toRows: [] }],
@@ -108,7 +114,13 @@ describe('CLR-04 / INS-02: a pre-insertion wave, then an upper bar drops into th
       ['BarsFell', { tickNumber: 1, moves: [{ blockId: 4, fromY: 8, toY: 9 }] }],
       [
         'RowsCleared',
-        { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2, 3, 4], pointsAwarded: 8 },
+        {
+          waveIndex: 1,
+          rowIndices: [9],
+          removedBarIds: [1, 2, 3, 4],
+          pointsAwarded: 8,
+          specials: [],
+        },
       ],
       ['ScoreChanged', { from: 0, to: 8, delta: 8 }],
       ['BarsFell', { tickNumber: 2, moves: [{ blockId: 5, fromY: 8, toY: 9 }] }],
@@ -127,7 +139,13 @@ describe('CLR-04 / INS-02: a pre-insertion wave, then an upper bar drops into th
       // CR-003: the turn earns 8 × 2 rows × 2 waves = 32, so wave 2 adds 24
       [
         'RowsCleared',
-        { waveIndex: 2, rowIndices: [9], removedBarIds: [5, 6, 7], pointsAwarded: 24 },
+        {
+          waveIndex: 2,
+          rowIndices: [9],
+          removedBarIds: [5, 6, 7],
+          pointsAwarded: 24,
+          specials: [],
+        },
       ],
       ['ScoreChanged', { from: 8, to: 32, delta: 24 }],
       ['PreviewLocked', { previewId: 2, rowDefinition: { previewId: 2, bars: NEXT } }],
@@ -153,7 +171,13 @@ describe('INS-03: temporary top contact resolved by the turn survives', () => {
     expect(shifted?.payload).toMatchObject({ toRows: [8, 7, 6, 5, 4, 3, 2, 1, 0, 8] });
     const waves = result.events.filter((e) => e.type === 'RowsCleared');
     expect(waves.map((w) => w.payload)).toEqual([
-      { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 11, 12, 13], pointsAwarded: 8 },
+      {
+        waveIndex: 1,
+        rowIndices: [9],
+        removedBarIds: [1, 11, 12, 13],
+        pointsAwarded: 8,
+        specials: [],
+      },
     ]);
     // the column unzips one bar per tick (9 ticks), then drops again after the clear (8 ticks)
     expect(result.events.filter((e) => e.type === 'BarsFell')).toHaveLength(17);
@@ -316,6 +340,10 @@ describe('the preview source (ADR-0013)', () => {
         turnNumber: 1,
         bars: result.state.bars,
         prngState: before.prngState,
+        // CR-004 §7.2: the run context (level after the turn, unlock rows, Guardian charge)
+        level: 1,
+        unlockRows: 1,
+        guardianCharges: 0,
       },
     ]);
     expect(result.state.prngState).toEqual(prngState);
