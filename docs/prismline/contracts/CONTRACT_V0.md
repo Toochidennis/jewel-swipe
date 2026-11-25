@@ -131,7 +131,7 @@ The validator checks structure and numbering, not physics. Whether the falls and
 |---|---|---|
 | `state.r12-ready` | no (bars are from 02 R12; seed, PRNG and preview are samples) | R12 starting board |
 | `command.r12-slide-b` | **yes** (relative to `state.r12-ready`'s id assignment) | R12 move: B 2→4 |
-| `transcript.r12-sample` | no | R12 turn: B moves, D falls, row 9 clears for 100 (from the spec); then a sample insertion and preview |
+| `transcript.r12-sample` | no | R12 turn: B moves, D falls, row 9 clears for 8 (CR-003; the spec R12 example says 100 under the superseded R07); then a sample insertion and preview |
 | `state.game-over-sample`, `command.new-run-sample`, `command.advance-row-sample` | no | schema samples |
 
 Golden replays (`replay.*.json`): the five Gate 2 scenarios are **normative** (fixture previews, physics from the spec; regenerated for 1.0.0 with physics proven unchanged). `replay.seeded-s1-start` and `replay.seeded-s3-game-over` are seeded engine baselines (not normative: generator output, not spec values).
