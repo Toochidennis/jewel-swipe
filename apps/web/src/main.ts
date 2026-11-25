@@ -61,7 +61,13 @@ declare global {
       captureHeld(): boolean;
       lastPlaybackMs(): number;
       lastPlaybackStages(): { event: string; startMs: number; durationMs: number }[];
-      audioStatus(): { unlocked: boolean; cuesPlayed: number; musicPlaying: boolean };
+      audioStatus(): {
+        unlocked: boolean;
+        cuesPlayed: number;
+        musicPlaying: boolean;
+        musicReady: boolean;
+        musicPreparationMs: number;
+      };
       fps(): number;
       playbackStage(): string;
       getPresentation(): { id: number; x: number; y: number }[];
@@ -97,6 +103,8 @@ if (import.meta.env.DEV) {
       unlocked: shell.sound.scheduler.unlocked,
       cuesPlayed: shell.sound.cuesPlayed,
       musicPlaying: shell.sound.musicPlaying,
+      musicReady: shell.sound.musicReady,
+      musicPreparationMs: shell.sound.musicPreparationMs,
     }),
     fps: () => scene.fps(),
     playbackStage: () => scene.playbackStage(),

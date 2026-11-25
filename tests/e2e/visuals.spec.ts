@@ -321,26 +321,44 @@ test('level-up and game-over presentation evidence', async ({ page, isMobile }, 
     0,
   );
   await restore(page, { ...initial, rowsClearedTotal: 9, score: teachingPoints * 9 });
+  // Catch the real animation when LevelChanged is presented, before later stages finish.
+  await page.locator('#level-banner').evaluate((node) => {
+    const observer = new MutationObserver(() => {
+      const animation = node.getAnimations().find((a) => a.playState === 'running');
+      if (!animation) return;
+      Reflect.set(
+        window,
+        '__levelBannerDuringPlayback',
+        Reflect.get(window, '__prismline').isBusy(),
+      );
+      animation.pause();
+      animation.currentTime = 600;
+      observer.disconnect();
+    });
+    observer.observe(node, { childList: true });
+  });
   await drag(page, { blockId: 2, targetX: 4 }, isMobile);
+  await page.waitForFunction(() => Reflect.get(window, '__levelBannerDuringPlayback') === true);
   await idle(page);
   expect((await read(page)).events.some((event) => event.type === 'LevelChanged')).toBe(true);
   await expect(page.locator('#level')).toHaveText('2');
   expect(
     await page.locator('#level-banner').evaluate((node) => {
-      const animation = node.getAnimations().find((a) => a.playState === 'running');
-      if (!animation) return false;
-      animation.pause();
-      animation.currentTime = 600;
-      return true;
+      return (
+        node.getAnimations().some((a) => a.playState === 'paused') &&
+        Number(getComputedStyle(node).opacity) === 1 &&
+        getComputedStyle(node).pointerEvents === 'none'
+      );
     }),
   ).toBe(true);
   await shot(page, info, 'level-up');
-  await page
-    .locator('#level-banner')
-    .evaluate((node) => node.getAnimations().forEach((a) => a.play()));
+  // Leave the captured banner visible: it must not intercept the next real drag.
   const levelTurn = await read(page);
   await drag(page, required(levelTurn.moves[0]), isMobile);
   expect((await read(page)).state.turnNumber).toBe(levelTurn.state.turnNumber + 1);
+  await page
+    .locator('#level-banner')
+    .evaluate((node) => node.getAnimations().forEach((a) => a.cancel()));
   await idle(page);
   const engine = createEngine();
   let state = initial;

@@ -1,31 +1,9 @@
-/** Original eight-bar, 100 BPM plucked constellation. No samples or external assets. */
+/** Offline source for music.wav: original eight-bar, 100 BPM plucked constellation. */
 export function synthesizeMusic(sampleRate: number): Float32Array<ArrayBuffer> {
   const work = musicChunks(sampleRate);
   let step = work.next();
   while (!step.done) step = work.next();
   return step.value;
-}
-
-/** Yield before doing any synthesis, then spend at most a few ms in each idle slice. */
-export async function synthesizeMusicAsync(
-  sampleRate: number,
-  idle: () => Promise<void> = () =>
-    new Promise((resolve) => {
-      if (typeof requestIdleCallback === 'function')
-        requestIdleCallback(() => resolve(), { timeout: 100 });
-      else setTimeout(resolve, 0);
-    }),
-): Promise<Float32Array<ArrayBuffer>> {
-  await idle();
-  const work = musicChunks(sampleRate);
-  for (;;) {
-    const start = performance.now();
-    do {
-      const step = work.next();
-      if (step.done) return step.value;
-    } while (performance.now() - start < 3);
-    await idle();
-  }
 }
 
 function* musicChunks(sampleRate: number): Generator<void, Float32Array<ArrayBuffer>> {

@@ -1,4 +1,4 @@
-import { synthesizeMusicAsync } from './music';
+import { fetchMusic, loadMusic } from './loop';
 import type { Preferences } from '../settings';
 export type Cue =
   | 'select'
@@ -80,8 +80,13 @@ export class Sound {
   private sources = new Set<AudioScheduledSourceNode>();
   private musicGain?: GainNode;
   private musicBuffer?: AudioBuffer;
+  private musicData?: Promise<ArrayBuffer | undefined>;
   private musicRendering = false;
   private musicSource: AudioBufferSourceNode | undefined;
+  musicPreparationMs = 0;
+  get musicReady(): boolean {
+    return !!this.musicBuffer;
+  }
   get musicPlaying(): boolean {
     return (
       !!this.musicSource &&
@@ -123,6 +128,8 @@ export class Sound {
     }
   };
   attach(): void {
+    if (!this.preferences.value.music.muted && this.preferences.value.music.volume)
+      this.musicData = fetchMusic().catch(() => undefined);
     document.addEventListener('pointerdown', this.gesture, true);
     document.addEventListener('keydown', this.gesture, true);
     document.addEventListener('visibilitychange', () => {
@@ -164,10 +171,11 @@ export class Sound {
     if (!this.musicBuffer) {
       if (!this.musicRendering) {
         this.musicRendering = true;
-        void synthesizeMusicAsync(context.sampleRate)
-          .then((samples) => {
-            this.musicBuffer = context.createBuffer(1, samples.length, context.sampleRate);
-            this.musicBuffer.copyToChannel(samples, 0);
+        const started = performance.now();
+        void loadMusic(context, this.musicData)
+          .then((buffer) => {
+            this.musicBuffer = buffer;
+            this.musicPreparationMs = performance.now() - started;
             this.startMusic();
           })
           .catch(() => {})

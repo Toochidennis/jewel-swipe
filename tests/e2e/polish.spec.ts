@@ -244,13 +244,17 @@ test('music source stops on hidden tab and resumes only after Resume', async ({ 
   await page.locator('#game-surface').click({ position: { x: 10, y: 10 } });
   await expect
     .poll(
-      async () => ({
-        sources: await sources(),
-        audio: await page.evaluate(() => Reflect.get(window, '__prismline').audioStatus()),
-      }),
-      { timeout: 30_000 },
+      () =>
+        page.evaluate(() => ({
+          sources: Reflect.get(window, '__musicSources').size,
+          audio: Reflect.get(window, '__prismline').audioStatus(),
+        })),
+      { timeout: 5000, intervals: [25, 50, 100] },
     )
-    .toMatchObject({ sources: 1 });
+    .toMatchObject({ sources: 1, audio: { musicReady: true, musicPlaying: true } });
+  expect(
+    await page.evaluate(() => Reflect.get(window, '__prismline').audioStatus().musicPreparationMs),
+  ).toBeLessThan(2000);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));

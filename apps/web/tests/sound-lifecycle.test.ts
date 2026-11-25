@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { Sound } from '../src/audio/sound';
 import { Preferences } from '../src/settings';
+import { fetchMusic } from '../src/audio/loop';
 
-vi.mock('../src/audio/music', () => ({
-  synthesizeMusicAsync: vi.fn(async () => new Float32Array(100)),
+vi.mock('../src/audio/loop', () => ({
+  fetchMusic: vi.fn(async () => new ArrayBuffer(0)),
+  loadMusic: vi.fn(async () => ({ length: 100 })),
 }));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -46,16 +48,21 @@ it('starts once, stops the source on pause/hide, and restarts after Resume witho
   );
   const prefs = new Preferences({ getItem: () => null, setItem: vi.fn() }, false);
   const sound = new Sound(prefs);
+  expect(sound.musicReady).toBe(false);
   sound.attach();
+  expect(fetchMusic).toHaveBeenCalledOnce();
+  expect(context.createBufferSource).not.toHaveBeenCalled();
   sound.gesture({ isTrusted: true } as Event);
   expect(context.createBufferSource).not.toHaveBeenCalled();
   await vi.waitFor(() => expect(sound.musicPlaying).toBe(true));
+  expect(sound.musicReady).toBe(true);
   sound.volume();
   expect(sources).toHaveLength(1);
   sound.pause(true);
   expect(sources[0]?.stop).toHaveBeenCalledOnce();
   expect(sources[0]?.disconnect).toHaveBeenCalledOnce();
   expect(sound.musicPlaying).toBe(false);
+  expect(sound.musicReady).toBe(true);
   // Capture-phase pointerdown unlocks before the Resume click clears pause.
   sound.gesture({ isTrusted: true } as Event);
   await Promise.resolve();

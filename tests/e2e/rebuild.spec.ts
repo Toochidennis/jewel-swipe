@@ -56,11 +56,21 @@ test('cosmic phone composition and full-height selection lane', async ({
 });
 
 test('music waits for a gesture and has an independent persisted volume', async ({ page }) => {
+  // A busy renderer may offer no idle time. Music must still become ready promptly.
+  await page.addInitScript(() => {
+    window.requestIdleCallback = () => 0;
+  });
   await open(page);
   const audio = () => page.evaluate(() => Reflect.get(window, '__prismline').audioStatus());
   expect((await audio()).musicPlaying).toBe(false);
   await page.locator('#game-surface').click({ position: { x: 12, y: 12 } });
-  await expect.poll(async () => (await audio()).musicPlaying, { timeout: 15_000 }).toBe(true);
+  await expect.poll(audio, { timeout: 5000, intervals: [25, 50, 100] }).toMatchObject({
+    musicReady: true,
+    musicPlaying: true,
+  });
+  const ready = await audio();
+  expect(ready.musicPreparationMs).toBeLessThan(2000);
+  console.log('music readiness', ready);
   await page.locator('#settings').click();
   expect((await audio()).musicPlaying).toBe(false);
   await page.locator('#music-volume').fill('0');
