@@ -5,7 +5,7 @@
   "normative": false,
   "specRefs": ["02 R12", "02 R09", "02 R07", "04 F"],
   "description": "SAMPLE event transcript for the R12 move applied to state.r12-ready.",
-  "notes": "Spec-derived: B moves 2->4, D falls 8->9 in one tick, row 9 clears as wave 1 removing A, B, C, D for 100 points (02 R12, R07); then the locked preview inserts with no further falls or clears. SAMPLE: bar IDs 5-7 for the inserted row, the next preview (id 2), and event placement choices proposed in CONTRACT_V0.md. Not a golden Gate 2 fixture.",
+  "notes": "Spec-derived: B moves 2->4, D falls 8->9 in one tick, row 9 clears as wave 1 removing A, B, C, D for 8 points (CR-003; 100 under the superseded 02 R07); then the locked preview inserts with no further falls or clears. SAMPLE: bar IDs 5-7 for the inserted row, the next preview (id 2), and event placement choices proposed in CONTRACT_V0.md. Not a golden Gate 2 fixture.",
   "data": {
     "events": [
       { "type": "TurnStarted", "turn": 1, "sequence": 0, "payload": { "turnNumber": 1 } },
