@@ -10,6 +10,7 @@
  */
 import {
   BOARD_HEIGHT,
+  MAX_BOUNTY_AGE,
   MAX_SPECIALS,
   rejectionStatus,
   UNLOCK_ROWS_CAP,
@@ -23,6 +24,7 @@ import {
   type RowDefinition,
   type SubmitMoveCommand,
 } from '@prismline/game-contracts';
+import { EngineStateError } from './errors';
 import { enumerateLegalMoves, validateAdvanceRow, validateSubmitMove } from './movement';
 import { settle } from './physics';
 import { PreviewSourceError, type PreviewSource } from './preview';
@@ -31,10 +33,7 @@ import { Transcript } from './transcript';
 
 const LAST_Y = BOARD_HEIGHT - 1;
 
-/** The input state breaks the engine precondition (it doesn't satisfy validateGameState). */
-export class EngineStateError extends Error {
-  override readonly name = 'EngineStateError';
-}
+export { EngineStateError };
 
 export type Action =
   | { readonly kind: 'slide'; readonly blockId: number; readonly targetX: number }
@@ -164,13 +163,31 @@ export function playTurn(
   return { bars: settle([...current, ...inserted], t), inserted };
 }
 
+/**
+ * Bounty ageing (CR-004 §5.7, turn step 6): after the last settle, every Bounty that was on
+ * the board before this turn (`id < nextBarId`) and is below the cap ages by one.
+ */
+function ageBounties(bars: readonly Bar[], nextBarId: number, t: Transcript): readonly Bar[] {
+  const aged: { blockId: number; fromAge: number; toAge: number }[] = [];
+  const result = bars.map((b) => {
+    const age = b.bountyAge ?? MAX_BOUNTY_AGE;
+    if (b.special !== 'bounty' || b.id >= nextBarId || age >= MAX_BOUNTY_AGE) return b;
+    aged.push({ blockId: b.id, fromAge: age, toAge: age + 1 });
+    return { ...b, bountyAge: age + 1 };
+  });
+  if (aged.length > 0) t.emit('BountiesAged', { bars: aged });
+  return result;
+}
+
 /** Resolves one accepted action into the next state and its ordered events. */
 function resolveTurn(state: GameState, action: Action, source: PreviewSource): MoveResult {
   const preview = state.nextRow;
   if (preview === null) throw new EngineStateError('a READY state must have a locked preview');
   const t = new Transcript(state.turnNumber + 1, state.score, true, state.guardianCharges);
   t.emit('TurnStarted', { turnNumber: t.turn });
-  const { bars, inserted } = playTurn(state.bars, action, preview, state.nextBarId, t);
+  const played = playTurn(state.bars, action, preview, state.nextBarId, t);
+  const inserted = played.inserted;
+  const bars = ageBounties(played.bars, state.nextBarId, t);
 
   // Progression (02 R07, 03 B): level is display-only, from the run's cleared-row total.
   const rowsClearedTotal = state.rowsClearedTotal + t.rowsCleared;

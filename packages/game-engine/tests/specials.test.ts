@@ -78,12 +78,8 @@ describe('specials carried through a turn (CR-004 §8.1, WU1)', () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ level: 1, unlockRows: 1, guardianCharges: 0 });
     expect(validateGameState(result.state)).toMatchObject({ ok: true });
-    // The Effect Phase (WU2) is not built yet, so §8.3 V-2 still rejects the un-activated
-    // specials. WU2 turns this into `{ ok: true }`.
-    expect(validateTranscript(result.events)).toEqual({
-      ok: false,
-      issues: ["events[4]: depth-1 activations must equal the wave's cleared specials"],
-    });
+    // WU2: the cleared Spark and Bounty activate in the wave's Effect Phase (§8.3)
+    expect(validateTranscript(result.events)).toMatchObject({ ok: true });
   });
 
   it('passes the run unlock base into the request, capped at 27 (ADR-0020)', () => {
@@ -220,7 +216,7 @@ describe('Transcript.bonus (CR-004 §3.2)', () => {
   it('emits BonusAwarded for the current wave, then the matching ScoreChanged', () => {
     const t = new Transcript(4, 40);
     t.clearWave([9], [1, 2]);
-    t.bonus('spark', 1, 1, 16);
+    t.bonus('spark', 1, 1, 1, 16);
     expect(t.events.slice(-2).map((e) => [e.type, e.payload])).toEqual([
       ['BonusAwarded', { source: 'spark', blockId: 1, waveIndex: 1, basis: 1, points: 16 }],
       ['ScoreChanged', { from: 48, to: 64, delta: 16 }],

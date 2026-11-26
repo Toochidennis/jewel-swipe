@@ -5,6 +5,7 @@ import type {
   GameEvent,
   GameEventType,
 } from '@prismline/game-contracts';
+import { EngineStateError } from './errors';
 
 /** CR-003 (replaces 02 R07's wave formula): a turn earns 8 × rows cleared × clear waves. */
 export function turnPoints(rows: number, waves: number): number {
@@ -35,6 +36,8 @@ export class Transcript {
   rowsCleared = 0;
 
   guardianCharged = false;
+  /** `pointsAwarded` of the latest wave: P_k for a Surge in that wave's Effect Phase. */
+  lastWavePoints = 0;
 
   constructor(
     readonly turn: number,
@@ -61,6 +64,7 @@ export class Transcript {
   ): void {
     this.wave++;
     const points = waveDelta(this.rowsCleared, rowIndices.length, this.wave);
+    this.lastWavePoints = points;
     this.rowsCleared += rowIndices.length;
     this.emit('RowsCleared', {
       waveIndex: this.wave,
@@ -73,9 +77,21 @@ export class Transcript {
     this.score += points;
   }
 
-  /** A special's bonus (CR-004 §3.2): BonusAwarded, then its ScoreChanged. */
-  bonus(source: BonusSource, blockId: number | null, basis: number, points: number): void {
-    this.emit('BonusAwarded', { source, blockId, waveIndex: this.wave, basis, points });
+  /**
+   * A special's bonus (CR-004 §3.1–3.2): BonusAwarded, then its ScoreChanged. Bonuses are
+   * positive multiples of 8, which keeps F-03 true; anything else is an engine bug.
+   */
+  bonus(
+    source: BonusSource,
+    blockId: number | null,
+    waveIndex: number,
+    basis: number,
+    points: number,
+  ): void {
+    if (!(points > 0 && points % 8 === 0)) {
+      throw new EngineStateError(`bonus points must be a positive multiple of 8, got ${points}`);
+    }
+    this.emit('BonusAwarded', { source, blockId, waveIndex, basis, points });
     this.emit('ScoreChanged', { from: this.score, to: this.score + points, delta: points });
     this.score += points;
   }
