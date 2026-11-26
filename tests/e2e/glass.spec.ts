@@ -25,6 +25,9 @@ test('glass has a transmissive flat core, cut corners and hairline cell gaps', a
         rim: pixel(160, 3),
         side: pixel(2, 40),
         corner: pixel(2, 2),
+        upper: pixel(160, 17),
+        lower: pixel(160, 63),
+        innerRim: pixel(160, 8),
       };
     });
   });
@@ -36,7 +39,18 @@ test('glass has a transmissive flat core, cut corners and hairline cell gaps', a
     expect(required(p.rim[3])).toBeGreaterThan(240);
     expect(required(p.side[3])).toBeGreaterThan(240);
     expect(required(p.corner[3])).toBeLessThan(20);
+    const brightness = (rgba: number[]) => Math.max(...rgba.slice(0, 3));
+    expect(brightness(p.upper), 'no dark top band').toBeGreaterThan(brightness(p.centre));
+    expect(brightness(p.lower), 'core is darker than lower face').toBeGreaterThan(
+      brightness(p.centre),
+    );
+    expect(brightness(p.innerRim), 'luminous inner fresnel').toBeGreaterThan(230);
   }
+  const yellow = required(pixels[2]);
+  expect(required(yellow.upper[0])).toBeGreaterThan(235);
+  expect(required(yellow.upper[1])).toBeGreaterThan(170);
+  const red = required(pixels[1]);
+  expect(required(red.upper[0])).toBeGreaterThan(235);
 });
 
 // Validate a supported stack whose post-clear phase has bars entering on different

@@ -14,15 +14,15 @@ export class Effects {
         emitting: false,
         maxParticles: 128,
         lifespan: TIMING.normal.particleLife,
-        speed: { min: 120, max: 340 },
-        angle: { min: 205, max: 335 },
-        gravityY: 1300,
+        speed: { min: 260, max: 460 },
+        angle: { min: 185, max: 355 },
+        gravityY: 3600,
         scale: { min: 0.2, max: 0.42 },
         alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
         rotate: { start: -180, end: 540, random: true },
         blendMode: 'NORMAL',
       })
-      .setDepth(12);
+      .setDepth(-1);
     this.dust = scene.add
       .particles(0, 0, 'dot', {
         emitting: false,

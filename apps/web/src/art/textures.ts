@@ -161,18 +161,20 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
     canvas(`cracks-${length}`, length * CELL, CELL, (c) => {
       c.strokeStyle = '#ffffffcc';
       c.lineWidth = 1.1;
-      for (let cell = 0; cell < length; cell++) {
-        const x = cell * CELL;
+      const w = length * CELL;
+      // One asymmetric fracture network spans the body, including long bars.
+      for (let branch = 0; branch < 3; branch++) {
+        const x = w * (0.14 + branch * 0.27);
         c.beginPath();
-        c.moveTo(x + 10, 51);
-        c.lineTo(x + 31, 38);
-        c.lineTo(x + 45, 45);
-        c.lineTo(x + 62, 23);
-        c.lineTo(x + 70, 14);
-        c.moveTo(x + 31, 38);
-        c.lineTo(x + 26, 18);
-        c.moveTo(x + 45, 45);
-        c.lineTo(x + 53, 65);
+        const y = 30 + ((branch * 17) % 23);
+        c.moveTo(x, y);
+        c.lineTo(x + w * 0.12, y + 8);
+        c.lineTo(x + w * 0.23, 29 + ((branch * 11) % 20));
+        c.lineTo(Math.min(w - 10, x + w * 0.32), 15 + branch * 18);
+        c.moveTo(x + w * 0.12, y + 8);
+        c.lineTo(x + w * 0.08, 12 + branch * 24);
+        c.moveTo(x + w * 0.23, 29 + ((branch * 11) % 20));
+        c.lineTo(x + w * 0.19, 66 - branch * 21);
         c.stroke();
       }
     });

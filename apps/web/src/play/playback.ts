@@ -140,13 +140,13 @@ export class Playback {
                 await this.tween(
                   sprite,
                   { displayHeight: CELL - 1, y: f.to * CELL + 1 },
-                  16,
+                  16 * (t.fallMin / TIMING.normal.fallMin),
                   'Sine.easeOut',
                 );
                 await this.tween(
                   sprite,
                   { displayHeight: CELL, y: f.to * CELL },
-                  24,
+                  24 * (t.fallMin / TIMING.normal.fallMin),
                   'Sine.easeOut',
                 );
               }),

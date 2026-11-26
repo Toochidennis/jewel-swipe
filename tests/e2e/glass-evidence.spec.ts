@@ -192,7 +192,7 @@ test('section C: every hue, length four and 30fps clear, stack and cascade', asy
     ),
     ['length-4', required(fixture.state.bars.find((b) => b.length === 4))] as const,
   ]) {
-    await page.screenshot({
+    const crop = await page.screenshot({
       path: `test-results/screenshots/${info.project.name}-glass-${name}-crop.png`,
       clip: {
         x: data.board.x + bar.x * cell,
@@ -201,6 +201,20 @@ test('section C: every hue, length four and 30fps clear, stack and cascade', asy
         height: cell,
       },
     });
+    const zoom = await page.evaluate(async (base64) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${base64}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width * 3;
+      canvas.height = image.height * 3;
+      const context = canvas.getContext('2d');
+      if (!context) throw Error('No crop context');
+      context.imageSmoothingEnabled = false;
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL();
+    }, crop.toString('base64'));
+    await saveData(`${info.project.name}-glass-${name}-zoom`, zoom);
   }
   await restore(page, initial);
   await page.clock.pauseAt(new Date('2026-11-25T16:00:00Z'));
@@ -242,11 +256,21 @@ test('section C: real stage timings and frame cadence', async ({ page, isMobile 
           .events.some((e) => e.type === 'RowsCleared'),
     ),
   );
-  const measurements = [];
+  const measurements: {
+    name: string;
+    ms: number;
+    stages: { event: string; startMs: number; durationMs: number }[];
+    fps: number;
+    maxFrameMs: number;
+  }[] = [];
   for (const [name, mode, move] of [
     ['single-clear', 'normal', { blockId: 2, targetX: 4 }],
-    ['no-clear', 'normal', noClear],
     ['turbo', 'turbo', { blockId: 2, targetX: 4 }],
+    ['single-clear', 'normal', { blockId: 2, targetX: 4 }],
+    ['turbo', 'turbo', { blockId: 2, targetX: 4 }],
+    ['single-clear', 'normal', { blockId: 2, targetX: 4 }],
+    ['turbo', 'turbo', { blockId: 2, targetX: 4 }],
+    ['no-clear', 'normal', noClear],
     ['reduced', 'reduced', { blockId: 2, targetX: 4 }],
   ] as const) {
     await restore(page, initial);
@@ -286,6 +310,23 @@ test('section C: real stage timings and frame cadence', async ({ page, isMobile 
     `test-results/screenshots/${info.project.name}-glass-metrics.json`,
     JSON.stringify(measurements, null, 2),
   );
+  const median = (name: string) =>
+    required(
+      measurements
+        .filter((m) => m.name === name)
+        .map((m) => m.ms)
+        .sort((a, b) => a - b)[1],
+    );
+  const normal = median('single-clear'),
+    turbo = median('turbo'),
+    ratio = turbo / normal;
+  await writeFile(
+    `test-results/screenshots/${info.project.name}-glass-timing-summary.json`,
+    JSON.stringify({ trials: 3, normal, turbo, ratio }, null, 2),
+  );
+  console.log(info.project.name, 'median Turbo / Normal', ratio, { normal, turbo });
+  expect(ratio, 'median real Turbo / Normal cadence').toBeGreaterThan(0.5);
+  expect(ratio, 'median real Turbo / Normal cadence').toBeLessThan(0.67);
 });
 
 test('section C: level-up at 30fps including the real DOM light sweep', async ({
@@ -312,9 +353,10 @@ test('section C: level-up at 30fps including the real DOM light sweep', async ({
   await page.clock.runFor(100);
   await drag(page, { blockId: 2, targetX: 4 }, isMobile);
   const frames: string[] = [];
+  const board = (await read(page)).board;
   for (let frame = 0; frame < 66; frame++) {
     await page.clock.runFor(1000 / 30);
-    frames.push((await page.screenshot()).toString('base64'));
+    frames.push((await page.screenshot({ clip: board, scale: 'css' })).toString('base64'));
   }
   const strip = await page.evaluate(async (frames) => {
     const images = await Promise.all(

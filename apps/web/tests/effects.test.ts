@@ -6,9 +6,7 @@ import { TIMING } from '../src/fx/timing';
 function harness() {
   const configs: Record<string, unknown>[] = [];
   const emitter = {
-    setDepth() {
-      return this;
-    },
+    setDepth: vi.fn().mockReturnThis(),
     setParticleLifespan: vi.fn().mockReturnThis(),
     setParticleTint: vi.fn().mockReturnThis(),
     explode: vi.fn(),
@@ -53,5 +51,13 @@ describe('coloured glass fracture', () => {
     const h = harness();
     h.fx.burst(0, 0, 0xff2a98, 1, TIMING.reduced, true);
     expect(h.emitter.explode).not.toHaveBeenCalled();
+  });
+  it('throws shards beyond the cleared row and renders them behind settling glass', () => {
+    const h = harness();
+    expect(h.emitter.setDepth).toHaveBeenCalledWith(-1);
+    const config = h.configs[0];
+    expect(config?.speed).toEqual({ min: 260, max: 460 });
+    expect(config?.angle).toEqual({ min: 185, max: 355 });
+    expect(config?.gravityY).toBeGreaterThanOrEqual(3200);
   });
 });

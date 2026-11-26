@@ -1,7 +1,7 @@
 export const GLASS = [
   ['#07217a', '#1f5bff', '#5aa8ff', '#e3f2ff'],
-  ['#7d0f04', '#ff4511', '#ff9440', '#fff0d8'],
-  ['#8f4b00', '#ffb300', '#ffe53d', '#fffbd6'],
+  ['#a82206', '#ff4511', '#ff9440', '#fff0d8'],
+  ['#c5a100', '#ffe000', '#fff85c', '#fffbd6'],
   ['#7a0653', '#ff2a98', '#ff80c8', '#ffe6f4'],
   ['#03612f', '#10d066', '#70ffaa', '#e4ffee'],
 ] as const;
@@ -111,14 +111,67 @@ export function glassGem(
   c.fill();
   cut(c, bevel, 4);
   const face = c.createLinearGradient(0, bevel, 0, h - bevel);
-  face.addColorStop(0, dark);
-  face.addColorStop(0.2, mix(dark, mid, 0.55));
-  face.addColorStop(0.6, mix(dark, mid, 0.78));
-  face.addColorStop(1, mid);
+  face.addColorStop(0, mix(mid, light, 0.45));
+  face.addColorStop(0.35, mid);
+  face.addColorStop(0.65, mid);
+  face.addColorStop(1, mix(mid, light, 0.35));
   c.fillStyle = face;
   c.fill();
   c.strokeStyle = dark;
   c.lineWidth = 1.5;
+  c.stroke();
+  // Optical thickness is local to the core, never a dark band at the top.
+  // An elliptical absorption field leaves light transmitted around every rim.
+  c.save();
+  c.clip();
+  c.save();
+  c.translate(w * 0.53, h * 0.53);
+  c.scale(w * 0.52, h * 0.54);
+  const core = c.createRadialGradient(0, 0, 0.08, 0, 0, 1);
+  core.addColorStop(0, mix(dark, mid, 0.7));
+  core.addColorStop(0.32, `${mix(dark, mid, 0.75)}d0`);
+  core.addColorStop(1, `${mid}00`);
+  c.fillStyle = core;
+  c.fillRect(-2, -2, 4, 4);
+  c.restore();
+  // Two soft, hue-coloured transmitted light planes cross the entire slab.
+  // Their coordinates depend on the bar, not cells; long bars have no tiles.
+  const internal = c.createLinearGradient(w * 0.18, 0, w * 0.65, h);
+  internal.addColorStop(0, `${light}00`);
+  internal.addColorStop(0.17, `${light}00`);
+  internal.addColorStop(0.3, `${light}a0`);
+  internal.addColorStop(0.315, `${light}50`);
+  internal.addColorStop(0.44, `${light}00`);
+  internal.addColorStop(0.65, `${light}00`);
+  internal.addColorStop(0.77, `${light}85`);
+  internal.addColorStop(0.785, `${light}30`);
+  internal.addColorStop(0.91, `${light}00`);
+  internal.addColorStop(1, `${light}00`);
+  c.globalCompositeOperation = 'screen';
+  c.fillStyle = internal;
+  c.fillRect(bevel, bevel, w - 2 * bevel, h - 2 * bevel);
+  c.restore();
+  // Narrow inner Fresnel and lit corner mitres connect face and cut facets.
+  cut(c, bevel + 0.2, 4);
+  c.strokeStyle = light;
+  c.lineWidth = 2.5;
+  c.stroke();
+  c.beginPath();
+  for (const [x, y, ix, iy] of [
+    [gap + corner, gap, bevel + 4, bevel],
+    [gap, gap + corner, bevel, bevel + 4],
+    [w - gap - corner, gap, w - bevel - 4, bevel],
+    [w - gap, gap + corner, w - bevel, bevel + 4],
+    [gap, h - gap - corner, bevel, h - bevel - 4],
+    [w - gap, h - gap - corner, w - bevel, h - bevel - 4],
+    [gap + corner, h - gap, bevel + 4, h - bevel],
+    [w - gap - corner, h - gap, w - bevel - 4, h - bevel],
+  ]) {
+    c.moveTo(x ?? 0, y ?? 0);
+    c.lineTo(ix ?? 0, iy ?? 0);
+  }
+  c.strokeStyle = `${light}c0`;
+  c.lineWidth = 0.8;
   c.stroke();
   // A single narrow, diagonal top-left reflection, wholly inside the face.
   polygon(c, [

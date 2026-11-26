@@ -23,7 +23,8 @@ export type Timing = { readonly [K in keyof typeof normal]: number };
 export const TIMING: Readonly<Record<AnimationProfile, Timing>> = {
   normal,
   turbo: Object.fromEntries(
-    Object.entries(normal).map(([key, value]) => [key, value / 1.6]),
+    // Tween startup/completion still costs browser frames at either speed.
+    Object.entries(normal).map(([key, value]) => [key, value * 0.42]),
   ) as Timing,
   reduced: {
     ...normal,
