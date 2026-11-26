@@ -247,7 +247,13 @@ const comboTurn = () =>
       act(1, 'beam'),
       targeted(1, 'beam', [5]),
       act(2, 'prism'),
-      targeted(2, 'prism', [5, 6, 7, 8, 9, 10]),
+      {
+        ...targeted(2, 'prism', [5, 6, 7, 8, 9, 10]),
+        payload: {
+          ...targeted(2, 'prism', [5, 6, 7, 8, 9, 10]).payload,
+          area: { shape: 'style', styleId: 2, cap: 6 },
+        },
+      },
       removed([
         [5, 1],
         [6, 2],
@@ -319,6 +325,64 @@ describe('§8.3 grammar: well-formed Effect Phases and tails are accepted', () =
 type Mutation = [string, () => Json[], (e: Json[]) => void, string];
 
 const mutations: Mutation[] = [
+  // Codex WU1 review: companion events carry their activation's bar, kind, depth and wave (V-1)
+  ...(
+    [
+      ['GuardianCharged waveIndex', guardianTurn, 'GuardianCharged', { waveIndex: 99 }],
+      ['GuardianCharged depth', guardianTurn, 'GuardianCharged', { depth: 2 }],
+      ['BarsPulled waveIndex', guardianTurn, 'BarsPulled', { waveIndex: 99 }],
+      ['CAP_REACHED fizzle kind', bookTurn, 'SpecialFizzled', { kind: 'spark' }],
+      ['CAP_REACHED fizzle waveIndex', bookTurn, 'SpecialFizzled', { waveIndex: 99 }],
+      ['CAP_REACHED fizzle depth', bookTurn, 'SpecialFizzled', { depth: 2 }],
+      ['removal NO_TARGET fizzle kind', fizzleTurn, 'SpecialFizzled', { kind: 'spark' }],
+      ['removal NO_TARGET fizzle depth', fizzleTurn, 'SpecialFizzled', { depth: 2 }],
+      ['removal NO_TARGET fizzle waveIndex', fizzleTurn, 'SpecialFizzled', { waveIndex: 99 }],
+    ] as const
+  ).map(([name, scenario, type, patch]): Mutation => [
+    `V-1 ${name} differs from its activation`,
+    scenario,
+    (e) => Object.assign(payloadOf(e, type), patch),
+    `${type} must match its activation's bar, kind, depth and wave`,
+  ]),
+  ...(
+    [
+      ['kind', { kind: 'spark' }],
+      ['depth', { depth: 2 }],
+      ['waveIndex', { waveIndex: 99 }],
+    ] as const
+  ).map(([field, patch]): Mutation => [
+    `V-1 Magnet NO_TARGET fizzle with a wrong ${field}`,
+    fizzleTurn,
+    (e) => Object.assign(payloadOf(e, 'SpecialFizzled', 1), patch),
+    "SpecialFizzled must match its activation's bar, kind, depth and wave",
+  ]),
+  [
+    'V-3 Magnet fizzle with another reason',
+    fizzleTurn,
+    (e) => (payloadOf(e, 'SpecialFizzled', 1).reason = 'CAP_REACHED'),
+    'a Magnet without moves must fizzle NO_TARGET',
+  ],
+  [
+    'V-7 a lone Prism reports area cap 6',
+    guardianTurn,
+    (e) => (payloadOf(e, 'SpecialTargeted').area.cap = 6),
+    'Prism area.cap must be 4 here',
+  ],
+  [
+    'V-7 a combo Prism reports area cap 4',
+    comboTurn,
+    (e) => (payloadOf(e, 'SpecialTargeted', 1).area.cap = 4),
+    'Prism area.cap must be 6 here',
+  ],
+  [
+    'V-3 GUARDIAN fizzles out of id order',
+    guardianTurn,
+    (e) => {
+      payloadOf(e, 'GuardianSpent').removedBarIds = [40, 41];
+      e.splice(indexOf(e, 'PreviewLocked'), 0, fizzled(40, 'spark', 'GUARDIAN', null, null));
+    },
+    'GUARDIAN fizzles must be in id order',
+  ],
   // V-1: the current waveIndex, depths 1 or 2 in place
   [
     'V-1 activation with another waveIndex',
@@ -445,19 +509,19 @@ const mutations: Mutation[] = [
     'V-3 Magnet fizzle naming another bar',
     fizzleTurn,
     (e) => (payloadOf(e, 'SpecialFizzled', 1).blockId = 1),
-    'a Magnet without moves must fizzle NO_TARGET',
+    "SpecialFizzled must match its activation's bar, kind, depth and wave",
   ],
   [
     'V-3 BarsPulled naming another Magnet',
     guardianTurn,
     (e) => (payloadOf(e, 'BarsPulled').blockId = 2),
-    'BarsPulled must name its Magnet and depth',
+    "BarsPulled must match its activation's bar, kind, depth and wave",
   ],
   [
     'V-3 BarsPulled at the wrong depth',
     guardianTurn,
     (e) => (payloadOf(e, 'BarsPulled').depth = 2),
-    'BarsPulled must name its Magnet and depth',
+    "BarsPulled must match its activation's bar, kind, depth and wave",
   ],
   // V-4: union of the targets, credited to the lowest source
   [
@@ -574,7 +638,7 @@ const mutations: Mutation[] = [
     'V-6 a capped Surge fizzle naming another bar',
     bookTurn,
     (e) => (payloadOf(e, 'SpecialFizzled').blockId = 2),
-    'a Surge over the cap must fizzle CAP_REACHED',
+    "SpecialFizzled must match its activation's bar, kind, depth and wave",
   ],
   [
     'V-6 bounty basis 9',
@@ -656,13 +720,13 @@ const mutations: Mutation[] = [
     'GuardianCharged naming another bar',
     guardianTurn,
     (e) => (payloadOf(e, 'GuardianCharged').blockId = 2),
-    'GuardianCharged must name its Guardian and depth',
+    "GuardianCharged must match its activation's bar, kind, depth and wave",
   ],
   [
     'GuardianCharged at the wrong depth',
     guardianTurn,
     (e) => (payloadOf(e, 'GuardianCharged').depth = 2),
-    'GuardianCharged must name its Guardian and depth',
+    "GuardianCharged must match its activation's bar, kind, depth and wave",
   ],
   // V-8: F-02 extended to effect and Guardian removals
   [

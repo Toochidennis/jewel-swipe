@@ -1186,6 +1186,7 @@ function checkEffects(events: readonly GameEvent[], issues: Issues): void {
     for (const k of reader.used) used.add(k);
   });
   let charged = 0;
+  let lastTailFizzle = 0;
   events.forEach((e, i) => {
     if (e.type === 'GuardianCharged') charged++;
     const tailFizzle = e.type === 'SpecialFizzled' && e.payload.reason === 'GUARDIAN';
@@ -1205,6 +1206,13 @@ function checkEffects(events: readonly GameEvent[], issues: Issues): void {
           issues,
         );
       }
+      // V-3: id order within the group
+      check(
+        e.payload.blockId > lastTailFizzle,
+        `events[${i}]: GUARDIAN fizzles must be in id order`,
+        issues,
+      );
+      lastTailFizzle = e.payload.blockId;
     }
   });
   check(charged <= 1, 'at most one GuardianCharged per turn', issues);
@@ -1269,6 +1277,26 @@ function readWaveEffects(
   );
 }
 
+/**
+ * V-1: a companion event (GuardianCharged, BarsPulled, a CAP_REACHED or NO_TARGET fizzle)
+ * names its activation's bar and kind and carries its depth and wave.
+ */
+function checkCompanion(
+  reader: EffectReader,
+  type: 'GuardianCharged' | 'BarsPulled' | 'SpecialFizzled',
+  p: { blockId: number; depth: number | null; waveIndex: number | null; kind?: SpecialKind },
+  a: Activation,
+  d: number,
+  k: number,
+): void {
+  const ok =
+    p.blockId === a.blockId &&
+    p.depth === d &&
+    p.waveIndex === k &&
+    (p.kind === undefined || p.kind === a.kind);
+  if (!ok) reader.fail(`${type} must match its activation's bar, kind, depth and wave`);
+}
+
 function readBonusScore(reader: EffectReader, points: number): void {
   const sc = reader.expect('ScoreChanged', 'the bonus ScoreChanged');
   if (sc !== undefined && sc.payload.delta !== points) {
@@ -1313,18 +1341,16 @@ function readDepth(
   for (let a = activationOf('book'); a !== undefined; a = activationOf('book')) {
     if (a.kind === 'guardian') {
       const g = reader.expect('GuardianCharged', 'GuardianCharged');
-      if (g !== undefined && (g.payload.blockId !== a.blockId || g.payload.depth !== d)) {
-        reader.fail('GuardianCharged must name its Guardian and depth');
-      }
+      if (g !== undefined) checkCompanion(reader, 'GuardianCharged', g.payload, a, d, k);
       continue;
     }
     if (a.kind === 'surge' && surges >= MAX_SURGES_PER_WAVE) {
       const f = reader.expect('SpecialFizzled', 'SpecialFizzled(CAP_REACHED)');
-      if (
-        f !== undefined &&
-        (f.payload.reason !== 'CAP_REACHED' || f.payload.blockId !== a.blockId)
-      ) {
-        reader.fail('a Surge over the cap must fizzle CAP_REACHED');
+      if (f !== undefined) {
+        if (f.payload.reason !== 'CAP_REACHED') {
+          reader.fail('a Surge over the cap must fizzle CAP_REACHED');
+        }
+        checkCompanion(reader, 'SpecialFizzled', f.payload, a, d, k);
       }
       continue;
     }
@@ -1350,8 +1376,14 @@ function readDepth(
     if (p.blockId !== a.blockId || p.kind !== a.kind || p.depth !== d || p.waveIndex !== k) {
       reader.fail('SpecialTargeted must match its activation');
     }
-    if (a.kind === 'prism' && p.targetBarIds.length > prismCap) {
-      reader.fail(`Prism may target at most ${prismCap} bars here`);
+    if (a.kind === 'prism') {
+      if (p.targetBarIds.length > prismCap) {
+        reader.fail(`Prism may target at most ${prismCap} bars here`);
+      }
+      // V-7: the reported cap is the depth's cap (area.shape is checked per kind)
+      if (p.area.shape === 'style' && p.area.cap !== prismCap) {
+        reader.fail(`Prism area.cap must be ${prismCap} here`);
+      }
     }
     for (const id of p.targetBarIds) {
       const by = credit.get(id);
@@ -1359,11 +1391,11 @@ function readDepth(
     }
     if (p.targetBarIds.length === 0) {
       const f = reader.expect('SpecialFizzled', 'SpecialFizzled(NO_TARGET)');
-      if (
-        f !== undefined &&
-        (f.payload.reason !== 'NO_TARGET' || f.payload.blockId !== a.blockId)
-      ) {
-        reader.fail('an empty target list must fizzle NO_TARGET');
+      if (f !== undefined) {
+        if (f.payload.reason !== 'NO_TARGET') {
+          reader.fail('an empty target list must fizzle NO_TARGET');
+        }
+        checkCompanion(reader, 'SpecialFizzled', f.payload, a, d, k);
       }
     } else effective++;
   }
@@ -1397,17 +1429,15 @@ function readDepth(
     const e = reader.peek();
     if (e?.type === 'BarsPulled') {
       reader.expect('BarsPulled', 'BarsPulled');
-      if (e.payload.blockId !== a.blockId || e.payload.depth !== d) {
-        reader.fail('BarsPulled must name its Magnet and depth');
-      }
+      checkCompanion(reader, 'BarsPulled', e.payload, a, d, k);
       effective++;
     } else {
       const f = reader.expect('SpecialFizzled', 'BarsPulled or SpecialFizzled(NO_TARGET)');
-      if (
-        f !== undefined &&
-        (f.payload.reason !== 'NO_TARGET' || f.payload.blockId !== a.blockId)
-      ) {
-        reader.fail('a Magnet without moves must fizzle NO_TARGET');
+      if (f !== undefined) {
+        if (f.payload.reason !== 'NO_TARGET') {
+          reader.fail('a Magnet without moves must fizzle NO_TARGET');
+        }
+        checkCompanion(reader, 'SpecialFizzled', f.payload, a, d, k);
       }
     }
   }
