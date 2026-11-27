@@ -354,8 +354,8 @@ describe('depths, union, credit and DEPTH_LIMIT (§3.3, §4.1, §4.6)', () => {
   });
 });
 
-describe('kinds that are not built yet fail loudly (WU5–WU6)', () => {
-  it.each(['magnet', 'guardian'] as const)('%s', (kind) => {
+describe('kinds that are not built yet fail loudly (WU6)', () => {
+  it.each(['guardian'] as const)('%s', (kind) => {
     const special = bar(1, 0, 9, 4, kind);
     expect(() => effectPhase([], [special], afterWave([special]))).toThrow(EngineStateError);
   });

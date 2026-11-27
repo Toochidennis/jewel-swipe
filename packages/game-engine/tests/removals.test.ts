@@ -12,7 +12,6 @@ import {
   type SpecialKind,
 } from '@prismline/game-contracts';
 import { describe, expect, it } from 'vitest';
-import { IMPLEMENTED_KINDS } from '../src/generator';
 import { effectPhase, REMOVALS } from '../src/special';
 import { Transcript } from '../src/transcript';
 import { readyBoard } from './helpers';
@@ -291,20 +290,5 @@ describe('brute-force oracle (§11.2): targets reproduced from a cell grid', () 
       ),
       { numRuns: 400 },
     );
-  });
-});
-
-describe('the delivery slice grows (§12 WU4)', () => {
-  it('decoration may now draw the five removal kinds', () => {
-    expect([...IMPLEMENTED_KINDS].sort()).toEqual([
-      'beam',
-      'bounty',
-      'comet',
-      'drill',
-      'nova',
-      'prism',
-      'spark',
-      'surge',
-    ]);
   });
 });

@@ -79,6 +79,7 @@ export const IMPLEMENTED_KINDS: readonly SpecialKind[] = [
   'drill',
   'bounty',
   'prism',
+  'magnet',
 ];
 
 /** Chance (‰) that a preview is decorated, by per-run level (CR-004 §2.2). */

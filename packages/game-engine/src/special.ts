@@ -113,6 +113,58 @@ export const REMOVALS: RemovalTable = {
   },
 };
 
+export interface Pull {
+  /** The pulled row: the nearest occupied row above the Magnet, or null. */
+  readonly row: number | null;
+  readonly anchorX: number;
+  readonly moves: readonly {
+    readonly blockId: BarId;
+    readonly fromX: number;
+    readonly toX: number;
+  }[];
+  readonly board: readonly Bar[];
+}
+
+/**
+ * Magnet (CR-004 §5.9): pulls row r (the largest r < y with a bar) towards the anchor
+ * a = x0 + floor((len − 1) / 2) with legal slides on the evolving row: bars left of a by x
+ * descending, then bars right of a by x ascending; a bar covering a stays.
+ */
+export function pull(magnet: Bar, board: readonly Bar[]): Pull {
+  const anchorX = magnet.x + Math.floor((magnet.length - 1) / 2);
+  const above = board.filter((b) => b.y < magnet.y).map((b) => b.y);
+  if (above.length === 0) return { row: null, anchorX, moves: [], board };
+  const row = Math.max(...above);
+  const cells = new Array<boolean>(BOARD_WIDTH).fill(false);
+  for (const b of board) if (b.y === row) cells.fill(true, b.x, b.x + b.length);
+  const inRow = board.filter((b) => b.y === row);
+  const moves: { blockId: BarId; fromX: number; toX: number }[] = [];
+  const slide = (b: Bar, toX: number) => {
+    cells.fill(false, b.x, b.x + b.length);
+    cells.fill(true, toX, toX + b.length);
+    moves.push({ blockId: b.id, fromX: b.x, toX });
+  };
+  for (const b of inRow.filter((x) => lastX(x) < anchorX).sort((p, q) => q.x - p.x)) {
+    let reach = b.x;
+    while (reach + b.length <= LAST_X && !cells[reach + b.length]) reach++;
+    const to = Math.min(anchorX - b.length + 1, reach);
+    if (to > b.x) slide(b, to);
+  }
+  for (const b of inRow.filter((x) => x.x > anchorX).sort((p, q) => p.x - q.x)) {
+    let reach = b.x;
+    while (reach > 0 && !cells[reach - 1]) reach--;
+    const to = Math.max(anchorX, reach);
+    if (to < b.x) slide(b, to);
+  }
+  const moved = new Map(moves.map((m) => [m.blockId, m.toX]));
+  return {
+    row,
+    anchorX,
+    moves,
+    board: board.map((b) => (moved.has(b.id) ? { ...b, x: moved.get(b.id) as number } : b)),
+  };
+}
+
 /** Kinds that raise a Prism's cap at the same depth (§4.3). */
 const CO_REMOVAL: ReadonlySet<SpecialKind> = new Set(['beam', 'nova', 'comet', 'drill']);
 
@@ -212,9 +264,25 @@ export function effectPhase(
       current = current.filter((b) => !credit.has(b.id));
     }
 
-    // (d) magnets (WU5)
-    for (const a of pending.filter((x) => specialClass(x.kind) === 'magnet'))
-      throw notBuilt(a.kind);
+    // (d) magnets, id order, each on the board the previous one left
+    for (const a of pending.filter((x) => specialClass(x.kind) === 'magnet')) {
+      activate(a);
+      const p = pull(a.bar, current);
+      if (p.moves.length === 0) {
+        fizzle(a, 'NO_TARGET');
+        continue;
+      }
+      t.emit('BarsPulled', {
+        blockId: a.bar.id,
+        depth,
+        waveIndex: k,
+        row: p.row as number,
+        anchorX: p.anchorX,
+        moves: p.moves,
+      });
+      current = p.board;
+      effective++;
+    }
 
     options.onDepth?.(current);
     pending = activations(removed, (b) => credit.get(b.id) as BarId);
