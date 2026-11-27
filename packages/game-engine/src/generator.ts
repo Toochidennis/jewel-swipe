@@ -16,13 +16,16 @@
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
+  MAX_SPECIALS,
+  UNLOCK_ROWS,
   type Bar,
   type BarLength,
   type LegalMove,
   type PrngState,
   type RowSegment,
+  type SpecialKind,
 } from '@prismline/game-contracts';
-import type { PreviewSource } from './preview';
+import type { PreviewRequest, PreviewSource } from './preview';
 import { uniformInt, weightedChoice } from './prng';
 import { legalTargets } from './slide';
 import { Transcript } from './transcript';
@@ -47,6 +50,53 @@ export const GENERATOR = {
     [4, 10],
   ] as const,
 } as const;
+
+/** Special-block balance (CR-004 §2.2, balance '2.2'; provisional until WU8–WU9 tuning). */
+export const SPECIALS = {
+  fromPreviewId: 4,
+  unlockRows: UNLOCK_ROWS,
+  weights: {
+    spark: 24,
+    beam: 14,
+    surge: 10,
+    nova: 10,
+    comet: 8,
+    drill: 8,
+    bounty: 10,
+    prism: 6,
+    magnet: 8,
+    guardian: 2,
+  } satisfies Record<SpecialKind, number>,
+} as const;
+
+/** The kinds the engine resolves so far; grows unit by unit to all ten (CR-004 §12). */
+export const IMPLEMENTED_KINDS: readonly SpecialKind[] = ['spark', 'surge', 'bounty'];
+
+/** Chance (‰) that a preview is decorated, by per-run level (CR-004 §2.2). */
+export const rowPermille = (level: number): number =>
+  Math.min(160, 110 + Math.floor((50 * (Math.min(level, 8) - 1)) / 7));
+
+/**
+ * Decoration (CR-004 §7.3), after selection: from preview 4 on, draw A decides whether the
+ * row carries a special; if so, and the board holds fewer than 3, draw B picks an eligible
+ * kind (unlocked by unlock rows and implemented) and draw C the bar, in x order.
+ */
+export function decorate(
+  row: readonly RowSegment[],
+  req: Pick<PreviewRequest, 'previewId' | 'bars' | 'level' | 'unlockRows'>,
+  prng: PrngState,
+): [readonly RowSegment[], PrngState] {
+  if (req.previewId < SPECIALS.fromPreviewId) return [row, prng];
+  const [roll, afterA] = uniformInt(prng, 1000);
+  if (roll >= rowPermille(req.level)) return [row, afterA];
+  if (req.bars.filter((b) => b.special !== undefined).length >= MAX_SPECIALS) return [row, afterA];
+  const eligible = IMPLEMENTED_KINDS.filter((k) => UNLOCK_ROWS[k] <= req.unlockRows).map(
+    (k) => [k, SPECIALS.weights[k]] as const,
+  );
+  const [kind, afterB] = weightedChoice(afterA, eligible);
+  const [index, afterC] = uniformInt(afterB, row.length);
+  return [row.map((s, i) => (i === index ? { ...s, special: kind } : s)), afterC];
+}
 
 /** A row shape: bars as `{x, length}`, ascending x. */
 export type Shape = readonly { readonly x: number; readonly length: BarLength }[];
@@ -159,13 +209,21 @@ function choicesOf(bars: readonly Bar[]): readonly Action[] {
     : sampleMoves(legal).map((m) => ({ kind: 'slide', ...m }));
 }
 
-/** Simulates a candidate against the sampled choices of a resolved board (03 D.3). */
+/**
+ * Simulates a candidate against the sampled choices of a resolved board (03 D.3). The
+ * candidate gets its real colours (CR-004 §7.1 item 3) but no special; specials already on
+ * the board run their Effect Phases. No Guardian charge is banked in simulations (item 2).
+ */
 export function evaluateCandidate(
   bars: readonly Bar[],
   shape: Shape,
   actions: readonly Action[] = choicesOf(bars),
+  previewId = 1,
 ): Evaluation {
-  const preview = { previewId: 1, bars: shape.map((s) => ({ ...s, styleId: 0 })) };
+  const preview = {
+    previewId,
+    bars: shape.map((s, i) => ({ ...s, styleId: styleOf(previewId, i) })),
+  };
   const firstId = bars.reduce((max, b) => Math.max(max, b.id), 0) + 1;
 
   let survivable = 0;
@@ -205,16 +263,26 @@ export function selectCandidate<E extends Evaluation>(evaluations: readonly E[])
 }
 
 /** The production PreviewSource: seeded, deterministic, grammar-valid (02 R06, R10). */
-export const seededPreviewSource: PreviewSource = ({ previewId, bars, prngState }) => {
-  const [candidates, next] = drawCandidates(prngState);
+export const seededPreviewSource: PreviewSource = (request) => {
+  const { previewId, bars, prngState } = request;
+  const [candidates, afterDraws] = drawCandidates(prngState);
   const byId = new Map(candidates.map((c) => [c.signature, c.shape]));
   const actions = choicesOf(bars);
-  const chosen = selectCandidate(candidates.map((c) => evaluateCandidate(bars, c.shape, actions)));
+  const chosen = selectCandidate(
+    candidates.map((c) => evaluateCandidate(bars, c.shape, actions, previewId)),
+  );
   const shape = byId.get(chosen.signature) as Shape;
   const row: RowSegment[] = shape.map((s, i) => ({
     x: s.x,
     length: s.length,
-    styleId: (previewId + i) % GENERATOR.styles,
+    styleId: styleOf(previewId, i),
   }));
-  return { bars: row, prngState: next };
+  // CR-004 §7.1 item 1: decoration continues the gameplay PRNG after selection
+  const [decorated, next] = decorate(row, request, afterDraws);
+  return { bars: decorated, prngState: next };
 };
+
+/** ADR-0016: the colour of a generated row's bar. */
+function styleOf(previewId: number, index: number): number {
+  return (previewId + index) % GENERATOR.styles;
+}
