@@ -212,7 +212,16 @@ export function effectPhase(
 
     // (a) bookkeeping kinds, id order
     for (const a of pending.filter((x) => specialClass(x.kind) === 'book')) {
-      if (a.kind === 'guardian') throw notBuilt(a.kind);
+      if (a.kind === 'guardian') {
+        // §5.10: unreachable under S-5 and the decoration gates; pinned by a test
+        if (t.guardianCharges === 1 || t.guardianCharged) {
+          throw new EngineStateError('a Guardian activated while a charge was already held');
+        }
+        activate(a);
+        t.guardianCharged = true;
+        t.emit('GuardianCharged', { blockId: a.bar.id, depth, waveIndex: k });
+        continue; // never counts for resonance (§4.5)
+      }
       activate(a);
       if (a.kind === 'surge' && surges >= MAX_SURGES_PER_WAVE) {
         fizzle(a, 'CAP_REACHED');

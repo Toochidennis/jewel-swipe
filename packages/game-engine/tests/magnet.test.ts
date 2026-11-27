@@ -150,6 +150,5 @@ describe('legality property (§11.2)', () => {
 describe('the delivery slice grows (§12 WU5)', () => {
   it('decoration may now draw Magnets', () => {
     expect(IMPLEMENTED_KINDS).toContain('magnet');
-    expect(IMPLEMENTED_KINDS).not.toContain('guardian');
   });
 });

@@ -194,17 +194,39 @@ function resolveTurn(state: GameState, action: Action, source: PreviewSource): M
   const level = 1 + Math.floor(rowsClearedTotal / 10);
   if (level !== state.level) t.emit('LevelChanged', { fromLevel: state.level, toLevel: level });
 
+  // Guardian spend (CR-004 §6, step 8): a held charge removes the top row instead of losing.
+  let charges: 0 | 1 = state.guardianCharges === 1 || t.guardianCharged ? 1 : 0;
+  let resolved = bars;
+  const top = bars.filter((b) => b.y === 0);
+  if (charges === 1 && top.length > 0) {
+    t.emit('GuardianSpent', { removedBarIds: top.map((b) => b.id) });
+    for (const b of top) {
+      if (b.special !== undefined) {
+        t.emit('SpecialFizzled', {
+          blockId: b.id,
+          kind: b.special,
+          reason: 'GUARDIAN',
+          depth: null,
+          waveIndex: null,
+        });
+      }
+    }
+    resolved = bars.filter((b) => b.y !== 0);
+    charges = 0;
+  }
+
   const common = {
     ...state,
     turnNumber: t.turn,
-    bars,
+    bars: resolved,
     score: t.score,
     rowsClearedTotal,
     level,
     nextBarId: state.nextBarId + inserted.length,
+    guardianCharges: charges,
   };
   // Loss only after all automatic resolution (02 R08).
-  if (bars.some((b) => b.y === 0)) {
+  if (resolved.some((b) => b.y === 0)) {
     t.emit('GameEnded', { reason: 'TOP_ROW_OCCUPIED' });
     const over: GameState = {
       ...common,
@@ -215,10 +237,10 @@ function resolveTurn(state: GameState, action: Action, source: PreviewSource): M
     return { status: 'accepted', state: over, events: t.events, rejection: null };
   }
 
-  const next = nextPreview(source, state.nextPreviewId, t.turn, bars, state.prngState, {
+  const next = nextPreview(source, state.nextPreviewId, t.turn, resolved, state.prngState, {
     level,
     unlockRows: Math.min(UNLOCK_ROWS_CAP, state.unlockBaseRows + rowsClearedTotal),
-    guardianCharges: state.guardianCharges,
+    guardianCharges: charges,
   });
   t.emit('PreviewLocked', { previewId: next.row.previewId, rowDefinition: next.row });
   const ready: GameState = {

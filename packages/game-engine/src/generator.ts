@@ -17,6 +17,7 @@ import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   MAX_SPECIALS,
+  SPECIAL_KINDS,
   UNLOCK_ROWS,
   type Bar,
   type BarLength,
@@ -54,6 +55,7 @@ export const GENERATOR = {
 /** Special-block balance (CR-004 §2.2, balance '2.2'; provisional until WU8–WU9 tuning). */
 export const SPECIALS = {
   fromPreviewId: 4,
+  guardianFromTurn: 30,
   unlockRows: UNLOCK_ROWS,
   weights: {
     spark: 24,
@@ -70,17 +72,7 @@ export const SPECIALS = {
 } as const;
 
 /** The kinds the engine resolves so far; grows unit by unit to all ten (CR-004 §12). */
-export const IMPLEMENTED_KINDS: readonly SpecialKind[] = [
-  'spark',
-  'beam',
-  'surge',
-  'nova',
-  'comet',
-  'drill',
-  'bounty',
-  'prism',
-  'magnet',
-];
+export const IMPLEMENTED_KINDS: readonly SpecialKind[] = SPECIAL_KINDS;
 
 /** Chance (‰) that a preview is decorated, by per-run level (CR-004 §2.2). */
 export const rowPermille = (level: number): number =>
@@ -93,19 +85,36 @@ export const rowPermille = (level: number): number =>
  */
 export function decorate(
   row: readonly RowSegment[],
-  req: Pick<PreviewRequest, 'previewId' | 'bars' | 'level' | 'unlockRows'>,
+  req: Pick<
+    PreviewRequest,
+    'previewId' | 'turnNumber' | 'bars' | 'level' | 'unlockRows' | 'guardianCharges'
+  >,
   prng: PrngState,
 ): [readonly RowSegment[], PrngState] {
   if (req.previewId < SPECIALS.fromPreviewId) return [row, prng];
   const [roll, afterA] = uniformInt(prng, 1000);
   if (roll >= rowPermille(req.level)) return [row, afterA];
   if (req.bars.filter((b) => b.special !== undefined).length >= MAX_SPECIALS) return [row, afterA];
-  const eligible = IMPLEMENTED_KINDS.filter((k) => UNLOCK_ROWS[k] <= req.unlockRows).map(
-    (k) => [k, SPECIALS.weights[k]] as const,
-  );
+  const eligible = IMPLEMENTED_KINDS.filter(
+    (k) => UNLOCK_ROWS[k] <= req.unlockRows && !(k === 'guardian' && guardianGated(req)),
+  ).map((k) => [k, SPECIALS.weights[k]] as const);
   const [kind, afterB] = weightedChoice(afterA, eligible);
   const [index, afterC] = uniformInt(afterB, row.length);
   return [row.map((s, i) => (i === index ? { ...s, special: kind } : s)), afterC];
+}
+
+/**
+ * The Guardian waits for turn 30 and never spawns while a charge is banked or a Guardian is
+ * on the board (the previous preview is always on the board by now, CR-004 §7.3).
+ */
+function guardianGated(
+  req: Pick<PreviewRequest, 'turnNumber' | 'bars' | 'guardianCharges'>,
+): boolean {
+  return (
+    req.turnNumber < SPECIALS.guardianFromTurn ||
+    req.guardianCharges === 1 ||
+    req.bars.some((b) => b.special === 'guardian')
+  );
 }
 
 /** A row shape: bars as `{x, length}`, ascending x. */

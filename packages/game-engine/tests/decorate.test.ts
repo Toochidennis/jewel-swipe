@@ -28,7 +28,7 @@ const ROW: readonly RowSegment[] = [
 ];
 const request = (over: Partial<Parameters<typeof decorate>[1]> = {}) => ({
   previewId: 4,
-  turnNumber: 3,
+  turnNumber: 30, // the Guardian's turn gate is open (§7.3)
   bars: [] as readonly Bar[],
   level: 1,
   unlockRows: 27,
