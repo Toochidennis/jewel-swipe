@@ -66,6 +66,30 @@ describe('Guardian activation (§5.10)', () => {
   });
 });
 
+describe('Guardian at depth 2 and with recording off (§11.1, Codex WU4–WU6 review)', () => {
+  it('a Guardian removed by a Beam activates at depth 2 and charges', () => {
+    const beam = bar(1, 0, 9, 1, 'beam');
+    const guardian = bar(5, 0, 7, 2, 'guardian');
+    const t = wave([beam]);
+    effectPhase([guardian], [beam], t);
+    expect(t.guardianCharged).toBe(true);
+    expect(t.events.find((e) => e.type === 'GuardianCharged')?.payload).toEqual({
+      blockId: 5,
+      depth: 2,
+      waveIndex: 1,
+    });
+  });
+
+  it('charges with recording off, as in generator simulations', () => {
+    const g = bar(1, 0, 9, 4, 'guardian');
+    const t = new Transcript(1, 0, false);
+    t.clearWave([9], [1], [{ blockId: 1, kind: 'guardian' }]);
+    effectPhase([], [g], t);
+    expect(t.events).toEqual([]);
+    expect(t.guardianCharged).toBe(true);
+  });
+});
+
 describe('a committed turn that clears a Guardian banks the charge', () => {
   it('guardianCharges becomes 1 and the turn stays valid', () => {
     const base = r12State();
