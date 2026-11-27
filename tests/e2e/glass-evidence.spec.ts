@@ -4,6 +4,8 @@ import { BALANCE_VERSION, RULES_VERSION, type GameState } from '@prismline/game-
 import { test, expect, open, read, idle, drag, shot, required } from './helpers';
 import type { DebugWindow } from './helpers';
 import type { Page, TestInfo } from '@playwright/test';
+// High DPR material evidence is local to this spec, not the shared desktop baseline.
+test.use({ deviceScaleFactor: 2 });
 function stackFixture() {
   const engine = createEngine();
   const initial = required(
@@ -237,6 +239,70 @@ test('section C: every hue, length four and 30fps clear, stack and cascade', asy
     final.state.bars.map(({ id, x, y }) => ({ id, x, y })).sort((a, b) => a.id - b.id),
   );
 });
+test('round 12: board-only 30fps clear, shatter and stack fall', async ({
+  page,
+  isMobile,
+}, info) => {
+  test.setTimeout(180_000);
+  await page.clock.install({ time: new Date('2026-11-25T15:00:00Z') });
+  await open(page);
+  const fixture = stackFixture();
+  await restore(page, fixture.state);
+  const board = (await read(page)).board;
+  await page.clock.pauseAt(new Date('2026-11-25T16:00:00Z'));
+  await page.clock.runFor(100);
+  await drag(page, fixture.move, isMobile);
+  const frames: { png: string; ms: number; stage: string }[] = [];
+  for (let i = 1; i <= 60; i++) {
+    await page.clock.runFor(1000 / 30);
+    const stage = (await read(page)).stage;
+    const png = await page.screenshot({
+      clip: board,
+      scale: 'css',
+      path: `test-results/screenshots/${info.project.name}-r12-${String(i).padStart(2, '0')}.png`,
+    });
+    frames.push({ png: png.toString('base64'), ms: (i * 1000) / 30, stage });
+  }
+  const strip = await page.evaluate(async (frames) => {
+    const width = 256,
+      height = 356,
+      cols = 8;
+    const canvas = document.createElement('canvas');
+    canvas.width = cols * width;
+    canvas.height = Math.ceil(frames.length / cols) * height;
+    const c = canvas.getContext('2d');
+    if (!c) throw Error('No strip context');
+    c.fillStyle = '#180b30';
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    for (const [i, frame] of frames.entries()) {
+      const image = new Image();
+      image.src = `data:image/png;base64,${frame.png}`;
+      await image.decode();
+      const x = (i % cols) * width,
+        y = Math.floor(i / cols) * height;
+      c.drawImage(image, x, y + 24, width, 332);
+      c.fillStyle = '#fff';
+      c.font = '13px sans-serif';
+      c.fillText(`${Math.round(frame.ms)} ms / ${frame.stage}`, x + 4, y + 17);
+    }
+    return canvas.toDataURL();
+  }, frames);
+  await saveData(`${info.project.name}-r12-clear-shatter-stack-30fps`, strip);
+  await writeFile(
+    `test-results/screenshots/${info.project.name}-r12-30fps.json`,
+    JSON.stringify(
+      frames.map(({ ms, stage }) => ({ ms, stage })),
+      null,
+      2,
+    ),
+  );
+  expect(frames.some((f) => f.stage === 'clear')).toBe(true);
+  expect(frames.some((f) => f.stage === 'clear-burst')).toBe(true);
+  expect(frames.some((f) => f.stage === 'falling')).toBe(true);
+  await page.clock.runFor(2400);
+  await idle(page);
+});
+
 // Real-clock measurements are deliberately separate from deterministic frame capture.
 test('section C: real stage timings and frame cadence', async ({ page, isMobile }, info) => {
   test.setTimeout(180_000);

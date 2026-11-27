@@ -28,7 +28,7 @@ export class Playback {
     private readonly preview: (row: RowDefinition | null) => void,
     private readonly animate: Tween,
   ) {
-    this.fx = new Effects(scene);
+    this.fx = new Effects(scene, board);
   }
   freeze(value: boolean): void {
     this.fx.freeze(value);

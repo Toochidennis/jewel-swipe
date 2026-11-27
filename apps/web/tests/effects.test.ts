@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as Phaser from 'phaser';
 import { Effects } from '../src/fx/effects';
 import { TIMING } from '../src/fx/timing';
+import { CELL } from '../src/game/jewels';
 
 function harness() {
   const configs: Record<string, unknown>[] = [];
@@ -28,7 +29,16 @@ function harness() {
       },
     },
   };
-  return { fx: new Effects(scene as unknown as Phaser.Scene), configs, emitter };
+  const board = { addAt: vi.fn() };
+  return {
+    fx: new Effects(
+      scene as unknown as Phaser.Scene,
+      board as unknown as Phaser.GameObjects.Container,
+    ),
+    configs,
+    emitter,
+    board,
+  };
 }
 
 describe('coloured glass fracture', () => {
@@ -44,6 +54,7 @@ describe('coloured glass fracture', () => {
       expect.objectContaining({ min: expect.any(Number), max: expect.any(Number) }),
     );
     h.fx.burst(40, 760, 0xff2a98, 1, TIMING.normal, false);
+    expect(h.emitter.setParticleLifespan).toHaveBeenCalledWith(200);
     expect(h.emitter.setParticleTint).toHaveBeenCalledWith(0xff2a98);
     expect(h.emitter.explode).toHaveBeenCalledWith(10, 40, 760);
   });
@@ -54,10 +65,21 @@ describe('coloured glass fracture', () => {
   });
   it('throws shards beyond the cleared row and renders them behind settling glass', () => {
     const h = harness();
-    expect(h.emitter.setDepth).toHaveBeenCalledWith(-1);
+    expect(h.board.addAt).toHaveBeenCalledWith(h.emitter, 1);
+    expect(h.emitter.setDepth).not.toHaveBeenCalledWith(-1);
     const config = h.configs[0];
-    expect(config?.speed).toEqual({ min: 260, max: 460 });
-    expect(config?.angle).toEqual({ min: 185, max: 355 });
-    expect(config?.gravityY).toBeGreaterThanOrEqual(3200);
+    expect(config?.speed).toEqual({ min: 700, max: 1000 });
+    expect(config?.angle).toEqual({ min: 200, max: 340 });
+    expect(config?.gravityY).toBe(14000);
+    // At a still-visible 150 ms, side-facing facets travel beyond one cell.
+    const speed = config?.speed as { min: number; max: number };
+    const gravity = config?.gravityY as number;
+    expect(speed.min * Math.cos((20 * Math.PI) / 180) * 0.15).toBeGreaterThan(CELL);
+    // Even the fastest upward fragment turns and drops below the cleared row.
+    expect(speed.max / gravity).toBeLessThan(0.1);
+    expect(-speed.max * 0.2 + 0.5 * gravity * 0.2 ** 2).toBeGreaterThan(CELL / 2);
+    h.fx.burst(40, 760, 0xff2a98, 1, TIMING.normal, false);
+    const life = h.emitter.setParticleLifespan.mock.calls[0]?.[0] as number;
+    expect(life).toBeLessThan(TIMING.normal.fallMin * 3);
   });
 });

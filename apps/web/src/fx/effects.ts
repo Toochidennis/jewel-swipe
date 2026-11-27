@@ -5,24 +5,28 @@ export class Effects {
   private ringIndex = 0;
   private readonly shards: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    board: Phaser.GameObjects.Container,
+  ) {
     this.rings = Array.from({ length: 8 }, () =>
       scene.add.image(0, 0, 'ring').setVisible(false).setDepth(11),
     );
-    this.shards = scene.add
-      .particles(0, 0, 'shard', {
-        emitting: false,
-        maxParticles: 128,
-        lifespan: TIMING.normal.particleLife,
-        speed: { min: 260, max: 460 },
-        angle: { min: 185, max: 355 },
-        gravityY: 3600,
-        scale: { min: 0.2, max: 0.42 },
-        alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
-        rotate: { start: -180, end: 540, random: true },
-        blendMode: 'NORMAL',
-      })
-      .setDepth(-1);
+    this.shards = scene.add.particles(0, 0, 'shard', {
+      emitting: false,
+      maxParticles: 128,
+      lifespan: (TIMING.normal.particleLife * 2) / 3,
+      speed: { min: 700, max: 1000 },
+      angle: { min: 200, max: 340 },
+      gravityY: 14000,
+      scale: { min: 0.2, max: 0.42 },
+      alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
+      rotate: { start: -180, end: 540, random: true },
+      blendMode: 'NORMAL',
+    });
+    // Container children render in list order: grid, shards, then bar sprites.
+    // A scene depth cannot place shards between children of the board container.
+    board.addAt(this.shards, 1);
     this.dust = scene.add
       .particles(0, 0, 'dot', {
         emitting: false,
@@ -40,7 +44,7 @@ export class Effects {
     if (!t.particleLife) return;
     this.shards.maxAliveParticles = reduced ? 24 : 128;
     this.shards
-      .setParticleLifespan(t.particleLife)
+      .setParticleLifespan((t.particleLife * 2) / 3)
       .setParticleTint(tint)
       .explode(Math.round((reduced ? 3 : 10) * Math.min(1.2, 1 + (wave - 1) * 0.1)), x, y);
   }
