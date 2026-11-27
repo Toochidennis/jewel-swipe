@@ -59,7 +59,7 @@ const targeted = (blockId: number, kind: string, targetBarIds: number[], depth =
     kind,
     depth,
     waveIndex: k,
-    area: AREAS[kind],
+    area: JSON.parse(JSON.stringify(AREAS[kind])) as Json,
     targetBarIds,
   });
 const removed = (removals: [number, number, string?][], depth = 1, k = 1) =>
