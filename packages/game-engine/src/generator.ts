@@ -70,7 +70,16 @@ export const SPECIALS = {
 } as const;
 
 /** The kinds the engine resolves so far; grows unit by unit to all ten (CR-004 §12). */
-export const IMPLEMENTED_KINDS: readonly SpecialKind[] = ['spark', 'surge', 'bounty'];
+export const IMPLEMENTED_KINDS: readonly SpecialKind[] = [
+  'spark',
+  'beam',
+  'surge',
+  'nova',
+  'comet',
+  'drill',
+  'bounty',
+  'prism',
+];
 
 /** Chance (‰) that a preview is decorated, by per-run level (CR-004 §2.2). */
 export const rowPermille = (level: number): number =>

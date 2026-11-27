@@ -53,15 +53,12 @@ function replay(
 }
 
 describe('balance table (§2.2)', () => {
+  it('starts at preview 4', () => expect(SPECIALS.fromPreviewId).toBe(4));
+
   it('row rate by per-run level: min(160, 110 + floor(50(L−1)/7))', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 30].map(rowPermille)).toEqual([
       110, 117, 124, 131, 138, 145, 152, 160, 160, 160,
     ]);
-  });
-
-  it('the delivery slice is Spark, Surge and Bounty (§12 WU3)', () => {
-    expect([...IMPLEMENTED_KINDS]).toEqual(['spark', 'surge', 'bounty']);
-    expect(SPECIALS.fromPreviewId).toBe(4);
   });
 });
 
@@ -106,19 +103,21 @@ describe('decorate (§7.3)', () => {
     expect([...kinds]).toEqual(['spark']);
   });
 
-  it('threshold edges: Surge from 6 unlock rows, Bounty from 18', () => {
+  it('threshold edges: each implemented kind unlocks exactly at its row count (ADR-0020)', () => {
     const seen = (unlockRows: number) => {
       const kinds = new Set<SpecialKind>();
-      for (let seed = 0; seed < 1500; seed++) {
+      for (let seed = 0; seed < 2500; seed++) {
         const [row] = decorate(ROW, request({ unlockRows }), seedPrng(seed));
         for (const s of row) if (s.special !== undefined) kinds.add(s.special);
       }
       return [...kinds].sort();
     };
-    expect(seen(5)).toEqual(['spark']);
-    expect(seen(6)).toEqual(['spark', 'surge']);
-    expect(seen(17)).toEqual(['spark', 'surge']);
-    expect(seen(18)).toEqual(['bounty', 'spark', 'surge']);
+    for (const kind of IMPLEMENTED_KINDS) {
+      const at = SPECIALS.unlockRows[kind];
+      if (at > 0) expect(seen(at - 1)).not.toContain(kind);
+      expect(seen(at)).toContain(kind);
+    }
+    expect(seen(27)).toEqual([...IMPLEMENTED_KINDS].sort());
   });
 
   it('draws A but never decorates when the board already holds 3 specials (S-4)', () => {
