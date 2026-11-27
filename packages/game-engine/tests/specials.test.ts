@@ -12,6 +12,7 @@ import {
 } from '@prismline/game-contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  bountyValue,
   createEngine,
   fixturePreviewSource,
   PreviewSourceError,
@@ -182,6 +183,12 @@ describe('the preview is checked against the special limits (CR-004 S-4, S-5)', 
         { ...seg(3, 4, 3), special: 'beam' },
       ]),
     ).toThrow(PreviewSourceError);
+  });
+});
+
+describe('bountyValue (CR-004 §10: the UI label)', () => {
+  it('is what a Bounty of that age pays: 8 × (2 + age)', () => {
+    expect([0, 1, 8].map(bountyValue)).toEqual([16, 24, 80]);
   });
 });
 
