@@ -56,10 +56,31 @@ function replay(data: ReplayData, saveAndRestore: boolean): void {
 }
 
 describe('golden replays', () => {
-  it('there is a golden replay for each Gate 2 scenario and the Gate 3 seeded runs', () => {
+  it('there is a golden replay for each Gate 2 scenario, the Gate 3 seeded runs and CR-004 §11.3', () => {
     expect(replays.sort()).toEqual([
       'replay.advance-ins05.json',
       'replay.cascade-clr04-ins02.json',
+      // CR-004 §11.3: ten types, eight combos, two unlock runs.
+      'replay.cr004-beam-prism-cap6.json',
+      'replay.cr004-beam-spark.json',
+      'replay.cr004-beam.json',
+      'replay.cr004-bounty.json',
+      'replay.cr004-comet.json',
+      'replay.cr004-drill-cascade.json',
+      'replay.cr004-drill.json',
+      'replay.cr004-guardian-save-loss.json',
+      'replay.cr004-guardian.json',
+      'replay.cr004-magnet-wave2.json',
+      'replay.cr004-magnet.json',
+      'replay.cr004-nova-bounty.json',
+      'replay.cr004-nova-comet-depth-limit.json',
+      'replay.cr004-nova.json',
+      'replay.cr004-prism.json',
+      'replay.cr004-spark.json',
+      'replay.cr004-surge-cascade-resonance.json',
+      'replay.cr004-surge.json',
+      'replay.cr004-unlock-0.json',
+      'replay.cr004-unlock-27.json',
       'replay.game-over-ins04.json',
       'replay.r12-clr02.json',
       'replay.seeded-s1-start.json',
