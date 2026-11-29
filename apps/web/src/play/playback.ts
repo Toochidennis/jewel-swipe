@@ -254,8 +254,12 @@ export class Playback {
       this.measurements.push(measurement);
       try {
         await stage();
+        // accept() has already counted the whole turn into the lifetime profile.
+        // Reveal its Player Level once, before the final silent HUD reconciliation.
+        if (index === stages.length - 1) this.shell.syncProfile();
       } finally {
         measurement.durationMs = performance.now() - start;
+        if (index === stages.length - 1) this.stage = 'idle';
       }
     });
   }
@@ -576,7 +580,6 @@ export class Playback {
       }
       case 'LevelChanged':
         this.shell.sound.play('level');
-        this.shell.syncProfile();
         break;
       case 'PreviewLocked':
         this.preview(event.payload.rowDefinition);

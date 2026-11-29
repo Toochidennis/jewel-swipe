@@ -34,8 +34,8 @@ async function launch(page: Page, name: string) {
   if (await page.locator('#encounter-close').isVisible())
     await page.locator('#encounter-close').click();
 }
-async function record(page: Page) {
-  await page.evaluate(() => {
+async function record(page: Page, fullResolution = false) {
+  await page.evaluate((fullResolution) => {
     const frames: { ms: number; stage: string; canvas: HTMLCanvasElement }[] = [];
     Reflect.set(window, '__specialFrames', frames);
     Reflect.set(window, '__specialRecording', true);
@@ -50,21 +50,33 @@ async function record(page: Page) {
       next += 1000 / 30;
       const source = document.querySelector('canvas');
       if (!source) throw Error('Missing framebuffer');
+      const stage = (window as unknown as DebugWindow).__prismline.playbackStage();
+      const full = fullResolution && stage.startsWith('special-');
       const canvas = document.createElement('canvas');
-      canvas.width = 160;
-      canvas.height = 200;
+      canvas.width = full ? source.width : 160;
+      canvas.height = full ? Math.round((source.height * 800) / 832) : 200;
       const c = canvas.getContext('2d');
       if (!c) throw Error('Missing copy context');
-      c.drawImage(source, 0, 0, source.width, (source.height * 800) / 832, 0, 0, 160, 200);
+      c.drawImage(
+        source,
+        0,
+        0,
+        source.width,
+        (source.height * 800) / 832,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      );
       frames.push({
         ms: performance.now() - start,
-        stage: (window as unknown as DebugWindow).__prismline.playbackStage(),
+        stage,
         canvas,
       });
       if (frames.length < 180) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
-  });
+  }, fullResolution);
 }
 async function saveStrip(page: Page, info: TestInfo, name: string) {
   const result = await page.evaluate(() => {
@@ -76,27 +88,33 @@ async function saveStrip(page: Page, info: TestInfo, name: string) {
     }[];
     const selected = frames.filter((f) => f.stage.startsWith('special-'));
     const items = selected.length ? selected : frames;
+    const width = items[0]?.canvas.width ?? 160;
+    const height = items[0]?.canvas.height ?? 200;
+    const columns = width > 160 ? 4 : 8;
     const canvas = document.createElement('canvas');
-    canvas.width = 8 * 160;
-    canvas.height = Math.ceil(items.length / 8) * 224;
+    canvas.width = columns * width;
+    canvas.height = Math.ceil(items.length / columns) * (height + 24);
     const c = canvas.getContext('2d');
     if (!c) throw Error('Missing strip context');
     c.fillStyle = '#160c2b';
     c.fillRect(0, 0, canvas.width, canvas.height);
     items.forEach((f, i) => {
-      const x = (i % 8) * 160,
-        y = Math.floor(i / 8) * 224;
+      const x = (i % columns) * width,
+        y = Math.floor(i / columns) * (height + 24);
       c.drawImage(f.canvas, x, y + 24);
       c.fillStyle = '#fff';
       c.font = '9px sans-serif';
       c.fillText(`${Math.round(f.ms)}ms ${f.stage}`, x + 3, y + 15);
     });
+    Reflect.set(window, '__specialFrames', []);
     const h = (window as unknown as DebugWindow).__prismline;
     return {
       png: canvas.toDataURL(),
       samples: frames.map(({ ms, stage }) => ({ ms, stage })),
       fps: h.fps(),
       targetCaptureFps: 30,
+      frameWidth: width,
+      frameHeight: height,
       turnMs: h.lastPlaybackMs(),
       timings: Reflect.get(h, 'lastPlaybackStages')() as unknown,
     };
@@ -162,7 +180,11 @@ for (const { name, data } of fixtures) {
       if (step.command.type === 'NewRun') continue;
       while (await page.locator('#encounter-close').isVisible())
         await page.locator('#encounter-close').click();
-      if (index === 0 || name.startsWith('guardian')) await record(page);
+      expect((await read(page)).stage).toBe('idle');
+      const fullResolution =
+        ['desktop', 'phone'].includes(info.project.name) &&
+        ['nova', 'drill', 'prism', 'beam'].includes(name);
+      if (index === 0 || name.startsWith('guardian')) await record(page, fullResolution);
       if (step.command.type === 'SubmitMove')
         await drag(
           page,
@@ -172,6 +194,7 @@ for (const { name, data } of fixtures) {
       else await page.locator('#advance').click();
       await idle(page);
       const after = await read(page);
+      expect(after.stage).toBe('idle');
       expect(after.events).toEqual(step.events);
       expect(stateChecksum(after.state)).toBe(step.stateChecksum);
       expect(after.presentation.sort((a, b) => a.id - b.id)).toEqual(
@@ -185,6 +208,10 @@ for (const { name, data } of fixtures) {
         );
         if (index === 0 && kinds.includes(name as SpecialKind))
           expect(metrics.samples.some((f) => f.stage.startsWith(`special-${name}`))).toBe(true);
+        if (index === 0 && fullResolution) {
+          expect(metrics.frameWidth).toBeGreaterThan(160);
+          expect(metrics.frameHeight).toBeGreaterThan(200);
+        }
       }
     }
     expect((await read(page)).state).toEqual(data.finalState);

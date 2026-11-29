@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Phaser from 'phaser';
 import type { GameEvent } from '@prismline/game-contracts';
 import { Playback } from '../src/play/playback';
 import { TIMING } from '../src/fx/timing';
-import type { GameShell } from '../src/game/shell';
+import { GameShell } from '../src/game/shell';
+import { PlayerProfile, PROFILE_KEY } from '../src/game/profile';
 
 vi.mock('../src/fx/effects', () => ({
   Effects: class {
@@ -89,6 +90,7 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
       reward: vi.fn(),
       combo: vi.fn(),
       setScore: vi.fn(),
+      syncProfile: vi.fn(),
     } as unknown as GameShell,
     { add: vi.fn() } as unknown as Phaser.GameObjects.Container,
     vi.fn(),
@@ -97,6 +99,76 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
   return { playback, bars, animate, on, off };
 }
 describe('transcript endpoints before reconcile', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('reveals Player Level at run row 7 after 13 lifetime rows, never at run row 10', async () => {
+    const profile = new PlayerProfile({
+      getItem: (key) =>
+        key === PROFILE_KEY
+          ? JSON.stringify({ lifetimeRows: 13, lastCounted: { runId: 'old', turnNumber: 1 } })
+          : null,
+      setItem: vi.fn(),
+    });
+    const nodes = new Map<
+      string,
+      {
+        textContent: string;
+        value: number;
+        animate: ReturnType<typeof vi.fn>;
+        getAnimations: () => [];
+      }
+    >();
+    const node = (selector: string) => {
+      if (!nodes.has(selector))
+        nodes.set(selector, {
+          textContent: '',
+          value: 0,
+          animate: vi.fn(),
+          getAnimations: () => [],
+        });
+      const result = nodes.get(selector);
+      if (!result) throw Error(`Missing test node: ${selector}`);
+      return result;
+    };
+    vi.stubGlobal('document', { querySelector: node });
+    const h = harness();
+    const shell = Reflect.get(h.playback, 'shell') as GameShell;
+    Reflect.set(shell, 'session', { profile });
+    Reflect.set(shell, 'level', node('#level'));
+    Reflect.set(shell, 'preferences', { value: { animation: 'normal' } });
+    Reflect.set(shell, 'levelChanged', GameShell.prototype.levelChanged);
+    Reflect.set(shell, 'syncProfile', GameShell.prototype.syncProfile);
+    shell.syncProfile(false);
+    for (let rows = 1; rows <= 10; rows++) {
+      profile.count(
+        { rowsClearedTotal: rows - 1 },
+        { runId: 'new', turnNumber: rows, rowsClearedTotal: rows },
+      );
+      const events: GameEvent[] = [
+        { type: 'ScoreChanged', payload: { from: (rows - 1) * 8, to: rows * 8, delta: 8 } },
+        ...(rows === 10
+          ? [{ type: 'LevelChanged', payload: { fromLevel: 1, toLevel: 2 } } as GameEvent]
+          : []),
+      ];
+      const stages = h.playback.stages(events, TIMING.normal, false);
+      expect(node('#level-banner').animate).toHaveBeenCalledTimes(rows > 7 ? 1 : 0);
+      for (const stage of stages) await stage();
+      expect(node('#level-banner').animate).toHaveBeenCalledTimes(rows >= 7 ? 1 : 0);
+      expect(node('#level').textContent).toBe(rows >= 7 ? '3' : '2');
+      expect(node('#level-progress').value).toBe((13 + rows) % 10);
+    }
+    expect(node('#level-banner').textContent).toBe('LEVEL 3');
+  });
+  it('resets the stage after playback so the next drag cannot inherit a special label', async () => {
+    const h = harness();
+    h.playback.stage = 'special-guardian-save';
+    for (const stage of h.playback.stages(
+      [{ type: 'TurnStarted', payload: { turnNumber: 1 } }],
+      TIMING.normal,
+      false,
+    ))
+      await stage();
+    expect(h.playback.stage).toBe('idle');
+  });
   it.each(['normal', 'turbo', 'reduced'] as const)(
     '%s totals ScoreChanged deltas including bonuses and preserves event order',
     async (profile) => {

@@ -10,11 +10,13 @@ test('gold level reveal stays non-blocking and refills the emblem progress', asy
 }) => {
   await open(page);
   const initial = (await read(page)).state;
-  await seedPlayerProfile(page, 9);
+  // Thirteen rows from earlier runs plus six in this run: Player Level rises
+  // on run row seven, where the engine emits no per-run LevelChanged.
+  await seedPlayerProfile(page, 19);
   await page.evaluate((state) => localStorage.setItem('prismline.save.v1', JSON.stringify(state)), {
     ...initial,
-    rowsClearedTotal: 9,
-    score: 72,
+    rowsClearedTotal: 6,
+    score: 48,
   });
   await page.reload();
   await idle(page);
@@ -35,7 +37,9 @@ test('gold level reveal stays non-blocking and refills the emblem progress', asy
   });
   await drag(page, { blockId: 2, targetX: 4 }, isMobile);
   await idle(page);
-  await expect(page.locator('#level-banner')).toHaveText('LEVEL 2');
+  await expect(page.locator('#level-banner')).toHaveText('LEVEL 3');
+  expect((await read(page)).state.rowsClearedTotal).toBe(7);
+  expect((await read(page)).events.some((event) => event.type === 'LevelChanged')).toBe(false);
   await expect(page.locator('#level-progress')).toHaveJSProperty('value', 0);
   const effects = await page.evaluate(() => {
     const recorded = Reflect.get(window, '__correctionEffects') as Record<
