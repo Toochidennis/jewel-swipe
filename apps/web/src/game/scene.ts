@@ -395,7 +395,10 @@ export class PlayScene extends Phaser.Scene {
       await this.clock.run(stages);
       const clears = result.events.filter((event) => event.type === 'RowsCleared');
       const rows = clears.reduce((sum, event) => sum + event.payload.rowIndices.length, 0);
-      const points = clears.reduce((sum, event) => sum + event.payload.pointsAwarded, 0);
+      const points = result.events.reduce(
+        (sum, event) => sum + (event.type === 'ScoreChanged' ? event.payload.delta : 0),
+        0,
+      );
       if (rows && this.session.state.phase !== 'GAME_OVER' && this.session.legalMoves().length)
         this.shell.message(`Cleared ${rows} ${rows === 1 ? 'row' : 'rows'}, +${points}`);
     } catch (error) {

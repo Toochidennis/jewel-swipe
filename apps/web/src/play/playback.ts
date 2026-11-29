@@ -5,6 +5,8 @@ import { COLORS } from '../art/textures';
 import { Effects } from '../fx/effects';
 import { TIMING, type Timing } from '../fx/timing';
 import type { GameShell } from '../game/shell';
+import { specialTexture, SPECIAL_ART } from '../art/specials';
+import { drawTargetFrame, type LightPoint } from '../fx/special-effects';
 type Values = Record<string, number>;
 export class PlaybackCancelled extends Error {}
 type Tween = (
@@ -18,6 +20,7 @@ export class Playback {
   private readonly fx: Effects;
   private generation = 0;
   private readonly temporary = new Set<Phaser.GameObjects.GameObject>();
+  private readonly departed = new Map<number, LightPoint>();
   stage = 'idle';
   measurements: { event: string; startMs: number; durationMs: number }[] = [];
   constructor(
@@ -38,6 +41,7 @@ export class Playback {
     this.fx.clear();
     for (const item of this.temporary) item.destroy();
     this.temporary.clear();
+    this.departed.clear();
     this.stage = 'idle';
   }
   destroy(): void {
@@ -55,10 +59,11 @@ export class Playback {
     if (generation !== this.generation) throw new PlaybackCancelled();
   }
   stages(events: readonly GameEvent[], t: Timing, reduced: boolean): (() => Promise<void>)[] {
+    this.departed.clear();
     const stages: (() => Promise<void>)[] = [];
     const labels: string[] = [];
     const totalPoints = events.reduce(
-      (sum, e) => sum + (e.type === 'RowsCleared' ? e.payload.pointsAwarded : 0),
+      (sum, e) => sum + (e.type === 'ScoreChanged' ? e.payload.delta : 0),
       0,
     );
     let popupShown = false;
@@ -85,6 +90,7 @@ export class Playback {
           i++;
         }
         i--;
+        // Keep measurement labels aligned with the grouped stages.
         stages.push(async () => {
           this.stage = 'falling';
           if (t === TIMING.reduced) {
@@ -287,6 +293,7 @@ export class Playback {
         break;
       }
       case 'RowsCleared': {
+        for (const id of event.payload.removedBarIds) this.remember(id);
         this.stage = event.payload.waveIndex > 1 ? 'cascade-charge' : 'clear';
         const wave = event.payload.waveIndex;
         this.shell.sound.play(wave > 1 ? 'cascade' : 'energize', wave);
@@ -380,12 +387,200 @@ export class Playback {
       case 'ScoreChanged':
         this.shell.setScore(event.payload.to);
         break;
+      case 'SpecialActivated':
+        this.stage = `special-${event.payload.kind}`;
+        break;
+      case 'SpecialTargeted': {
+        const p = event.payload;
+        this.stage = `special-${p.kind}`;
+        const targets = p.targetBarIds.map((id) => this.point(id));
+        await this.light(t, (g, progress) =>
+          drawTargetFrame(
+            g,
+            p.area,
+            this.point(p.blockId),
+            targets,
+            progress,
+            t === TIMING.reduced,
+          ),
+        );
+        break;
+      }
+      case 'BonusAwarded': {
+        const p = event.payload;
+        this.stage = `special-${p.source}`;
+        const origin = p.blockId === null ? { x: 320, y: 340 } : this.point(p.blockId);
+        const color = p.source === 'resonance' ? 0xe7b7ff : SPECIAL_ART[p.source].color;
+        const title =
+          p.source === 'resonance'
+            ? 'Resonance combo'
+            : p.source[0]?.toUpperCase() + p.source.slice(1);
+        await Promise.all([
+          this.pop(`${title} +${p.points}`, origin, color, t, p.source),
+          this.light(t, (g, progress) => {
+            const gentle = t === TIMING.reduced;
+            const r = gentle ? 30 : 8 + progress * (p.source === 'resonance' ? 100 : 55);
+            const a = Math.sin(progress * Math.PI) * 0.65;
+            g.clear().lineStyle(2, color, a);
+            if (p.source === 'surge') {
+              for (let i = 0; i < 3; i++)
+                g.strokeEllipse(origin.x, origin.y, r * 2, r * (0.6 + i * 0.4));
+            } else if (p.source === 'bounty') {
+              g.strokeEllipse(
+                origin.x,
+                origin.y,
+                gentle ? 40 : 40 * Math.abs(Math.cos(progress * Math.PI)),
+                48,
+              );
+            } else if (p.source === 'resonance') {
+              g.strokeCircle(origin.x, origin.y, r).strokeCircle(origin.x, origin.y, r * 0.72);
+            } else {
+              for (let i = 0; i < 6; i++) {
+                const angle = (i * Math.PI) / 3;
+                g.lineBetween(
+                  origin.x + Math.cos(angle) * r * 0.5,
+                  origin.y + Math.sin(angle) * r * 0.5,
+                  origin.x + Math.cos(angle) * r,
+                  origin.y + Math.sin(angle) * r,
+                );
+              }
+            }
+          }),
+        ]);
+        break;
+      }
+      case 'BarsRemovedByEffect': {
+        this.stage = 'special-shatter';
+        await this.light(
+          t,
+          (g, progress) => {
+            g.clear();
+            for (const removal of event.payload.removals) {
+              const source = this.point(removal.byBlockId),
+                target = this.point(removal.blockId);
+              g.lineStyle(1.5, 0xb8e9ff, (1 - progress) * 0.4).lineBetween(
+                source.x,
+                source.y,
+                target.x,
+                target.y,
+              );
+            }
+          },
+          0.3,
+        );
+        await this.shatter(
+          event.payload.removals.map((r) => r.blockId),
+          t,
+          reduced,
+        );
+        break;
+      }
+      case 'BarsPulled': {
+        this.stage = 'special-magnet';
+        const p = event.payload;
+        // The event's move order is significant; no inferred packing or targets.
+        for (const move of p.moves) {
+          const bar = this.bars.get(move.blockId);
+          if (!bar) continue;
+          const targetX = move.toX * CELL;
+          if (t === TIMING.reduced) {
+            await this.tween(bar, { alpha: 0.25 }, t.slide / 2);
+            bar.x = targetX;
+            await this.tween(bar, { alpha: 1 }, t.slide / 2);
+          } else
+            await Promise.all([
+              this.tween(bar, { x: targetX }, t.slide * 2, 'Sine.easeInOut'),
+              this.light(
+                t,
+                (g, progress) => {
+                  const x = (p.anchorX + 0.5) * CELL,
+                    y = (p.row + 0.5) * CELL;
+                  g.clear().lineStyle(2, 0xffa8d3, Math.sin(progress * Math.PI) * 0.45);
+                  for (let i = 0; i < 3; i++)
+                    g.strokeEllipse(x, y, 40 + i * 35 + (1 - progress) * 35, 25 + i * 15);
+                },
+                0.65,
+              ),
+            ]);
+        }
+        break;
+      }
+      case 'BountiesAged': {
+        this.stage = 'special-bounty-age';
+        const sprites = event.payload.bars.flatMap(({ blockId, toAge }) => {
+          const bar = this.bars.get(blockId);
+          if (!bar) return [];
+          const length = Math.round(bar.displayWidth / CELL) as 1 | 2 | 3 | 4;
+          bar.setTexture(
+            specialTexture(this.scene, {
+              length,
+              styleId: Number(bar.texture.key.split('-')[1]),
+              special: 'bounty',
+              bountyAge: toAge,
+            }),
+          );
+          return [bar];
+        });
+        await this.tween(sprites, { alpha: 0.7 }, t.slide / 2);
+        await this.tween(sprites, { alpha: 1 }, t.slide / 2);
+        break;
+      }
+      case 'GuardianCharged':
+        this.stage = 'special-guardian-charge';
+        this.shell.setGuardian(1);
+        await this.pop(
+          'Shield charged',
+          this.point(event.payload.blockId),
+          SPECIAL_ART.guardian.color,
+          t,
+          'guardian',
+        );
+        break;
+      case 'GuardianSpent':
+        this.stage = 'special-guardian-save';
+        this.shell.setGuardian(0);
+        await this.light(t, (g, progress) => {
+          const gentle = t === TIMING.reduced,
+            x = gentle ? 320 : progress * 680;
+          g.clear();
+          for (const [width, alpha] of [
+            [110, 0.04],
+            [60, 0.12],
+            [12, 0.7],
+          ] as const)
+            g.lineStyle(width, 0xb1edff, Math.sin(progress * Math.PI) * alpha).lineBetween(
+              x,
+              4,
+              x,
+              76,
+            );
+        });
+        await this.shatter(event.payload.removedBarIds, t, reduced);
+        break;
+      case 'SpecialFizzled': {
+        this.stage = `special-fizzle-${event.payload.reason}`;
+        const labels = {
+          NO_TARGET: 'No target',
+          DEPTH_LIMIT: 'Chain limit',
+          CAP_REACHED: 'Surge cap',
+          GUARDIAN: 'Shield protected',
+        };
+        await this.pop(
+          labels[event.payload.reason],
+          this.point(event.payload.blockId),
+          0xb7b0d1,
+          t,
+          event.payload.reason,
+        );
+        break;
+      }
       case 'LevelChanged':
         this.shell.sound.play('level');
-        this.shell.levelChanged(event.payload.toLevel);
+        this.shell.syncProfile();
         break;
       case 'PreviewLocked':
         this.preview(event.payload.rowDefinition);
+        this.shell.encounter(event.payload.rowDefinition);
         break;
       case 'DeadlockDetected':
         this.shell.message('No blocks can slide. Advance the next row to continue.');
@@ -425,6 +620,105 @@ export class Playback {
       case 'RowAdvanced':
       case 'DeadlockCleared':
         break;
+    }
+  }
+  private point(id: number): LightPoint {
+    const bar = this.bars.get(id);
+    return bar
+      ? { x: bar.x + bar.displayWidth / 2, y: bar.y + CELL / 2 }
+      : (this.departed.get(id) ?? { x: 320, y: 400 });
+  }
+  private remember(id: number): void {
+    this.departed.set(id, this.point(id));
+  }
+  private async light(
+    t: Timing,
+    draw: (g: Phaser.GameObjects.Graphics, p: number) => void,
+    scale = 1,
+  ): Promise<void> {
+    const g = this.scene.add.graphics().setBlendMode('ADD').setDepth(12);
+    this.temporary.add(g);
+    const clock = { p: 0 };
+    const update = () => draw(g, clock.p);
+    this.scene.events.on('update', update);
+    update();
+    try {
+      await this.tween(
+        clock,
+        { p: 1 },
+        (t === TIMING.reduced ? 100 : t.slide * 3) * scale,
+        'Linear',
+      );
+      update();
+    } finally {
+      this.scene.events.off('update', update);
+      g.destroy();
+      this.temporary.delete(g);
+    }
+  }
+  private async pop(
+    text: string,
+    origin: LightPoint,
+    color: number,
+    t: Timing,
+    signature: string,
+  ): Promise<void> {
+    const gentle = t === TIMING.reduced;
+    const label = this.scene.add
+      .text(Math.max(100, Math.min(540, origin.x)), Math.max(35, origin.y - 12), text, {
+        fontFamily: 'Manrope, sans-serif',
+        fontSize: signature === 'resonance' ? '26px' : '21px',
+        fontStyle: 'bold',
+        color: `#${color.toString(16).padStart(6, '0')}`,
+        stroke: '#100c27',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(14)
+      .setAlpha(0);
+    this.temporary.add(label);
+    try {
+      await this.tween(label, { alpha: 1 }, t.slide * 0.4);
+      const displacement = gentle
+        ? 0
+        : signature === 'bounty'
+          ? -32
+          : signature === 'CAP_REACHED'
+            ? 4
+            : signature === 'DEPTH_LIMIT'
+              ? 12
+              : signature === 'GUARDIAN'
+                ? -8
+                : -18;
+      await this.tween(
+        label,
+        { alpha: 0, y: label.y + displacement },
+        gentle ? 100 : t.slide * 2.6,
+        'Quad.easeOut',
+      );
+    } finally {
+      label.destroy();
+      this.temporary.delete(label);
+    }
+  }
+  private async shatter(ids: readonly number[], t: Timing, reduced: boolean): Promise<void> {
+    const sprites: Phaser.GameObjects.Image[] = [];
+    for (const id of ids) {
+      const bar = this.bars.get(id);
+      if (!bar) continue;
+      this.remember(id);
+      sprites.push(bar);
+      const tint = parseInt(
+        COLORS[Number(bar.texture.key.split('-')[1]) % 5]?.slice(1) ?? 'ffffff',
+        16,
+      );
+      for (let cell = 0; cell < Math.round(bar.displayWidth / CELL); cell++)
+        this.fx.burst(bar.x + (cell + 0.5) * CELL, bar.y + 40, tint, 1, t, reduced);
+    }
+    await this.tween(sprites, { alpha: 0 }, t === TIMING.reduced ? t.clear : t.clear + 30);
+    for (const id of ids) {
+      this.bars.get(id)?.destroy();
+      this.bars.delete(id);
     }
   }
 }

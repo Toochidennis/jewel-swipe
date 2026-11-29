@@ -1,3 +1,4 @@
+import { newRunProfile } from './helpers';
 import { createEngine } from '@prismline/game-engine';
 import { BALANCE_VERSION, RULES_VERSION } from '@prismline/game-contracts';
 import { test, expect, open, read, idle, drag, tapBar, shot, required, tabTo } from './helpers';
@@ -268,7 +269,7 @@ test.describe('real input and authoritative engine parity', () => {
       seed: 1,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
-      unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
+      ...newRunProfile(),
     });
     expect(start.status).toBe('accepted');
     const save = { ...start.state, bars: [] };
@@ -362,6 +363,8 @@ test('four-viewport layout and visual regression evidence; complete run and retr
   );
   await shot(page, info, 'after-clear');
   for (let i = 0; i < 150 && (await read(page)).state.phase !== 'GAME_OVER'; i++) {
+    while (await page.locator('#encounter-close').isVisible())
+      await page.locator('#encounter-close').click();
     const before = await read(page);
     if (before.moves.length) await drag(page, required(before.moves[0]), isMobile);
     else await page.locator('#advance').click();

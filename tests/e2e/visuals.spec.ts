@@ -1,6 +1,7 @@
+import { newRunProfile } from './helpers';
 import { createEngine } from '@prismline/game-engine';
 import { BALANCE_VERSION, RULES_VERSION, type GameState } from '@prismline/game-contracts';
-import { test, expect, open, read, idle, drag, shot, required } from './helpers';
+import { test, expect, open, read, idle, drag, shot, required, seedPlayerProfile } from './helpers';
 import type { DebugWindow } from './helpers';
 import type { Page } from '@playwright/test';
 
@@ -24,7 +25,7 @@ function cascadeFixture() {
         seed,
         rulesVersion: RULES_VERSION,
         balanceVersion: BALANCE_VERSION,
-        unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
+        ...newRunProfile(),
       }).state,
     );
     for (let turn = 0; turn < 35 && state.phase === 'READY'; turn++) {
@@ -78,7 +79,7 @@ test('Gate 5 preferences, deterministic playback and interruption recovery', asy
       seed: 1,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
-      unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
+      ...newRunProfile(),
     }).state,
   );
   expect(initial).toEqual(expected);
@@ -322,6 +323,7 @@ test('level-up and game-over presentation evidence', async ({ page, isMobile }, 
     (sum, event) => sum + (event.type === 'RowsCleared' ? event.payload.pointsAwarded : 0),
     0,
   );
+  await seedPlayerProfile(page, 9);
   await restore(page, { ...initial, rowsClearedTotal: 9, score: teachingPoints * 9 });
   // Catch the real animation when LevelChanged is presented, before later stages finish.
   await page.locator('#level-banner').evaluate((node) => {

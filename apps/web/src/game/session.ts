@@ -1,4 +1,5 @@
-import { createEngine } from '@prismline/game-engine';
+import { createEngine, type Engine } from '@prismline/game-engine';
+import { PlayerProfile } from './profile';
 import {
   BALANCE_VERSION,
   RULES_VERSION,
@@ -23,7 +24,7 @@ export type SessionResult =
 
 /** Owns engine transactions. Playback changes presentation only, never the saved outcome. */
 export class GameSession {
-  private readonly engine = createEngine();
+  readonly profile: PlayerProfile;
   private current!: GameState;
   private busy = false;
   notice = '';
@@ -31,7 +32,9 @@ export class GameSession {
   constructor(
     private readonly storage: SaveStore,
     seed: number,
+    private readonly engine: Engine = createEngine(),
   ) {
+    this.profile = new PlayerProfile(storage);
     let raw: string | null = null;
     try {
       raw = storage.getItem(SAVE_KEY);
@@ -85,7 +88,7 @@ export class GameSession {
       seed,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
-      unlockBaseRows: 0, // CR-004 WU1 stub until the Player Level profile lands (ADR-0020)
+      unlockBaseRows: this.profile.unlockBaseRows,
     });
     if (result.status !== 'accepted') throw new Error(result.rejection.message);
     this.current = result.state;
@@ -128,6 +131,7 @@ export class GameSession {
 
   private accept(result: MoveResult): MoveResult {
     if (result.status === 'accepted') {
+      this.profile.count(this.current, result.state);
       this.current = result.state;
       this.busy = true;
       this.persist();

@@ -4,6 +4,9 @@ import { TIMING } from '../fx/timing';
 import { settingsPanel, animateNumber, settleNumber } from '../ui/settings-panel';
 import type { BarSelection } from './selection';
 import type { GameState } from '@prismline/game-contracts';
+import type { RowDefinition, SpecialKind } from '@prismline/game-contracts';
+import { unlockedKinds, unlockRows } from '@prismline/game-engine';
+import { SPECIAL_ART } from '../art/specials';
 import type { GameSession } from './session';
 import type { PlayScene } from './scene';
 function element<T extends HTMLElement>(selector: string): T {
@@ -31,6 +34,9 @@ export class GameShell {
   private readonly confirm: HTMLDialogElement;
   private best = 0;
   private lastOver = false;
+  private readonly unlocked = new Set<SpecialKind>();
+  private readonly encountered = new Set<SpecialKind>();
+  private readonly encounterQueue: SpecialKind[] = [];
   constructor(
     private readonly session: GameSession,
     private readonly nextSeed: () => number,
@@ -41,11 +47,13 @@ export class GameShell {
         <section class="hud" aria-label="Run statistics">
           <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause"><span aria-hidden="true">&#10074;&#10074;</span></button>
           <div class="score-stat"><span class="label">SCORE</span><output id="score">0</output></div>
-          <div class="level-stat"><span class="level-emblem" aria-hidden="true"><i></i></span><span class="level-caption">Lv. <output id="level">1</output></span><progress id="level-progress" aria-label="Progress to next level" max="10" value="0"></progress><span id="level-refill" aria-hidden="true"></span></div>
+          <div class="level-stat" aria-label="Player Level"><span class="level-emblem" aria-hidden="true"><i></i></span><span class="level-caption">Player Lv. <output id="level">1</output></span><progress id="level-progress" aria-label="Progress to next Player Level" max="10" value="0"></progress><span id="level-refill" aria-hidden="true"></span></div>
           <div class="best-stat"><span class="label"><span aria-hidden="true">&#9819;</span> BEST</span><output id="best">0</output></div>
           <button id="settings" class="icon-button" aria-label="Settings" title="Settings">&#9881;</button>
         </section>
         <div class="play-area">
+          <output id="guardian-shield" aria-label="Guardian shield empty" data-charged="false"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2 22 6 20 18 12 26 4 18 2 6Z"/><path d="m7 13 4 4 7-8"/></svg></output>
+          <div id="special-notices"><output id="unlock-notice" role="status"></output><aside id="encounter-card" aria-label="First special encounter" hidden><strong id="encounter-name"></strong><p id="encounter-description"></p><button id="encounter-close" class="quiet" type="button">Got it</button></aside></div>
           <div id="game-surface" tabindex="0" role="group" aria-label="Puzzle board. Use arrow keys to choose a bar, Enter to select. Tap or drag jewels horizontally.">
             <div class="preview-label"><span>NEXT</span></div>
           </div>
@@ -86,12 +94,36 @@ export class GameShell {
     this.overlay = element('#game-over');
     this.confirm = element('#restart-dialog');
     try {
+      const known: unknown = JSON.parse(
+        localStorage.getItem('prismline.specials.seen.v1') ?? 'null',
+      );
+      if (known && typeof known === 'object') {
+        for (const kind of Object.keys(SPECIAL_ART) as SpecialKind[]) {
+          if ('unlocked' in known && Array.isArray(known.unlocked) && known.unlocked.includes(kind))
+            this.unlocked.add(kind);
+          if (
+            'encountered' in known &&
+            Array.isArray(known.encountered) &&
+            known.encountered.includes(kind)
+          )
+            this.encountered.add(kind);
+        }
+      }
+    } catch {
+      /* Discovery is still available without storage. */
+    }
+    element('#encounter-close').addEventListener('click', () => {
+      this.encounterQueue.shift();
+      this.showEncounter();
+    });
+    try {
       const saved = Number(localStorage.getItem('prismline.best.v1'));
       if (Number.isSafeInteger(saved) && saved >= 0) this.best = saved;
     } catch {
       /* Storage may be disabled. */
     }
     this.update(session.state, false);
+    this.encounter(session.state.nextRow);
     if (session.notice) this.message(session.notice);
   }
   attach(scene: PlayScene): void {
@@ -185,8 +217,9 @@ export class GameShell {
   update(state: GameState, busy: boolean): void {
     if (!busy) {
       this.setScore(state.score);
-      this.levelChanged(state.level, false);
-      element<HTMLProgressElement>('#level-progress').value = state.rowsClearedTotal % 10;
+      this.syncProfile(false);
+      this.setGuardian(state.guardianCharges);
+      this.discover(state);
     }
     const deadlocked = !busy && state.phase === 'READY' && this.session.legalMoves().length === 0;
     this.advance.hidden = !deadlocked;
@@ -263,6 +296,55 @@ export class GameShell {
   }
   message(text: string): void {
     this.status.textContent = text;
+  }
+  syncProfile(celebrate = true): void {
+    this.levelChanged(this.session.profile.level, celebrate);
+    element<HTMLProgressElement>('#level-progress').value =
+      this.session.profile.value.lifetimeRows % 10;
+  }
+  setGuardian(charges: number): void {
+    const shield = element('#guardian-shield');
+    shield.dataset.charged = String(charges > 0);
+    shield.setAttribute('aria-label', `Guardian shield ${charges ? 'charged' : 'empty'}`);
+  }
+  private saveDiscovery(): void {
+    try {
+      localStorage.setItem(
+        'prismline.specials.seen.v1',
+        JSON.stringify({ unlocked: [...this.unlocked], encountered: [...this.encountered] }),
+      );
+    } catch {
+      /* Cosmetic discovery never blocks a run. */
+    }
+  }
+  private discover(state: GameState): void {
+    const added = unlockedKinds(unlockRows(state)).filter((kind) => !this.unlocked.has(kind));
+    if (!added.length) return;
+    for (const kind of added) this.unlocked.add(kind);
+    const notice = element('#unlock-notice');
+    notice.textContent = `New type unlocked · ${added.map((kind) => kind[0]?.toUpperCase() + kind.slice(1)).join(', ')}`;
+    notice.getAnimations().forEach((a) => a.cancel());
+    notice.animate(
+      [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }],
+      { duration: 4200, fill: 'forwards' },
+    );
+    this.saveDiscovery();
+  }
+  encounter(row: RowDefinition | null): void {
+    for (const bar of row?.bars ?? []) {
+      if (!bar.special || this.encountered.has(bar.special)) continue;
+      this.encountered.add(bar.special);
+      this.encounterQueue.push(bar.special);
+    }
+    this.showEncounter();
+    this.saveDiscovery();
+  }
+  private showEncounter(): void {
+    const kind = this.encounterQueue[0];
+    element('#encounter-card').hidden = !kind;
+    if (!kind) return;
+    element('#encounter-name').textContent = `Meet ${kind[0]?.toUpperCase()}${kind.slice(1)}`;
+    element('#encounter-description').textContent = SPECIAL_ART[kind].description;
   }
   levelChanged(level: number, celebrate = true): void {
     if (!celebrate) {

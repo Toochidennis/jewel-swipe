@@ -1,4 +1,4 @@
-import { test, expect, open, read, idle, drag } from './helpers';
+import { test, expect, open, read, idle, drag, seedPlayerProfile } from './helpers';
 interface RecordedAnimation {
   duration: ReturnType<AnimationEffect['getTiming']>['duration'];
   frames: ComputedKeyframe[];
@@ -10,6 +10,7 @@ test('gold level reveal stays non-blocking and refills the emblem progress', asy
 }) => {
   await open(page);
   const initial = (await read(page)).state;
+  await seedPlayerProfile(page, 9);
   await page.evaluate((state) => localStorage.setItem('prismline.save.v1', JSON.stringify(state)), {
     ...initial,
     rowsClearedTotal: 9,

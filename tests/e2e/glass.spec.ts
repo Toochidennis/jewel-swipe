@@ -1,3 +1,4 @@
+import { newRunProfile } from './helpers';
 import { writeFile } from 'node:fs/promises';
 import { createEngine } from '@prismline/game-engine';
 import { BALANCE_VERSION, RULES_VERSION, type GameState } from '@prismline/game-contracts';
@@ -64,6 +65,7 @@ function stackFixture() {
       seed: 1,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
+      ...newRunProfile(),
     }).state,
   );
   const state: GameState = {

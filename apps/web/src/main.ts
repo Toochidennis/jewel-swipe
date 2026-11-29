@@ -19,7 +19,13 @@ const storage: SaveStore = {
   setItem: (key, value) => localStorage.setItem(key, value),
   removeItem: (key) => localStorage.removeItem(key),
 };
-const session = new GameSession(storage, seed());
+const replay = import.meta.env.DEV
+  ? (await import('./game/replay-lab')).prepareReplay(
+      new URLSearchParams(location.search).get('replay'),
+      storage,
+    )
+  : undefined;
+const session = new GameSession(storage, seed(), replay?.engine);
 const shell = new GameShell(session, seed);
 const scene = new PlayScene(session, shell);
 shell.attach(scene);

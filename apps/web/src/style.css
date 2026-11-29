@@ -859,3 +859,84 @@ html[data-motion='reduced'] #game-surface::before {
 .guidance p {
   padding-top: 10px;
 }
+/* Profile and special discovery stay above the glass without changing its material. */
+#guardian-shield {
+  position: absolute;
+  z-index: 12;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 30px;
+  color: #a49ab5;
+  opacity: 0.45;
+  pointer-events: none;
+}
+#guardian-shield svg {
+  width: 100%;
+  height: 100%;
+  fill: #10213966;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+#guardian-shield[data-charged='true'] {
+  color: #9ae9ff;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #61bfff88);
+}
+#guardian-shield[data-charged='true'] svg {
+  fill: #4caaff33;
+}
+#special-notices {
+  position: absolute;
+  z-index: 15;
+  top: 8px;
+  left: 8px;
+  max-width: min(250px, calc(100% - 50px));
+  pointer-events: none;
+  font-size: 11px;
+}
+#unlock-notice {
+  display: block;
+  padding: 5px 8px;
+  color: #ffe7ad;
+  background: #1b1137df;
+  border: 1px solid #e4c48155;
+  border-radius: 6px;
+  opacity: 0;
+}
+#encounter-card {
+  pointer-events: auto;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #b6a4ea66;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #251d43f5, #110d27f5);
+  box-shadow: 0 5px 20px #0005;
+  color: #e5dcf8;
+}
+#encounter-card[hidden] {
+  display: none;
+}
+#encounter-card strong {
+  font-size: 13px;
+  color: #fff0c9;
+}
+#encounter-card p {
+  margin: 5px 0 7px;
+  line-height: 1.5;
+}
+#encounter-card button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+@media (max-height: 600px) {
+  #special-notices {
+    font-size: 10px;
+    max-width: 200px;
+  }
+  #encounter-card {
+    padding: 7px 9px;
+  }
+}

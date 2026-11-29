@@ -60,6 +60,19 @@ export function playbackBudget(events: readonly GameEvent[], t: Timing): number 
         return sum + t.rise;
       case 'GameEnded':
         return sum + t.over;
+      case 'SpecialTargeted':
+      case 'BonusAwarded':
+      case 'GuardianCharged':
+      case 'GuardianSpent':
+        return sum + t.slide * 3 + (event.type === 'GuardianSpent' ? t.clear + 30 : 0);
+      case 'BarsRemovedByEffect':
+        return sum + t.slide * 0.9 + t.clear + 30;
+      case 'BarsPulled':
+        return sum + event.payload.moves.length * t.slide * 2;
+      case 'BountiesAged':
+        return sum + t.slide;
+      case 'SpecialFizzled':
+        return sum + t.slide * 3;
       default:
         return sum;
     }

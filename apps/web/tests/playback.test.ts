@@ -61,7 +61,21 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
   };
   const scene = {
     events: { on, off },
-    add: { rectangle: () => pulse, image },
+    add: {
+      rectangle: () => pulse,
+      image,
+      graphics: () => ({
+        clear: vi.fn().mockReturnThis(),
+        lineStyle: vi.fn().mockReturnThis(),
+        lineBetween: vi.fn().mockReturnThis(),
+        strokeEllipse: vi.fn().mockReturnThis(),
+        strokeCircle: vi.fn().mockReturnThis(),
+        setDepth: vi.fn().mockReturnThis(),
+        setBlendMode: vi.fn().mockReturnThis(),
+        destroy: vi.fn(),
+      }),
+      text: () => ({ ...image(), y: 100 }),
+    },
   } as unknown as Phaser.Scene;
   const animate = vi.fn(async (targets: object | object[], values: Record<string, number>) => {
     for (const target of Array.isArray(targets) ? targets : [targets])
@@ -70,7 +84,12 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
   const playback = new Playback(
     scene,
     bars,
-    { sound: { play: vi.fn() }, reward: vi.fn(), combo: vi.fn() } as unknown as GameShell,
+    {
+      sound: { play: vi.fn() },
+      reward: vi.fn(),
+      combo: vi.fn(),
+      setScore: vi.fn(),
+    } as unknown as GameShell,
     { add: vi.fn() } as unknown as Phaser.GameObjects.Container,
     vi.fn(),
     animate,
@@ -78,6 +97,36 @@ function harness(bars = new Map<number, Phaser.GameObjects.Image>()) {
   return { playback, bars, animate, on, off };
 }
 describe('transcript endpoints before reconcile', () => {
+  it.each(['normal', 'turbo', 'reduced'] as const)(
+    '%s totals ScoreChanged deltas including bonuses and preserves event order',
+    async (profile) => {
+      const h = harness();
+      const reward = vi.fn();
+      Reflect.set(Reflect.get(h.playback, 'shell'), 'reward', reward);
+      const events = [
+        {
+          type: 'RowsCleared',
+          payload: {
+            waveIndex: 1,
+            rowIndices: [9],
+            removedBarIds: [],
+            specials: [],
+            pointsAwarded: 8,
+          },
+        },
+        { type: 'ScoreChanged', payload: { from: 0, to: 8, delta: 8 } },
+        {
+          type: 'BonusAwarded',
+          payload: { source: 'spark', blockId: 1, waveIndex: 1, basis: 1, points: 16 },
+        },
+        { type: 'ScoreChanged', payload: { from: 8, to: 24, delta: 16 } },
+      ] as GameEvent[];
+      for (const stage of h.playback.stages(events, TIMING[profile], profile === 'reduced'))
+        await stage();
+      expect(reward).toHaveBeenCalledWith(24, 9, []);
+      expect(h.playback.measurements.map((m) => m.event)).toEqual(events.map((e) => e.type));
+    },
+  );
   it('uses fades around reduced-motion gravity rather than interpolating its position', async () => {
     const bar = {
       x: 0,

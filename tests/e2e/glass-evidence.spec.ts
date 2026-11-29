@@ -1,11 +1,20 @@
+import { newRunProfile } from './helpers';
 import { writeFile } from 'node:fs/promises';
 import { createEngine } from '@prismline/game-engine';
 import { BALANCE_VERSION, RULES_VERSION, type GameState } from '@prismline/game-contracts';
-import { test, expect, open, read, idle, drag, shot, required } from './helpers';
+import { test, expect, open, read, idle, drag, shot, required, seedPlayerProfile } from './helpers';
 import type { DebugWindow } from './helpers';
 import type { Page, TestInfo } from '@playwright/test';
 // High DPR material evidence is local to this spec, not the shared desktop baseline.
-test.use({ deviceScaleFactor: 2 });
+test.use({
+  deviceScaleFactor: async ({ isMobile }, use, info) => {
+    await use(
+      info.project.name === 'desktop'
+        ? 2
+        : (info.project.use.deviceScaleFactor ?? (isMobile ? 3 : 1)),
+    );
+  },
+});
 function stackFixture() {
   const engine = createEngine();
   const initial = required(
@@ -15,6 +24,7 @@ function stackFixture() {
       seed: 1,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
+      ...newRunProfile(),
     }).state,
   );
   const state: GameState = {
@@ -414,6 +424,7 @@ test('section C: level-up at 30fps including the real DOM light sweep', async ({
     (sum, e) => sum + (e.type === 'RowsCleared' ? e.payload.pointsAwarded : 0),
     0,
   );
+  await seedPlayerProfile(page, 9);
   await restore(page, { ...initial, rowsClearedTotal: 9, score: points * 9 });
   await page.clock.pauseAt(new Date('2026-11-25T16:00:00Z'));
   await page.clock.runFor(100);
