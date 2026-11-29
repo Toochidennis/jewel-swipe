@@ -865,8 +865,9 @@ const AREA_CHECKS: Record<EffectArea['shape'], { keys: readonly string[]; check:
         i,
       );
       check(
-        isAscending(a.rows, 0, LAST_Y - 1, false) && a.rows.length <= 4,
-        'payload.area.rows: expected at most 4 strictly ascending rows in 0..8',
+        // BEAM_RANGE 9 (balance 2.2, owner decision 2026-11-29): up to rows 0..8.
+        isAscending(a.rows, 0, LAST_Y - 1, false),
+        'payload.area.rows: expected strictly ascending rows in 0..8',
         i,
       );
     },

@@ -114,7 +114,7 @@ export interface GameState {
 | `SPECIAL_ROW_PERMILLE` by per-run level 1..8+ | 110, 117, 124, 131, 138, 145, 152, 160 (`min(160, 110 + floor(50·(L−1)/7))`) | balance |
 | `SPECIAL_WEIGHTS` | spark 24, beam 14, surge 10, nova 10, comet 8, drill 8, bounty 10, prism 6, magnet 8, guardian 2 | balance |
 | `GUARDIAN_FROM_TURN` | 30 | balance |
-| `BEAM_RANGE` | 4 | balance |
+| `BEAM_RANGE` | 9 (was 4; ADR-0021) | balance |
 | `PRISM_CAP` / `PRISM_CAP_COMBO` | 4 / 6 | balance |
 | **Spark bonus** | `16 × min(k, 3)` → 16 / 32 / 48 | balance |
 | **Bounty bonus** | `8 × (2 + age)`, age ≤ 8 → 16..80 | balance |
@@ -255,7 +255,7 @@ Pays `16 × min(k, 3)`, with `basis = k`. Events: `SpecialActivated`, `BonusAwar
 
 ### 5.2 Beam (3 rows, removal: upward column)
 - **Columns:** for odd `len`, `{x0 + (len−1)/2}`; for even `len`, `{x0 + len/2 − 1, x0 + len/2}`. Lengths 1, 2, 3, 4 give widths 1, 2, 1, 2.
-- **Rows:** `y−1 … y−4`, clipped at 0. The list is empty if y = 0.
+- **Rows:** `y−1 … y−BEAM_RANGE`, clipped at 0 (with `BEAM_RANGE` 9: rows 0 … y−1, ADR-0021). The list is empty if y = 0.
 - **Targets:** bars in `S` whose `b.y` is in the rows and which have a footprint cell in the columns.
 - **Area:** `{shape:'beam', columns↑, rows↑}`.
 - **Edge cases:** nothing at or below y is touched. **If the targets are empty** (including y = 0), the Beam fizzles `NO_TARGET`.
@@ -275,9 +275,9 @@ With `P_k = RowsCleared(k).pointsAwarded`: if fewer than 2 Surge bonuses have be
 - **Edge case:** r may lie below the Comet's own row. It still strips the new top row.
 
 ### 5.6 Drill (15 rows, removal: nearest below)
-- **Targets:** for each column `c` in `x0..x1`, scan rows `y+1 .. 9` of `S`; the first occupied cell's bar is that column's hit. Targets are the distinct hits.
+- **Targets:** for each column `c` in `x0..x1`, scan rows `y+1 .. 9` of `S`; the first occupied cell's bar is that column's hit. **If that column has nothing below, scan rows `y−1` down to 0 and take the nearest occupied cell above instead** (ADR-0021). Targets are the distinct hits.
 - **Area:** `{shape:'drill', columns↑, hits:[{column, blockId|null, row|null}]}`, one entry per column.
-- **Edge cases:** rows emptied by the wave are passed through. If y = 9 or nothing is hit → `NO_TARGET`.
+- **Edge cases:** rows emptied by the wave are passed through, in both directions. At y = 9 every column bores up. If no column hits anything → `NO_TARGET`.
 
 ### 5.7 Bounty (18 rows, bookkeeping; ages)
 - **Pays** `8 × (2 + bountyAge)` using the age stored on the bar (16..80), with `basis = bountyAge`.
@@ -561,6 +561,7 @@ On random reachable boards with random specials (fixture previews) and random le
   - Drill → a cascade
   - Guardian charged, a later save, then a real loss
 - **Unlocks:** one seeded replay with `unlockBaseRows 27` and one with `unlockBaseRows 0`.
+- **Drill bore-up (ADR-0021):** a Drill on row 9 boring up to the nearest bar above (`replay.cr004-drill-bore-up`).
 
 Each is replayed straight and with a save/restore before every step.
 
@@ -593,7 +594,7 @@ Each is replayed straight and with a save/restore before every step.
 |---|---|
 | Validity failures (state, transcript, S-x, V-x, determinism, restore) | **0 (hard)** |
 | Run length p10/p50/p90 vs the same policy's 2.1 baseline (base 0) | within +25 % / −10 % |
-| Bonus share of final score, median (p90) | ≤ 15 % (≤ 25 %) |
+| Bonus share of final score, median (p90) | ≤ 20 % (≤ 25 %) (median relaxed from 15 %, ADR-0021) |
 | Specials spawned and activated per run, per type; activation rate | reported; ≥ 50 % |
 | Fizzle rate per removal type (`NO_TARGET`, `CAP_REACHED`) | ≤ 20 %; `DEPTH_LIMIT` reported |
 | Depth-2 and resonance rates | reported |

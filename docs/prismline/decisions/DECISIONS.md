@@ -160,3 +160,12 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
 - **ADR-0014 amendment (declared):** decoration consumes the gameplay PRNG after the unchanged ADR-0014 selection; generator simulations run with a Guardian charge of 0; candidate styles are assigned (previewId + index) before evaluation so Prism is simulated with real colours.
 - **Compatibility (owner accepts):** schema-1 saves (rules 2.1) cannot be restored; the game starts a new run with a notice. Rules/balance 2.2, schema 2, contract 3.0.0.
 - `docs/prismline/design/SPECIAL_BLOCKS_PROPOSAL.md` is superseded by `docs/prismline/changes/CR-004-special-blocks.md`.
+
+## ADR-0021 — CR-004 WU9 balance decisions after the first simulation (2026-11-29) — APPROVED
+- **Context:** 1,000-seed greedy-1 runs (`reports/logs/CR004/greedy1-2.1-base0`, `greedy1-2.2-base0`): Drill fizzled `NO_TARGET` 85 % (most clears are on row 9, where nothing is below), Beam 39 % (`BEAM_RANGE` 4), bonus share median 17.0 % (p90 21.5 %). Generator p99 0.92 × the 2.1 baseline (pass).
+- **Owner decisions (questionnaire, 2026-11-29):**
+  1. **Drill (rules):** a column with nothing below the Drill hits its nearest bar above instead (CR-004 §5.6 amended).
+  2. **Beam (balance):** `BEAM_RANGE` 4 → 9, reaching the top of the board.
+  3. **Bonus share target:** the median target is relaxed from ≤ 15 % to ≤ 20 %; p90 stays ≤ 25 %.
+  4. **Simulation scale:** greedy-1 runs use seeds 1..1000 (CR-004 §11.4 amendment).
+- Rules/balance stay '2.2' and contract 3.0.0 until release (CR-004 §12); the Beam rows validator now accepts rows 0..8 (CHANGELOG).

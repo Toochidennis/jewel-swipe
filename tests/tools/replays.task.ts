@@ -343,7 +343,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
   {
     name: 'beam',
     description:
-      'Beam (length 3, column 1) cleared with row 9: it removes bars 3 (row 8) and 6 (row 7) in column 1, rows 5-8; bar 5 off the column falls.',
+      'Beam (length 3, column 1) cleared with row 9: its band is column 1, rows 0-8 (BEAM_RANGE 9); it removes bars 3 (row 8) and 6 (row 7); bar 5 off the column falls.',
     specRefs: ['CR-004 §5.2', 'CR-004 §3.3', 'CR-004 §3.4'],
     bars: [
       bar(1, 0, 9, 3, 0, 'beam'),
@@ -363,7 +363,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
           kind: 'beam',
           depth: 1,
           waveIndex: 1,
-          area: { shape: 'beam', columns: [1], rows: [5, 6, 7, 8] },
+          area: { shape: 'beam', columns: [1], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
           targetBarIds: [3, 6],
         },
       ]);
@@ -515,6 +515,47 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
         { blockId: 1, byBlockId: 3 },
       ]);
       expect(run.final.bars.filter((b) => b.id < 7)).toEqual([bar(2, 4, 8, 3, 1)]);
+      expect(run.final.score).toBe(8);
+    },
+  },
+  {
+    name: 'drill-bore-up',
+    description:
+      'Drill on row 9 (x 0-1) with nothing below: bar 4 slides 4->6, drops and completes row 9; each column bores up to its nearest bar above (bar 3, row 8, hit once); bar 5 falls.',
+    specRefs: ['CR-004 §5.6 (owner amendment 2026-11-29)', 'CR-004 §3.3'],
+    bars: [
+      bar(1, 0, 9, 2, 0, 'drill'),
+      bar(2, 2, 9, 4, 1),
+      bar(3, 0, 8, 2, 2),
+      bar(4, 4, 8, 2, 3),
+      bar(5, 0, 7, 1, 4),
+    ],
+    previews: [ROW_B],
+    moves: [[4, 6]],
+    check: (run) => {
+      oneWave(run, [9], [1, 2, 4], 8, [{ blockId: 1, kind: 'drill' }]);
+      expect(of(run.steps[0], 'SpecialTargeted')).toEqual([
+        {
+          blockId: 1,
+          kind: 'drill',
+          depth: 1,
+          waveIndex: 1,
+          area: {
+            shape: 'drill',
+            columns: [0, 1],
+            hits: [
+              { column: 0, blockId: 3, row: 8 },
+              { column: 1, blockId: 3, row: 8 },
+            ],
+          },
+          targetBarIds: [3],
+        },
+      ]);
+      expect(of(run.steps[0], 'BarsRemovedByEffect')[0]?.removals).toEqual([
+        { blockId: 3, byBlockId: 1 },
+      ]);
+      expect(of(run.steps[0], 'SpecialFizzled')).toEqual([]);
+      expect(run.final.bars.filter((b) => b.id < 6)).toEqual([bar(5, 0, 8, 1, 4)]);
       expect(run.final.score).toBe(8);
     },
   },
@@ -742,7 +783,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
     check: (run) => {
       const [t1] = run.steps;
       expect(of(t1, 'SpecialTargeted').map((e) => [e.blockId, e.area, e.targetBarIds])).toEqual([
-        [1, { shape: 'beam', columns: [1], rows: [5, 6, 7, 8] }, [4, 10]],
+        [1, { shape: 'beam', columns: [1], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8] }, [4, 10]],
         [2, { shape: 'style', styleId: 3, cap: 6 }, [3, 4, 5, 6, 10, 11]],
       ]);
       expect(of(t1, 'BarsRemovedByEffect')).toEqual([
