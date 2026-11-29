@@ -551,7 +551,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
   {
     name: 'prism',
     description:
-      'Prism (cap 4): style 3 is the commonest (5 bars); the first 4 by row then id (9, 10 in row 7; 3, 4 in row 8) are removed and bar 6 is spared.',
+      'Prism (cap 4): style 3 is the commonest (5 bars); the first 4 by row then id (8, 9 in row 7; 3, 4 in row 8) are removed and bar 6 is spared.',
     specRefs: ['CR-004 §5.8', 'CR-004 §4.3'],
     bars: [
       bar(1, 0, 9, 4, 0, 'prism'),

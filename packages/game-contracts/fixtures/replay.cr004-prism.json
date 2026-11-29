@@ -4,7 +4,7 @@
   "kind": "replay",
   "normative": true,
   "specRefs": ["CR-004 §5.8", "CR-004 §4.3"],
-  "description": "Prism (cap 4): style 3 is the commonest (5 bars); the first 4 by row then id (9, 10 in row 7; 3, 4 in row 8) are removed and bar 6 is spared.",
+  "description": "Prism (cap 4): style 3 is the commonest (5 bars); the first 4 by row then id (8, 9 in row 7; 3, 4 in row 8) are removed and bar 6 is spared.",
   "notes": "CR-004 WU7 golden replay (contract 3.0.0). The asserted outcomes (activations, targets, removals and credits, bonuses with exact points, pulls, Guardian charge and spend, fizzles, final score) are hand-derived from CR-004 sections 3-6 and checked by tests/tools/replays.task.ts before the file is written; the remaining event details are engine output. Bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
   "data": {
     "previewSource": "fixture",
