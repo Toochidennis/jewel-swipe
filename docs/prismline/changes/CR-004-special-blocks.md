@@ -587,6 +587,8 @@ Each is replayed straight and with a save/restore before every step.
 
 **2.2 runs:** random and greedy-1, each with base rows 0 and 27 (four runs), on the final candidate once (ADR-0012). Every 100th seed gets the determinism and save/restore check.
 
+**Amendment (owner decision, 2026-11-29): reduced greedy sample.** Greedy-1 never loses in 2.1 or 2.2 (WU8 smoke, `reports/logs/CR004/SMOKE_WU8.md`), so every greedy run plays the full 300-turn cap: the full protocol takes about 7 h, and the greedy run-length comparison is uninformative. The greedy-1 runs therefore use **seeds 1..1000**: the 2.1 greedy baseline, then immediately the 2.2 greedy base-0 run (same machine, 4 shards), and the 2.2 greedy base-27 run. The random runs keep seeds 1..10000 and carry the run-length comparison against the stored CR-003 baseline. All other metrics, targets and validity checks are unchanged.
+
 | Metric | Target |
 |---|---|
 | Validity failures (state, transcript, S-x, V-x, determinism, restore) | **0 (hard)** |
