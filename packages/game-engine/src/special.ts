@@ -46,7 +46,8 @@ export type Targeting = (
 ) => { readonly area: EffectArea; readonly targets: readonly BarId[] };
 export type RemovalTable = Partial<Record<SpecialKind, Targeting>>;
 
-const BEAM_RANGE = 4;
+/** Balance 2.2 (owner decision 2026-11-29, WU9): the Beam reaches the top of the board. */
+const BEAM_RANGE = 9;
 const LAST_X = BOARD_WIDTH - 1;
 const LAST_Y = BOARD_HEIGHT - 1;
 const lastX = (b: Bar) => b.x + b.length - 1;
@@ -87,9 +88,16 @@ export const REMOVALS: RemovalTable = {
     const hits: { column: number; blockId: BarId | null; row: number | null }[] = [];
     for (let column = s.x; column <= lastX(s); column++) {
       columns.push(column);
+      // Nearest below; if the column has nothing below, the nearest above (owner decision
+      // 2026-11-29, WU9).
       let hit: Bar | undefined;
       for (const b of board) {
         if (b.y > s.y && covers(b, column) && (hit === undefined || b.y < hit.y)) hit = b;
+      }
+      if (hit === undefined) {
+        for (const b of board) {
+          if (b.y < s.y && covers(b, column) && (hit === undefined || b.y > hit.y)) hit = b;
+        }
       }
       hits.push({ column, blockId: hit?.id ?? null, row: hit?.y ?? null });
     }

@@ -33,7 +33,7 @@ const target = (kind: SpecialKind, special: Bar, board: readonly Bar[], prismCap
   return fn(special, board, { prismCap });
 };
 
-describe('Beam (§5.2): upward band of 4 rows over the middle column(s)', () => {
+describe('Beam (§5.2): upward band over the middle column(s), BEAM_RANGE 9 (to the top)', () => {
   it.each([
     [1, [3]],
     [2, [3, 4]],
@@ -43,7 +43,7 @@ describe('Beam (§5.2): upward band of 4 rows over the middle column(s)', () => 
     expect(target('beam', src('beam', 3, 9, length), []).area).toEqual({
       shape: 'beam',
       columns,
-      rows: [5, 6, 7, 8],
+      rows: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     });
   });
 
@@ -52,7 +52,7 @@ describe('Beam (§5.2): upward band of 4 rows over the middle column(s)', () => 
     [1, [0]],
     [2, [0, 1]],
     [4, [0, 1, 2, 3]],
-    [6, [2, 3, 4, 5]],
+    [6, [0, 1, 2, 3, 4, 5]],
   ] as const)('rows clip at the top: y = %i → %j', (y, rows) => {
     expect(target('beam', src('beam', 0, y, 1), []).area).toMatchObject({ rows });
   });
@@ -61,11 +61,15 @@ describe('Beam (§5.2): upward band of 4 rows over the middle column(s)', () => 
     const board = [
       bar(1, 0, 8, 4), // covers column 3 → hit
       bar(2, 4, 6, 4), // covers column 4 but not 3 → miss (length-1 Beam at x 3)
-      bar(3, 3, 4, 1), // y 4 is outside y−1..y−4 = 5..8 → miss
+      bar(3, 3, 4, 1), // y 4 is inside y−1..y−9 = 0..8 → hit
       bar(4, 3, 9, 1), // below → miss
       bar(5, 2, 5, 2), // covers 3 at y 5 → hit
     ];
-    expect(target('beam', src('beam', 3, 9, 1), board).targets).toEqual([1, 5]);
+    expect(target('beam', src('beam', 3, 9, 1), board).targets).toEqual([1, 3, 5]);
+  });
+
+  it('reaches the top row from row 9 (owner decision 2026-11-29)', () => {
+    expect(target('beam', src('beam', 0, 9, 1), [bar(1, 0, 0, 2)]).targets).toEqual([1]);
   });
 });
 
@@ -120,7 +124,7 @@ describe('Comet (§5.5): strips the top row of the board', () => {
   });
 });
 
-describe('Drill (§5.6): the nearest bar below each column', () => {
+describe('Drill (§5.6): the nearest bar below each column, else the nearest above', () => {
   it('per-column nearest, passing empty rows, deduplicated', () => {
     const board = [bar(1, 0, 6, 2), bar(2, 1, 9, 3), bar(3, 3, 8, 1)];
     const r = target('drill', src('drill', 0, 4, 4), board);
@@ -137,16 +141,36 @@ describe('Drill (§5.6): the nearest bar below each column', () => {
     expect(r.targets).toEqual([1, 2, 3]);
   });
 
-  it('on row 9 nothing is below', () => {
-    expect(target('drill', src('drill', 2, 9, 2), [bar(1, 2, 8, 2)])).toEqual({
+  it('on row 9 nothing is below: each column bores up to its nearest bar above', () => {
+    const board = [bar(1, 2, 8, 1), bar(2, 2, 5, 2), bar(3, 3, 3, 1)];
+    expect(target('drill', src('drill', 2, 9, 2), board)).toEqual({
       area: {
         shape: 'drill',
         columns: [2, 3],
         hits: [
-          { column: 2, blockId: null, row: null },
-          { column: 3, blockId: null, row: null },
+          { column: 2, blockId: 1, row: 8 },
+          { column: 3, blockId: 2, row: 5 },
         ],
       },
+      targets: [1, 2],
+    });
+  });
+
+  it('the fallback is per column: below wins where it exists, empty rows are passed', () => {
+    const board = [bar(1, 0, 7, 1), bar(2, 1, 2, 1), bar(3, 0, 1, 2)];
+    expect(target('drill', src('drill', 0, 4, 2), board).area).toEqual({
+      shape: 'drill',
+      columns: [0, 1],
+      hits: [
+        { column: 0, blockId: 1, row: 7 },
+        { column: 1, blockId: 2, row: 2 },
+      ],
+    });
+  });
+
+  it('a column with nothing above or below has no hit; none at all → no targets', () => {
+    expect(target('drill', src('drill', 5, 6, 1), [bar(1, 0, 9, 4)])).toEqual({
+      area: { shape: 'drill', columns: [5], hits: [{ column: 5, blockId: null, row: null }] },
       targets: [],
     });
   });
@@ -234,7 +258,7 @@ describe('brute-force oracle (§11.2): targets reproduced from a cell grid', () 
     if (kind === 'beam') {
       const mid = (s.x + x1) / 2;
       const cols = range(s.x, x1).filter((c) => Math.abs(c - mid) <= 0.5);
-      return idsIn(g, cellsOf(cols, range(Math.max(0, s.y - 4), s.y - 1)));
+      return idsIn(g, cellsOf(cols, range(Math.max(0, s.y - 9), s.y - 1)));
     }
     if (kind === 'nova') {
       return idsIn(
@@ -255,7 +279,11 @@ describe('brute-force oracle (§11.2): targets reproduced from a cell grid', () 
       return idsIn(
         g,
         range(s.x, x1).flatMap((c) => {
-          const r = range(s.y + 1, 9).find((row) => g.has(`${c},${row}`));
+          const r =
+            range(s.y + 1, 9).find((row) => g.has(`${c},${row}`)) ??
+            range(0, s.y - 1)
+              .reverse()
+              .find((row) => g.has(`${c},${row}`));
           return r === undefined ? [] : [[c, r] as [number, number]];
         }),
       );

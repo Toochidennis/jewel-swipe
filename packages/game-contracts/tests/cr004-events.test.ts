@@ -118,7 +118,7 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
         kind: 'beam',
         depth: 1,
         waveIndex: 1,
-        area: { shape: 'beam', columns: [2, 3], rows: [5, 6, 7, 8] },
+        area: { shape: 'beam', columns: [2, 3], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
         targetBarIds: [5, 6],
       },
       {
@@ -219,14 +219,13 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
       ]),
       ...(
         [
-          ['five rows', [1, 2, 3, 4, 5]],
           ['row 9', [9]],
           ['descending rows', [8, 7]],
         ] as const
       ).map(([name, rows]): Case => [
         `beam ${name}`,
         (p) => (p.area.rows = rows),
-        'payload.area.rows: expected at most 4 strictly ascending rows in 0..8',
+        'payload.area.rows: expected strictly ascending rows in 0..8',
       ]),
       ...(
         [

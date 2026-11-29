@@ -4,7 +4,7 @@
   "kind": "replay",
   "normative": true,
   "specRefs": ["CR-004 §5.2", "CR-004 §3.3", "CR-004 §3.4"],
-  "description": "Beam (length 3, column 1) cleared with row 9: it removes bars 3 (row 8) and 6 (row 7) in column 1, rows 5-8; bar 5 off the column falls.",
+  "description": "Beam (length 3, column 1) cleared with row 9: its band is column 1, rows 0-8 (BEAM_RANGE 9); it removes bars 3 (row 8) and 6 (row 7); bar 5 off the column falls.",
   "notes": "CR-004 WU7 golden replay (contract 3.0.0). The asserted outcomes (activations, targets, removals and credits, bonuses with exact points, pulls, Guardian charge and spend, fizzles, final score) are hand-derived from CR-004 sections 3-6 and checked by tests/tools/replays.task.ts before the file is written; the remaining event details are engine output. Bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
   "data": {
     "previewSource": "fixture",
@@ -208,7 +208,7 @@
               "area": {
                 "shape": "beam",
                 "columns": [1],
-                "rows": [5, 6, 7, 8]
+                "rows": [0, 1, 2, 3, 4, 5, 6, 7, 8]
               },
               "targetBarIds": [3, 6]
             }

@@ -60,12 +60,13 @@ describe('golden replays', () => {
     expect(replays.sort()).toEqual([
       'replay.advance-ins05.json',
       'replay.cascade-clr04-ins02.json',
-      // CR-004 §11.3: ten types, eight combos, two unlock runs.
+      // CR-004 §11.3: ten types, eight combos, two unlock runs; plus the Drill bore-up amendment.
       'replay.cr004-beam-prism-cap6.json',
       'replay.cr004-beam-spark.json',
       'replay.cr004-beam.json',
       'replay.cr004-bounty.json',
       'replay.cr004-comet.json',
+      'replay.cr004-drill-bore-up.json',
       'replay.cr004-drill-cascade.json',
       'replay.cr004-drill.json',
       'replay.cr004-guardian-save-loss.json',
