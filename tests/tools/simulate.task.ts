@@ -120,7 +120,7 @@ interface Stats {
   scorePoints: number;
   bonusPoints: number;
   bonusBySource: Histogram;
-  bonusSharePermille: Histogram; // per run
+  bonusShare: Histogram; // per run, the exact ratio as the key
   spawned: Histogram; // by kind
   activated: Histogram; // by kind
   activatedDepth2: number;
@@ -169,7 +169,7 @@ const empty = (): Stats => ({
   scorePoints: 0,
   bonusPoints: 0,
   bonusBySource: {},
-  bonusSharePermille: {},
+  bonusShare: {},
   spawned: {},
   activated: {},
   activatedDepth2: 0,
@@ -321,10 +321,7 @@ function play(
     bump(stats.finalScore, `${Math.floor(state.score / 500) * 500}`);
     bump(stats.finalLevel, state.level);
     stats.scorePoints += state.score;
-    bump(
-      stats.bonusSharePermille,
-      state.score === 0 ? 0 : Math.round((1000 * runBonus) / state.score),
-    );
+    bump(stats.bonusShare, state.score === 0 ? 0 : runBonus / state.score);
     for (const turn of saveTurns) bump(stats.turnsAfterSave, state.turnNumber - turn);
   }
   previewTimes = null;
@@ -409,10 +406,7 @@ function summarize(s: Stats) {
     const key = percentile(s.previewMs, p);
     return key === null ? null : key / 100;
   };
-  const share = (p: number) => {
-    const permille = percentile(s.bonusSharePermille, p);
-    return permille === null ? null : permille / 1000;
-  };
+  const share = (p: number) => percentile(s.bonusShare, p);
   return {
     validityFailures: s.failures.length,
     runLength: {

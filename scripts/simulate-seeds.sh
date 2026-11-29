@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Seed simulation (Gate 3 C-18; CR-004 §11.4): SIM_SHARDS shards (default 4) in parallel, then a
 # merge into <SIM_OUT>/simulation.json. Protocol and parameters: tests/tools/simulate.task.ts.
-# Passes through SIM_POLICY (random|greedy1), SIM_BASE_ROWS, SIM_OUT and SIM_TURN_CAP; seeds are
-# 1..SIM_TOTAL (default 10000). SIM_OUT defaults to reports/logs/CR004/<policy>-<rules>-base<rows>.
+# Passes through SIM_POLICY (random|greedy1), SIM_BASE_ROWS, SIM_OUT and SIM_TURN_CAP. Seeds are
+# the half-open range SIM_FROM..SIM_TO (default 1..SIM_TOTAL+1, SIM_TOTAL default 10000), split
+# into shards. SIM_OUT defaults to reports/logs/CR004/<policy>-<rules>-base<rows>.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 total="${SIM_TOTAL:-10000}"
+first="${SIM_FROM:-1}"
+end="${SIM_TO:-$(( total + 1 ))}"
+(( end > first )) || { echo "empty seed range $first..$end" >&2; exit 2; }
 shards="${SIM_SHARDS:-4}"
 policy="${SIM_POLICY:-random}"
 base="${SIM_BASE_ROWS:-0}"
@@ -17,11 +21,12 @@ config=tests/tools/vitest.config.ts
 task=tests/tools/simulate.task.ts
 rm -rf "$out"
 mkdir -p "$out"
-size=$(( (total + shards - 1) / shards ))
+size=$(( (end - first + shards - 1) / shards ))
 pids=()
 for ((i = 0; i < shards; i++)); do
-  from=$(( 1 + i * size ))
-  to=$(( from + size )); (( to > total + 1 )) && to=$(( total + 1 ))
+  from=$(( first + i * size ))
+  (( from >= end )) && break
+  to=$(( from + size )); (( to > end )) && to=$end
   SIM_FROM=$from SIM_TO=$to npx vitest run --config "$config" "$task" -t "simulates seeds" \
     > "$out/sim-shard-$i.log" 2>&1 &
   pids+=($!)
