@@ -3,15 +3,34 @@
  * state invariants (02 R01, R06, R07, R08, R11). They never mutate or throw (see guarded), and they
  * implement no movement, gravity or clearing.
  */
-import { BOARD_HEIGHT, BOARD_WIDTH, CONTRACTS_VERSION, SCHEMA_VERSION } from './constants';
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  bountyBonus,
+  CONTRACTS_VERSION,
+  MAX_BOUNTY_AGE,
+  MAX_SPECIALS,
+  MAX_SURGES_PER_WAVE,
+  PRISM_CAP,
+  PRISM_CAP_COMBO,
+  resonanceBonus,
+  SCHEMA_VERSION,
+  sparkBonus,
+  SPECIAL_KINDS,
+  specialClass,
+  UNLOCK_ROWS_CAP,
+} from './constants';
 import type {
   Bar,
+  EffectArea,
   ContractFixture,
+  EventPayloads,
   GameCommand,
   GameEvent,
   GameEventType,
   GameState,
   RowDefinition,
+  SpecialKind,
   ValidationResult,
 } from './types';
 
@@ -39,6 +58,8 @@ const isUint32 = (v: unknown): v is number => inRange(v, 0, 0xffffffff);
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isRunId = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+const isSpecial = (v: unknown): v is SpecialKind =>
+  typeof v === 'string' && (SPECIAL_KINDS as readonly string[]).includes(v);
 const LAST_X = BOARD_WIDTH - 1;
 const LAST_Y = BOARD_HEIGHT - 1;
 
@@ -82,10 +103,27 @@ function checkBar(b: unknown, path: string, issues: Issues): b is Bar {
     return false;
   }
   const before = issues.length;
-  checkKeys(b, ['id', 'x', 'y', 'length', 'styleId'], path, issues);
+  checkKeys(b, ['id', 'x', 'y', 'length', 'styleId'], path, issues, ['special', 'bountyAge']);
   check(isPositive(b.id), `${path}.id: expected positive integer`, issues);
   check(inRange(b.y, 0, LAST_Y), `${path}.y: expected integer 0..${LAST_Y}`, issues);
   checkSpan(b, path, issues);
+  // S-2 (CR-004): a known special; bountyAge present iff the bar is a Bounty, 0..8
+  if (Object.hasOwn(b, 'special')) {
+    check(isSpecial(b.special), `${path}.special: expected a special kind`, issues);
+  }
+  const bounty = b.special === 'bounty';
+  check(
+    bounty === Object.hasOwn(b, 'bountyAge'),
+    `${path}: bountyAge is present exactly when the bar is a Bounty`,
+    issues,
+  );
+  if (bounty && Object.hasOwn(b, 'bountyAge')) {
+    check(
+      inRange(b.bountyAge, 0, MAX_BOUNTY_AGE),
+      `${path}.bountyAge: expected integer 0..${MAX_BOUNTY_AGE}`,
+      issues,
+    );
+  }
   return issues.length === before;
 }
 
@@ -116,13 +154,22 @@ function rowImpl(value: unknown, path: string): ValidationResult<RowDefinition> 
     const p = `${path}.bars[${i}]`;
     if (!isRecord(s)) issues.push(`${p}: expected object`);
     else {
-      checkKeys(s, ['x', 'length', 'styleId'], p, issues);
+      checkKeys(s, ['x', 'length', 'styleId'], p, issues, ['special']);
       checkSpan(s, p, issues);
+      if (Object.hasOwn(s, 'special')) {
+        check(isSpecial(s.special), `${p}.special: expected a special kind`, issues);
+      }
     }
   });
   if (issues.length > before) return done(value, issues);
 
-  const segments = bars as { x: number; length: number }[];
+  const segments = bars as { x: number; length: number; special?: SpecialKind }[];
+  // S-3 (CR-004): at most one special per incoming row
+  check(
+    segments.filter((g) => g.special !== undefined).length <= 1,
+    `${path}: at most one segment may carry a special`,
+    issues,
+  );
   const sorted = segments.every((s, i) => {
     const prev = segments[i - 1];
     return prev === undefined || s.x >= prev.x + prev.length;
@@ -196,6 +243,8 @@ const STATE_KEYS = [
   'gameOverReason',
   'nextBarId',
   'nextPreviewId',
+  'unlockBaseRows',
+  'guardianCharges',
 ];
 
 function stateImpl(value: unknown): ValidationResult<GameState> {
@@ -241,6 +290,17 @@ function stateImpl(value: unknown): ValidationResult<GameState> {
   }
   check(isPositive(s.nextBarId), 'nextBarId: expected positive integer', issues);
   check(isPositive(s.nextPreviewId), 'nextPreviewId: expected positive integer', issues);
+  // S-1 and S-7 (CR-004, ADR-0020)
+  check(
+    s.guardianCharges === 0 || s.guardianCharges === 1,
+    'guardianCharges: expected 0 or 1',
+    issues,
+  );
+  check(
+    inRange(s.unlockBaseRows, 0, UNLOCK_ROWS_CAP),
+    `unlockBaseRows: expected integer 0..${UNLOCK_ROWS_CAP}`,
+    issues,
+  );
 
   const bars = checkBars(s.bars, issues);
   if (bars !== null && isPositive(s.nextBarId)) {
@@ -279,8 +339,36 @@ function stateImpl(value: unknown): ValidationResult<GameState> {
       issues,
     );
   }
-  if (bars !== null) checkBoard(bars, s.phase, issues);
+  if (bars !== null) {
+    checkBoard(bars, s.phase, issues);
+    checkSpecialCounts(bars, s.phase === 'READY' ? s.nextRow : null, s.guardianCharges, issues);
+  }
   return done(value, issues);
+}
+
+/** S-4 and S-5 (CR-004): at most 3 specials on board + preview; at most one Guardian, none while charged. */
+function checkSpecialCounts(
+  bars: readonly Bar[],
+  nextRow: unknown,
+  charges: unknown,
+  issues: Issues,
+): void {
+  const kinds: unknown[] = bars.map((b) => b.special).filter((k) => k !== undefined);
+  if (isRecord(nextRow) && isList(nextRow.bars)) {
+    for (const g of nextRow.bars) if (isRecord(g) && g.special !== undefined) kinds.push(g.special);
+  }
+  check(
+    kinds.length <= MAX_SPECIALS,
+    `specials: at most ${MAX_SPECIALS} on the board and in the locked preview`,
+    issues,
+  );
+  const guardians = kinds.filter((k) => k === 'guardian').length;
+  check(guardians <= 1, 'specials: at most one Guardian on the board and in the preview', issues);
+  check(
+    charges !== 1 || guardians === 0,
+    'specials: no Guardian on the board or in the preview while a charge is banked',
+    issues,
+  );
 }
 
 function checkPrng(p: unknown, issues: Issues): void {
@@ -320,7 +408,7 @@ function checkBars(value: unknown, issues: Issues): readonly Bar[] | null {
 // ------------------------------------------------------------------ commands
 
 const COMMAND_KEYS: Readonly<Record<GameCommand['type'], readonly string[]>> = {
-  NewRun: ['type', 'runId', 'seed', 'rulesVersion', 'balanceVersion'],
+  NewRun: ['type', 'runId', 'seed', 'rulesVersion', 'balanceVersion', 'unlockBaseRows'],
   SubmitMove: ['type', 'runId', 'expectedTurn', 'blockId', 'targetX'],
   AdvanceRow: ['type', 'runId', 'expectedTurn'],
 };
@@ -344,6 +432,11 @@ function commandImpl(value: unknown): ValidationResult<GameCommand> {
     check(
       isText(value.balanceVersion),
       'command.balanceVersion: expected non-empty string',
+      issues,
+    );
+    check(
+      inRange(value.unlockBaseRows, 0, UNLOCK_ROWS_CAP),
+      `command.unlockBaseRows: expected integer 0..${UNLOCK_ROWS_CAP}`,
       issues,
     );
   } else {
@@ -405,7 +498,7 @@ const PAYLOAD_CHECKS: Readonly<
     },
   },
   RowsCleared: {
-    keys: ['waveIndex', 'rowIndices', 'removedBarIds', 'pointsAwarded'],
+    keys: ['waveIndex', 'rowIndices', 'removedBarIds', 'pointsAwarded', 'specials'],
     check: (p, i) => {
       positive(p, 'waveIndex', i);
       check(
@@ -419,6 +512,34 @@ const PAYLOAD_CHECKS: Readonly<
         i,
       );
       nonNegative(p, 'pointsAwarded', i);
+      const specials = p.specials;
+      if (!isList(specials)) {
+        i.push('payload.specials: expected array');
+        return;
+      }
+      specials.forEach((g: unknown, k) => {
+        const path = `payload.specials[${k}]`;
+        if (!isRecord(g)) {
+          i.push(`${path}: expected object`);
+          return;
+        }
+        checkKeys(g, ['blockId', 'kind'], path, i);
+        check(isSpecial(g.kind), `${path}.kind: expected a special kind`, i);
+      });
+      const ids = specials.map((g: unknown) => (isRecord(g) ? g.blockId : null));
+      check(
+        isAscending(ids, 1, Number.MAX_SAFE_INTEGER, false),
+        'payload.specials: blockIds must be strictly ascending positive integers',
+        i,
+      );
+      if (isList(p.removedBarIds) && ids.every(isPositive)) {
+        const removedIds = p.removedBarIds;
+        check(
+          ids.every((id) => removedIds.includes(id)),
+          'payload.specials: every special bar must be one of the removed bars',
+          i,
+        );
+      }
     },
   },
   ScoreChanged: {
@@ -491,7 +612,12 @@ const PAYLOAD_CHECKS: Readonly<
       });
       check(ordered, 'payload.bars: ids and x must be strictly ascending and non-overlapping', i);
       if (ordered) {
-        const segments = list.map((b) => ({ x: b.x, length: b.length, styleId: b.styleId }));
+        const segments = list.map((b) => ({
+          x: b.x,
+          length: b.length,
+          styleId: b.styleId,
+          ...(b.special === undefined ? {} : { special: b.special }),
+        }));
         i.push(...issuesOf(rowImpl({ previewId: 1, bars: segments }, 'payload.bars')));
       }
     },
@@ -517,7 +643,313 @@ const PAYLOAD_CHECKS: Readonly<
     check: (p, i) =>
       check(p.reason === 'TOP_ROW_OCCUPIED', 'payload.reason: expected "TOP_ROW_OCCUPIED"', i),
   },
+  SpecialActivated: {
+    keys: ['blockId', 'kind', 'depth', 'waveIndex', 'byBlockId'],
+    check: (p, i) => {
+      positive(p, 'blockId', i);
+      kindOf(p, i);
+      depthOf(p, i);
+      positive(p, 'waveIndex', i);
+      check(
+        p.depth === 1 ? p.byBlockId === null : isPositive(p.byBlockId),
+        'payload.byBlockId: null at depth 1, the crediting bar id at depth 2',
+        i,
+      );
+    },
+  },
+  SpecialTargeted: {
+    keys: ['blockId', 'kind', 'depth', 'waveIndex', 'area', 'targetBarIds'],
+    check: (p, i) => {
+      positive(p, 'blockId', i);
+      check(
+        isSpecial(p.kind) && specialClass(p.kind) === 'removal',
+        'payload.kind: expected a removal kind',
+        i,
+      );
+      depthOf(p, i);
+      positive(p, 'waveIndex', i);
+      checkArea(p.area, p.kind, i);
+      check(
+        isAscending(p.targetBarIds, 1, Number.MAX_SAFE_INTEGER, false),
+        'payload.targetBarIds: expected strictly ascending positive integers',
+        i,
+      );
+    },
+  },
+  BarsRemovedByEffect: {
+    keys: ['depth', 'waveIndex', 'removals'],
+    check: (p, i) => {
+      depthOf(p, i);
+      positive(p, 'waveIndex', i);
+      const removals = p.removals;
+      if (!isList(removals) || removals.length === 0) {
+        i.push('payload.removals: expected non-empty array');
+        return;
+      }
+      removals.forEach((r: unknown, k) => {
+        const path = `payload.removals[${k}]`;
+        if (!isRecord(r)) {
+          i.push(`${path}: expected object`);
+          return;
+        }
+        checkKeys(r, ['blockId', 'byBlockId'], path, i, ['special']);
+        check(isPositive(r.byBlockId), `${path}.byBlockId: expected positive integer`, i);
+        if (Object.hasOwn(r, 'special')) {
+          check(isSpecial(r.special), `${path}.special: expected a special kind`, i);
+        }
+      });
+      check(
+        isAscending(
+          removals.map((r: unknown) => (isRecord(r) ? r.blockId : null)),
+          1,
+          Number.MAX_SAFE_INTEGER,
+          true,
+        ),
+        'payload.removals: blockIds must be strictly ascending positive integers',
+        i,
+      );
+    },
+  },
+  BarsPulled: {
+    keys: ['blockId', 'depth', 'waveIndex', 'row', 'anchorX', 'moves'],
+    check: (p, i) => {
+      positive(p, 'blockId', i);
+      depthOf(p, i);
+      positive(p, 'waveIndex', i);
+      check(inRange(p.row, 0, LAST_Y), `payload.row: expected integer 0..${LAST_Y}`, i);
+      check(inRange(p.anchorX, 0, LAST_X), `payload.anchorX: expected integer 0..${LAST_X}`, i);
+      const moves = p.moves;
+      if (!isList(moves) || moves.length === 0) {
+        i.push('payload.moves: expected non-empty array');
+        return;
+      }
+      moves.forEach((m: unknown, k) => {
+        const path = `payload.moves[${k}]`;
+        if (!isRecord(m)) {
+          i.push(`${path}: expected object`);
+          return;
+        }
+        checkKeys(m, ['blockId', 'fromX', 'toX'], path, i);
+        check(isPositive(m.blockId), `${path}.blockId: expected positive integer`, i);
+        check(
+          inRange(m.fromX, 0, LAST_X) && inRange(m.toX, 0, LAST_X) && m.fromX !== m.toX,
+          `${path}: fromX and toX must be different integers 0..${LAST_X}`,
+          i,
+        );
+      });
+    },
+  },
+  BonusAwarded: {
+    keys: ['source', 'blockId', 'waveIndex', 'basis', 'points'],
+    check: (p, i) => {
+      check(
+        ['spark', 'surge', 'bounty', 'resonance'].includes(p.source as string),
+        'payload.source: expected spark, surge, bounty or resonance',
+        i,
+      );
+      check(
+        p.source === 'resonance' ? p.blockId === null : isPositive(p.blockId),
+        'payload.blockId: null only for resonance',
+        i,
+      );
+      positive(p, 'waveIndex', i);
+      nonNegative(p, 'basis', i);
+      check(
+        isPositive(p.points) && p.points % 8 === 0,
+        'payload.points: expected a positive multiple of 8',
+        i,
+      );
+    },
+  },
+  GuardianCharged: {
+    keys: ['blockId', 'depth', 'waveIndex'],
+    check: (p, i) => {
+      positive(p, 'blockId', i);
+      depthOf(p, i);
+      positive(p, 'waveIndex', i);
+    },
+  },
+  SpecialFizzled: {
+    keys: ['blockId', 'kind', 'reason', 'depth', 'waveIndex'],
+    check: (p, i) => {
+      positive(p, 'blockId', i);
+      kindOf(p, i);
+      const reason = p.reason;
+      check(
+        ['NO_TARGET', 'DEPTH_LIMIT', 'CAP_REACHED', 'GUARDIAN'].includes(reason as string),
+        'payload.reason: expected NO_TARGET, DEPTH_LIMIT, CAP_REACHED or GUARDIAN',
+        i,
+      );
+      if (reason === 'GUARDIAN') {
+        check(
+          p.depth === null && p.waveIndex === null,
+          'payload: depth and waveIndex are null for GUARDIAN',
+          i,
+        );
+      } else {
+        depthOf(p, i);
+        positive(p, 'waveIndex', i);
+        check(reason !== 'DEPTH_LIMIT' || p.depth === 2, 'payload: DEPTH_LIMIT carries depth 2', i);
+      }
+    },
+  },
+  BountiesAged: {
+    keys: ['bars'],
+    check: (p, i) => {
+      const bars = p.bars;
+      if (!isList(bars) || bars.length === 0) {
+        i.push('payload.bars: expected non-empty array');
+        return;
+      }
+      bars.forEach((b: unknown, k) => {
+        const path = `payload.bars[${k}]`;
+        if (!isRecord(b)) {
+          i.push(`${path}: expected object`);
+          return;
+        }
+        checkKeys(b, ['blockId', 'fromAge', 'toAge'], path, i);
+        check(
+          inRange(b.fromAge, 0, MAX_BOUNTY_AGE - 1) && b.toAge === b.fromAge + 1,
+          `${path}: toAge must equal fromAge + 1, at most ${MAX_BOUNTY_AGE}`,
+          i,
+        );
+      });
+      check(
+        isAscending(
+          bars.map((b: unknown) => (isRecord(b) ? b.blockId : null)),
+          1,
+          Number.MAX_SAFE_INTEGER,
+          true,
+        ),
+        'payload.bars: blockIds must be strictly ascending positive integers',
+        i,
+      );
+    },
+  },
+  GuardianSpent: {
+    keys: ['removedBarIds'],
+    check: (p, i) =>
+      check(
+        isAscending(p.removedBarIds, 1, Number.MAX_SAFE_INTEGER, true),
+        'payload.removedBarIds: expected non-empty strictly ascending positive integers',
+        i,
+      ),
+  },
 };
+
+function kindOf(p: Fields, i: Issues): void {
+  check(isSpecial(p.kind), 'payload.kind: expected a special kind', i);
+}
+
+function depthOf(p: Fields, i: Issues): void {
+  check(p.depth === 1 || p.depth === 2, 'payload.depth: expected 1 or 2', i);
+}
+
+/** The §5 area shape each removal kind reports. */
+const AREA_SHAPES: Partial<Record<SpecialKind, EffectArea['shape']>> = {
+  beam: 'beam',
+  nova: 'box',
+  comet: 'row',
+  drill: 'drill',
+  prism: 'style',
+};
+
+/** Shape checks of `SpecialTargeted.area` (CR-004 §5.2–5.8); geometry is proven by goldens. */
+const AREA_CHECKS: Record<EffectArea['shape'], { keys: readonly string[]; check: PayloadCheck }> = {
+  beam: {
+    keys: ['shape', 'columns', 'rows'],
+    check: (a, i) => {
+      check(
+        isAscending(a.columns, 0, LAST_X, true) && a.columns.length <= 2,
+        'payload.area.columns: expected 1-2 strictly ascending columns',
+        i,
+      );
+      check(
+        isAscending(a.rows, 0, LAST_Y - 1, false) && a.rows.length <= 4,
+        'payload.area.rows: expected at most 4 strictly ascending rows in 0..8',
+        i,
+      );
+    },
+  },
+  box: {
+    keys: ['shape', 'xFrom', 'xTo', 'yFrom', 'yTo'],
+    check: (a, i) =>
+      check(
+        inRange(a.xFrom, 0, LAST_X) &&
+          inRange(a.xTo, a.xFrom, LAST_X) &&
+          inRange(a.yFrom, 0, LAST_Y) &&
+          inRange(a.yTo, a.yFrom, LAST_Y),
+        'payload.area: expected an in-board box with xFrom <= xTo and yFrom <= yTo',
+        i,
+      ),
+  },
+  row: {
+    keys: ['shape', 'row'],
+    check: (a, i) =>
+      check(
+        a.row === null || inRange(a.row, 0, LAST_Y),
+        'payload.area.row: expected a row 0..9 or null',
+        i,
+      ),
+  },
+  drill: {
+    keys: ['shape', 'columns', 'hits'],
+    check: (a, i) => {
+      const columns = isAscending(a.columns, 0, LAST_X, true) ? a.columns : null;
+      check(
+        columns !== null && columns.length <= 4,
+        'payload.area.columns: expected 1-4 strictly ascending columns',
+        i,
+      );
+      if (columns === null) return;
+      check(
+        isList(a.hits) &&
+          a.hits.length === columns.length &&
+          a.hits.every((h, k) => isDrillHit(h, columns[k])),
+        'payload.area.hits: expected one {column, blockId, row} per column, blockId and row both null or both set',
+        i,
+      );
+    },
+  },
+  style: {
+    keys: ['shape', 'styleId', 'cap'],
+    check: (a, i) =>
+      check(
+        (a.styleId === null || isNonNegative(a.styleId)) &&
+          (a.cap === PRISM_CAP || a.cap === PRISM_CAP_COMBO),
+        'payload.area: expected styleId (a non-negative integer or null) and cap 4 or 6',
+        i,
+      ),
+  },
+};
+
+function isDrillHit(h: unknown, column: number | undefined): boolean {
+  if (!isRecord(h) || Object.keys(h).length !== 3 || h.column !== column) return false;
+  return h.blockId === null ? h.row === null : isPositive(h.blockId) && inRange(h.row, 0, LAST_Y);
+}
+
+function checkArea(a: unknown, kind: unknown, i: Issues): void {
+  if (!isRecord(a)) {
+    i.push('payload.area: expected object');
+    return;
+  }
+  const expected = isSpecial(kind) ? AREA_SHAPES[kind] : undefined;
+  if (expected !== undefined) {
+    check(
+      a.shape === expected,
+      `payload.area.shape: expected "${expected}" for ${String(kind)}`,
+      i,
+    );
+  }
+  const shape = typeof a.shape === 'string' && Object.hasOwn(AREA_CHECKS, a.shape) ? a.shape : null;
+  if (shape === null) {
+    i.push('payload.area.shape: expected beam, box, row, drill or style');
+    return;
+  }
+  const spec = AREA_CHECKS[shape as EffectArea['shape']];
+  checkKeys(a, spec.keys, 'payload.area', i);
+  spec.check(a, i);
+}
 
 function checkFall(m: unknown, path: string, issues: Issues): void {
   if (!isRecord(m)) {
@@ -555,7 +987,22 @@ function eventImpl(value: unknown): ValidationResult<GameEvent> {
 
 // ------------------------------------------------------------------ transcripts
 
-const BODY = new Set<GameEventType>(['BarsFell', 'RowsCleared', 'ScoreChanged']);
+const EFFECTS = new Set<GameEventType>([
+  'SpecialActivated',
+  'SpecialTargeted',
+  'BarsRemovedByEffect',
+  'BarsPulled',
+  'BonusAwarded',
+  'GuardianCharged',
+  'SpecialFizzled',
+]);
+
+/** Falls, waves, scores and Effect Phase events (a GUARDIAN fizzle belongs to the tail). */
+const isBody = (e: GameEvent): boolean =>
+  e.type === 'BarsFell' ||
+  e.type === 'RowsCleared' ||
+  e.type === 'ScoreChanged' ||
+  (EFFECTS.has(e.type) && !(e.type === 'SpecialFizzled' && e.payload.reason === 'GUARDIAN'));
 const ENDINGS = new Set([
   'GameEnded',
   'PreviewLocked',
@@ -603,19 +1050,36 @@ function transcriptImpl(value: unknown): ValidationResult<readonly GameEvent[]> 
     issues.push('needs exactly one BoardShiftedUp followed by RowInserted');
     return done(value, issues);
   }
-  types.slice(2, shift).forEach((t, k) => {
-    check(BODY.has(t), `events[${k + 2}]: ${t} is not allowed here`, issues);
+  events.slice(2, shift).forEach((e, k) => {
+    check(isBody(e), `events[${k + 2}]: ${e.type} is not allowed here`, issues);
   });
   if (action === 'RowAdvanced' && shift > 2) {
     issues.push('no pre-insertion BarsFell, RowsCleared or ScoreChanged after RowAdvanced');
   }
-  const after = types.slice(shift + 2);
-  const bodyLength = after.findIndex((t) => !BODY.has(t));
-  const tail = bodyLength === -1 ? [] : after.slice(bodyLength);
-  const ending = (tail[0] === 'LevelChanged' ? tail.slice(1) : tail).join(',');
+  const afterEvents = events.slice(shift + 2);
+  const bodyLength = afterEvents.findIndex((e) => !isBody(e));
+  const tailEvents = bodyLength === -1 ? [] : afterEvents.slice(bodyLength);
+  // Tail := [BountiesAged] [LevelChanged] [GuardianSpent SpecialFizzled(GUARDIAN)*] ending
+  let at = 0;
+  if (tailEvents[at]?.type === 'BountiesAged') at++;
+  if (tailEvents[at]?.type === 'LevelChanged') at++;
+  const guardianSpent = tailEvents[at]?.type === 'GuardianSpent';
+  if (guardianSpent) {
+    at++;
+    while (tailEvents[at]?.type === 'SpecialFizzled') at++;
+  }
+  const ending = tailEvents
+    .slice(at)
+    .map((e) => e.type)
+    .join(',');
   check(
     ENDINGS.has(ending),
-    'must end with GameEnded, or PreviewLocked optionally followed by DeadlockDetected or DeadlockCleared (after at most one LevelChanged)',
+    'must end with GameEnded, or PreviewLocked optionally followed by DeadlockDetected or DeadlockCleared (after the optional BountiesAged, LevelChanged and Guardian spend)',
+    issues,
+  );
+  check(
+    !guardianSpent || ending.startsWith('PreviewLocked'),
+    'a Guardian spend must end the turn with PreviewLocked',
     issues,
   );
   check(
@@ -653,7 +1117,340 @@ function transcriptImpl(value: unknown): ValidationResult<readonly GameEvent[]> 
     issues,
   );
   checkCounters(events, issues);
+  checkEffects(events, issues);
   return done(value, issues);
+}
+
+// ------------------------------------------------------------------ Effect Phase (CR-004 §8.3–8.4)
+
+interface Activation {
+  readonly blockId: number;
+  readonly kind: SpecialKind;
+  readonly byBlockId: number | null;
+}
+
+/** Reads one wave's Effect Phase events in grammar order and records what it consumed. */
+class EffectReader {
+  readonly used = new Set<number>();
+  constructor(
+    private readonly events: readonly GameEvent[],
+    public pos: number,
+    private readonly issues: Issues,
+  ) {}
+
+  peek(): GameEvent | undefined {
+    return this.events[this.pos];
+  }
+
+  /** Takes the next event if it has `type`; otherwise reports `what` and returns undefined. */
+  expect<K extends GameEventType>(
+    type: K,
+    what: string,
+  ): Extract<GameEvent, { type: K }> | undefined {
+    const e = this.events[this.pos];
+    if (e?.type !== type) {
+      this.issues.push(`events[${this.pos}]: expected ${what}`);
+      return undefined;
+    }
+    this.used.add(this.pos);
+    this.pos++;
+    return e as Extract<GameEvent, { type: K }>;
+  }
+
+  fail(message: string): void {
+    this.issues.push(`events[${this.pos - 1}]: ${message}`);
+  }
+}
+
+const sameActivations = (a: readonly Activation[], b: readonly Activation[]): boolean =>
+  a.length === b.length &&
+  a.every(
+    (x, k) =>
+      x.blockId === b[k]?.blockId && x.kind === b[k]?.kind && x.byBlockId === b[k]?.byBlockId,
+  );
+
+const CO_REMOVAL = new Set<SpecialKind>(['beam', 'nova', 'comet', 'drill']);
+
+/**
+ * V-1..V-9: every wave's specials activate at depth 1, removed specials at depth 2, later
+ * ones fizzle (DEPTH_LIMIT); bookkeeping, removal, union and Magnet groups come in that order
+ * and in id order; bonuses follow the formulas and are followed by their ScoreChanged; the
+ * resonance bonus follows when n ≥ 2. Effect events outside an Effect Phase are rejected.
+ */
+function checkEffects(events: readonly GameEvent[], issues: Issues): void {
+  const used = new Set<number>();
+  events.forEach((e, i) => {
+    if (e.type !== 'RowsCleared') return;
+    const reader = new EffectReader(events, i + 2, issues);
+    readWaveEffects(reader, e.payload, issues);
+    for (const k of reader.used) used.add(k);
+  });
+  let charged = 0;
+  let lastTailFizzle = 0;
+  events.forEach((e, i) => {
+    if (e.type === 'GuardianCharged') charged++;
+    const tailFizzle = e.type === 'SpecialFizzled' && e.payload.reason === 'GUARDIAN';
+    const free =
+      (EFFECTS.has(e.type) && !tailFizzle) ||
+      (e.type === 'ScoreChanged' && events[i - 1]?.type === 'BonusAwarded');
+    check(!free || used.has(i), `events[${i}]: ${e.type} outside its wave's Effect Phase`, issues);
+    if (tailFizzle) {
+      const spend = events.slice(0, i).find((x) => x.type === 'GuardianSpent');
+      if (spend === undefined) {
+        issues.push(`events[${i}]: a GUARDIAN fizzle must follow GuardianSpent`);
+      } else {
+        // V-9: the fizzled special is one of the bars the spend removed (CR-004 §8.4 item 9)
+        check(
+          spend.payload.removedBarIds.includes(e.payload.blockId),
+          `events[${i}]: a GUARDIAN fizzle must reference a bar removed by GuardianSpent`,
+          issues,
+        );
+      }
+      // V-3: id order within the group
+      check(
+        e.payload.blockId > lastTailFizzle,
+        `events[${i}]: GUARDIAN fizzles must be in id order`,
+        issues,
+      );
+      lastTailFizzle = e.payload.blockId;
+    }
+  });
+  check(charged <= 1, 'at most one GuardianCharged per turn', issues);
+  check(
+    events.filter((e) => e.type === 'GuardianSpent').length <= 1,
+    'at most one GuardianSpent per turn',
+    issues,
+  );
+}
+
+function readWaveEffects(
+  reader: EffectReader,
+  wave: EventPayloads['RowsCleared'],
+  issues: Issues,
+): void {
+  const k = wave.waveIndex;
+  let expected: Activation[] = wave.specials.map((g) => ({
+    blockId: g.blockId,
+    kind: g.kind,
+    byBlockId: null,
+  }));
+  let effective = 0;
+  let surges = 0;
+  for (let d = 1 as 1 | 2; d <= 2 && expected.length > 0; d = (d + 1) as 1 | 2) {
+    const result = readDepth(reader, d, k, wave.pointsAwarded, expected, surges);
+    effective += result.effective;
+    surges = result.surges;
+    expected = result.next;
+    if (d === 2) break;
+  }
+  // DepthLimit: specials removed at depth 2 fizzle, id order
+  if (expected.length > 0 && wave.specials.length > 0) {
+    for (const a of expected) {
+      const f = reader.expect('SpecialFizzled', `SpecialFizzled(DEPTH_LIMIT) for bar ${a.blockId}`);
+      if (f !== undefined) {
+        const ok =
+          f.payload.blockId === a.blockId &&
+          f.payload.kind === a.kind &&
+          f.payload.reason === 'DEPTH_LIMIT' &&
+          f.payload.waveIndex === k;
+        if (!ok) reader.fail('DEPTH_LIMIT fizzles must match the depth-2 removals, in id order');
+      }
+    }
+  }
+  if (effective >= 2) {
+    const b = reader.expect('BonusAwarded', 'the resonance BonusAwarded');
+    if (b !== undefined) {
+      const ok =
+        b.payload.source === 'resonance' &&
+        b.payload.waveIndex === k &&
+        b.payload.basis === effective &&
+        b.payload.points === resonanceBonus(effective);
+      if (!ok)
+        reader.fail(`resonance must be basis ${effective}, points ${resonanceBonus(effective)}`);
+      readBonusScore(reader, b.payload.points);
+    }
+  }
+  check(
+    reader.peek()?.type !== 'BonusAwarded',
+    `events[${reader.pos}]: unexpected BonusAwarded after the Effect Phase`,
+    issues,
+  );
+}
+
+/**
+ * V-1: a companion event (GuardianCharged, BarsPulled, a CAP_REACHED or NO_TARGET fizzle)
+ * names its activation's bar and kind and carries its depth and wave.
+ */
+function checkCompanion(
+  reader: EffectReader,
+  type: 'GuardianCharged' | 'BarsPulled' | 'SpecialFizzled',
+  p: { blockId: number; depth: number | null; waveIndex: number | null; kind?: SpecialKind },
+  a: Activation,
+  d: number,
+  k: number,
+): void {
+  const ok =
+    p.blockId === a.blockId &&
+    p.depth === d &&
+    p.waveIndex === k &&
+    (p.kind === undefined || p.kind === a.kind);
+  if (!ok) reader.fail(`${type} must match its activation's bar, kind, depth and wave`);
+}
+
+function readBonusScore(reader: EffectReader, points: number): void {
+  const sc = reader.expect('ScoreChanged', 'the bonus ScoreChanged');
+  if (sc !== undefined && sc.payload.delta !== points) {
+    reader.fail('ScoreChanged.delta must equal BonusAwarded.points');
+  }
+}
+
+function readDepth(
+  reader: EffectReader,
+  d: 1 | 2,
+  k: number,
+  pk: number,
+  expected: readonly Activation[],
+  surgesBefore: number,
+): { effective: number; surges: number; next: Activation[] } {
+  const seen: Activation[] = [];
+  let effective = 0;
+  let surges = surgesBefore;
+  const credit = new Map<number, number>();
+  const prismCap = expected.some((a) => CO_REMOVAL.has(a.kind)) ? PRISM_CAP_COMBO : PRISM_CAP;
+  const activationOf = (cls: 'book' | 'removal' | 'magnet') => {
+    const e = reader.peek();
+    if (e?.type !== 'SpecialActivated' || e.payload.depth !== d || e.payload.waveIndex !== k) {
+      return undefined;
+    }
+    if (specialClass(e.payload.kind) !== cls) return undefined;
+    reader.expect('SpecialActivated', 'SpecialActivated');
+    const a = { blockId: e.payload.blockId, kind: e.payload.kind, byBlockId: e.payload.byBlockId };
+    const previous = seen[seen.length - 1];
+    if (
+      previous !== undefined &&
+      specialClass(previous.kind) === cls &&
+      previous.blockId >= a.blockId
+    ) {
+      reader.fail('activations of one group must be in id order');
+    }
+    seen.push(a);
+    return a;
+  };
+
+  // (a) bookkeeping
+  for (let a = activationOf('book'); a !== undefined; a = activationOf('book')) {
+    if (a.kind === 'guardian') {
+      const g = reader.expect('GuardianCharged', 'GuardianCharged');
+      if (g !== undefined) checkCompanion(reader, 'GuardianCharged', g.payload, a, d, k);
+      continue;
+    }
+    if (a.kind === 'surge' && surges >= MAX_SURGES_PER_WAVE) {
+      const f = reader.expect('SpecialFizzled', 'SpecialFizzled(CAP_REACHED)');
+      if (f !== undefined) {
+        if (f.payload.reason !== 'CAP_REACHED') {
+          reader.fail('a Surge over the cap must fizzle CAP_REACHED');
+        }
+        checkCompanion(reader, 'SpecialFizzled', f.payload, a, d, k);
+      }
+      continue;
+    }
+    const b = reader.expect('BonusAwarded', `BonusAwarded for bar ${a.blockId}`);
+    if (b === undefined) continue;
+    const { source, blockId, basis, points } = b.payload;
+    let ok = source === a.kind && blockId === a.blockId && b.payload.waveIndex === k;
+    if (a.kind === 'spark') ok &&= basis === k && points === sparkBonus(k);
+    if (a.kind === 'surge') ok &&= basis === pk && points === pk;
+    if (a.kind === 'bounty')
+      ok &&= inRange(basis, 0, MAX_BOUNTY_AGE) && points === bountyBonus(basis);
+    if (!ok) reader.fail(`BonusAwarded for ${a.kind} must follow its formula`);
+    if (a.kind === 'surge') surges++;
+    effective++;
+    readBonusScore(reader, points);
+  }
+
+  // (b) removals, then (c) their union
+  for (let a = activationOf('removal'); a !== undefined; a = activationOf('removal')) {
+    const t = reader.expect('SpecialTargeted', `SpecialTargeted for bar ${a.blockId}`);
+    if (t === undefined) continue;
+    const p = t.payload;
+    if (p.blockId !== a.blockId || p.kind !== a.kind || p.depth !== d || p.waveIndex !== k) {
+      reader.fail('SpecialTargeted must match its activation');
+    }
+    if (a.kind === 'prism') {
+      if (p.targetBarIds.length > prismCap) {
+        reader.fail(`Prism may target at most ${prismCap} bars here`);
+      }
+      // V-7: the reported cap is the depth's cap (area.shape is checked per kind)
+      if (p.area.shape === 'style' && p.area.cap !== prismCap) {
+        reader.fail(`Prism area.cap must be ${prismCap} here`);
+      }
+    }
+    for (const id of p.targetBarIds) {
+      const by = credit.get(id);
+      if (by === undefined || a.blockId < by) credit.set(id, a.blockId);
+    }
+    if (p.targetBarIds.length === 0) {
+      const f = reader.expect('SpecialFizzled', 'SpecialFizzled(NO_TARGET)');
+      if (f !== undefined) {
+        if (f.payload.reason !== 'NO_TARGET') {
+          reader.fail('an empty target list must fizzle NO_TARGET');
+        }
+        checkCompanion(reader, 'SpecialFizzled', f.payload, a, d, k);
+      }
+    } else effective++;
+  }
+  const next: Activation[] = [];
+  if (credit.size > 0) {
+    const r = reader.expect('BarsRemovedByEffect', 'BarsRemovedByEffect for the depth');
+    if (r !== undefined) {
+      const want = [...credit.entries()].sort((x, y) => x[0] - y[0]);
+      const ok =
+        r.payload.depth === d &&
+        r.payload.waveIndex === k &&
+        r.payload.removals.length === want.length &&
+        r.payload.removals.every(
+          (x, n) => x.blockId === want[n]?.[0] && x.byBlockId === want[n]?.[1],
+        );
+      if (!ok)
+        reader.fail('removals must be the union of the targets, credited to the lowest source');
+      for (const x of r.payload.removals) {
+        if (x.special !== undefined) {
+          next.push({ blockId: x.blockId, kind: x.special, byBlockId: x.byBlockId });
+        }
+      }
+    }
+  } else if (reader.peek()?.type === 'BarsRemovedByEffect') {
+    reader.expect('BarsRemovedByEffect', 'BarsRemovedByEffect');
+    reader.fail('BarsRemovedByEffect without targets');
+  }
+
+  // (d) magnets
+  for (let a = activationOf('magnet'); a !== undefined; a = activationOf('magnet')) {
+    const e = reader.peek();
+    if (e?.type === 'BarsPulled') {
+      reader.expect('BarsPulled', 'BarsPulled');
+      checkCompanion(reader, 'BarsPulled', e.payload, a, d, k);
+      effective++;
+    } else {
+      const f = reader.expect('SpecialFizzled', 'BarsPulled or SpecialFizzled(NO_TARGET)');
+      if (f !== undefined) {
+        if (f.payload.reason !== 'NO_TARGET') {
+          reader.fail('a Magnet without moves must fizzle NO_TARGET');
+        }
+        checkCompanion(reader, 'SpecialFizzled', f.payload, a, d, k);
+      }
+    }
+  }
+
+  const byId = (x: Activation, y: Activation) => x.blockId - y.blockId;
+  if (!sameActivations([...seen].sort(byId), [...expected].sort(byId))) {
+    reader.fail(
+      d === 1
+        ? "depth-1 activations must equal the wave's cleared specials"
+        : 'depth-2 activations must equal the depth-1 removals that carry a special',
+    );
+  }
+  return { effective, surges, next };
 }
 
 /**
@@ -699,6 +1496,30 @@ function referencedIds(e: GameEvent): readonly number[] {
       return e.payload.barIds;
     case 'RowsCleared':
       return e.payload.removedBarIds;
+    case 'SpecialTargeted':
+      return e.payload.targetBarIds;
+    case 'BarsRemovedByEffect':
+      return e.payload.removals.map((r) => r.blockId);
+    case 'BarsPulled':
+      return e.payload.moves.map((m) => m.blockId);
+    case 'BountiesAged':
+      return e.payload.bars.map((b) => b.blockId);
+    case 'GuardianSpent':
+      return e.payload.removedBarIds;
+    default:
+      return [];
+  }
+}
+
+/** Bars an event removes from the board (F-02 / V-8). */
+function removedIds(e: GameEvent): readonly number[] {
+  switch (e.type) {
+    case 'RowsCleared':
+      return e.payload.removedBarIds;
+    case 'BarsRemovedByEffect':
+      return e.payload.removals.map((r) => r.blockId);
+    case 'GuardianSpent':
+      return e.payload.removedBarIds;
     default:
       return [];
   }
@@ -726,6 +1547,7 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
       check(!removed.has(id), `events[${i}]: bar ${id} was already removed`, issues);
       maxSeenId = Math.max(maxSeenId, id);
     }
+    for (const id of removedIds(e)) removed.add(id);
     if (e.type === 'MoveCommitted' || e.type === 'RowAdvanced') fellSinceReset = false;
     if (e.type === 'BarsFell') {
       tick++;
@@ -747,13 +1569,13 @@ function checkCounters(events: readonly GameEvent[], issues: Issues): void {
         issues,
       );
       fellSinceReset = false;
-      for (const id of e.payload.removedBarIds) removed.add(id);
       checkWaveScore(events, i, e.payload, rowsSoFar, wave, issues);
       rowsSoFar += e.payload.rowIndices.length; // events were validated before the counters run
     } else if (e.type === 'ScoreChanged') {
+      const previous = events[i - 1]?.type;
       check(
-        events[i - 1]?.type === 'RowsCleared',
-        `events[${i}]: ScoreChanged must directly follow RowsCleared`,
+        previous === 'RowsCleared' || previous === 'BonusAwarded',
+        `events[${i}]: ScoreChanged must directly follow RowsCleared or BonusAwarded`,
         issues,
       );
       check(

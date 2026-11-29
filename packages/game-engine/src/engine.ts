@@ -8,6 +8,7 @@ import {
   canonicalJson,
   RULES_VERSION,
   SCHEMA_VERSION,
+  UNLOCK_ROWS_CAP,
   validateCommand,
   validateGameState,
   type Bar,
@@ -70,7 +71,11 @@ export function newRun(command: NewRunCommand, source: PreviewSource): NewRunRes
   }
 
   const bars = START_BOARD.map((b) => ({ ...b }));
-  const first = nextPreview(source, 1, 0, bars, seedPrng(cmd.seed));
+  const first = nextPreview(source, 1, 0, bars, seedPrng(cmd.seed), {
+    level: 1,
+    unlockRows: Math.min(UNLOCK_ROWS_CAP, cmd.unlockBaseRows),
+    guardianCharges: 0,
+  });
   const state: GameState = {
     schemaVersion: SCHEMA_VERSION,
     rulesVersion: RULES_VERSION,
@@ -88,6 +93,8 @@ export function newRun(command: NewRunCommand, source: PreviewSource): NewRunRes
     gameOverReason: null,
     nextBarId: START_BOARD.length + 1,
     nextPreviewId: 2,
+    unlockBaseRows: cmd.unlockBaseRows,
+    guardianCharges: 0,
   };
   // The fixed starting board always has legal slides, so a run never starts deadlocked.
   const t = new Transcript(0);
@@ -99,7 +106,7 @@ export function newRun(command: NewRunCommand, source: PreviewSource): NewRunRes
  * Validates an untrusted save and returns a detached state (02 R10, CONTRACT §6). The save is
  * read exactly once, into a canonical JSON copy; every check runs on that copy and that copy is
  * returned (Codex G3-01, G3-03). Order (ADR-0017): unreadable or not plain JSON data →
- * INVALID_SNAPSHOT; schemaVersion present and ≠ 1 → UNSUPPORTED_SCHEMA; rules/balance version
+ * INVALID_SNAPSHOT; schemaVersion present and ≠ 2 → UNSUPPORTED_SCHEMA; rules/balance version
  * ≠ 2.0 → UNSUPPORTED_VERSION; anything else failing validateGameState → INVALID_SNAPSHOT.
  * Never throws.
  */

@@ -18,8 +18,9 @@ const command = (seed = 1, runId = 'run-0001'): NewRunCommand => ({
   type: 'NewRun',
   runId,
   seed,
-  rulesVersion: '2.1',
-  balanceVersion: '2.1',
+  rulesVersion: '2.2',
+  balanceVersion: '2.2',
+  unlockBaseRows: 0,
 });
 const engine = createEngine();
 
@@ -170,7 +171,7 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
       (s) => Object.defineProperty({ ...s }, 'seed', { value: 1, enumerable: false }),
       'INVALID_SNAPSHOT',
     ],
-    ['schema 2', (s) => ({ ...s, schemaVersion: 2 }), 'UNSUPPORTED_SCHEMA'],
+    ['schema 1 (pre-CR-004 save)', (s) => ({ ...s, schemaVersion: 1 }), 'UNSUPPORTED_SCHEMA'],
     ['other rules', (s) => ({ ...s, rulesVersion: '1.0' }), 'UNSUPPORTED_VERSION'],
     ['other balance', (s) => ({ ...s, balanceVersion: '1.0' }), 'UNSUPPORTED_VERSION'],
     [
@@ -218,10 +219,10 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
         let reads = 0;
         const shifty = Object.defineProperty({ ...snapshot }, key, {
           enumerable: true,
-          get: () => (++reads < flip ? '2.1' : '1.0'),
+          get: () => (++reads < flip ? '2.2' : '1.0'),
         });
         const result = engine.restoreRun(shifty);
-        if (result.status === 'ok') expect(result.state[key]).toBe('2.1');
+        if (result.status === 'ok') expect(result.state[key]).toBe('2.2');
         else expect(result.reason).toBe('UNSUPPORTED_VERSION');
       }
     },
@@ -237,9 +238,9 @@ describe('restoreRun (02 R10: incompatible or corrupt saves fail with a recovera
         },
       });
     for (const save of [
-      unreadable({ schemaVersion: 2 }),
+      unreadable({ schemaVersion: 1 }),
       unreadable({ rulesVersion: '1.0' }),
-      { ...snapshot, schemaVersion: 2, score: 0.5 },
+      { ...snapshot, schemaVersion: 1, score: 0.5 },
       { ...snapshot, balanceVersion: '1.0', score: 0.5 },
     ]) {
       expect(engine.restoreRun(save)).toMatchObject({ reason: 'INVALID_SNAPSHOT' });

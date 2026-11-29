@@ -132,6 +132,7 @@ const newRunCommand = (seed: number): GameCommand => ({
   seed,
   rulesVersion: '2.1',
   balanceVersion: '2.1',
+  unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
 });
 
 /** Plays one run; returns the per-step checksums (for the reproducibility checks). */

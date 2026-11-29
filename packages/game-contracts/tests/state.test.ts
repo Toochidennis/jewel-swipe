@@ -29,7 +29,7 @@ describe('validateGameState: valid fixtures', () => {
 
 describe('validateGameState: each rule is enforced', () => {
   const cases: [string, (s: Json) => void, string][] = [
-    ['schemaVersion', (s) => (s.schemaVersion = 2), 'schemaVersion'],
+    ['schemaVersion', (s) => (s.schemaVersion = 1), 'schemaVersion'],
     ['rulesVersion empty', (s) => (s.rulesVersion = ''), 'rulesVersion'],
     ['balanceVersion type', (s) => (s.balanceVersion = 2), 'balanceVersion'],
     ['runId charset', (s) => (s.runId = 'bad id!'), 'runId'],

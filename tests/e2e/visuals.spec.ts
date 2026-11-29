@@ -24,6 +24,7 @@ function cascadeFixture() {
         seed,
         rulesVersion: RULES_VERSION,
         balanceVersion: BALANCE_VERSION,
+        unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
       }).state,
     );
     for (let turn = 0; turn < 35 && state.phase === 'READY'; turn++) {
@@ -77,6 +78,7 @@ test('Gate 5 preferences, deterministic playback and interruption recovery', asy
       seed: 1,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
+      unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
     }).state,
   );
   expect(initial).toEqual(expected);

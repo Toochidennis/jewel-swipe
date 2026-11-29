@@ -1,0 +1,475 @@
+
+Running 174 tests using 2 workers
+
+  -    1 [desktop] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓    3 [desktop] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past left board edge snaps and commits once (20.2s)
+  ✓    2 [desktop] › tests\e2e\correction.spec.ts:7:1 › gold level reveal stays non-blocking and refills the emblem progress (21.4s)
+  ✓    4 [desktop] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past right board edge snaps and commits once (21.5s)
+  ✓    5 [desktop] › tests\e2e\polish.spec.ts:25:1 › saved level initializes silently; progress waits for playback; pause settles the level banner (28.0s)
+  ✓    6 [desktop] › tests\e2e\gameplay.spec.ts:60:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board (9.0s)
+cascade reproduction {"seed":1,"moves":[{"blockId":2,"targetX":4},{"blockId":5,"targetX":2},{"blockId":5,"targetX":4},{"blockId":7,"targetX":1}]}
+  ✓    8 [desktop] › tests\e2e\gameplay.spec.ts:71:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels (13.6s)
+  ✓    7 [desktop] › tests\e2e\polish.spec.ts:60:1 › multi-wave turn shows exactly one summed popup with a bright hold above the cleared row (22.9s)
+  ✓    9 [desktop] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input (9.9s)
+  ✓   11 [desktop] › tests\e2e\gameplay.spec.ts:134:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state (20.9s)
+  ✓   10 [desktop] › tests\e2e\polish.spec.ts:175:1 › pause during petrify settles to engine state; Try again and New game return focus to the board (24.9s)
+  ✓   13 [desktop] › tests\e2e\polish.spec.ts:221:1 › music source stops on hidden tab and resumes only after Resume (15.6s)
+  ✓   12 [desktop] › tests\e2e\gameplay.spec.ts:148:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state (16.9s)
+  ✓   14 [desktop] › tests\e2e\polish.spec.ts:272:1 › HUD controls remain usable at 320 and 350 pixels (18.0s)
+desktop single-clear 892.8999999910593 [
+  { event: 'TurnStarted', startMs: 0.19999998807907104, durationMs: 1 },
+  {
+    event: 'MoveCommitted',
+    startMs: 1.199999988079071,
+    durationMs: 102.70000000298023
+  },
+  {
+    event: 'BarsFell',
+    startMs: 103.8999999910593,
+    durationMs: 105.6000000089407
+  },
+  {
+    event: 'RowsCleared',
+    startMs: 209.5,
+    durationMs: 354.79999999701977
+  },
+  {
+    event: 'ScoreChanged',
+    startMs: 564.2999999970198,
+    durationMs: 1.0999999940395355
+  },
+  {
+    event: 'BarsFell',
+    startMs: 565.3999999910593,
+    durationMs: 175.29999999701977
+  },
+  {
+    event: 'BoardShiftedUp',
+    startMs: 740.6999999880791,
+    durationMs: 148.80000001192093
+  },
+  {
+    event: 'PreviewLocked',
+    startMs: 889.5,
+    durationMs: 0.5999999940395355
+  }
+]
+desktop no-clear 445.8999999910593
+  ✓   16 [desktop] › tests\e2e\rebuild.spec.ts:4:1 › cosmic phone composition and full-height selection lane (19.2s)
+music readiness {
+  unlocked: true,
+  cuesPlayed: 0,
+  musicPlaying: true,
+  musicReady: true,
+  musicPreparationMs: 567.8000000119209
+}
+  ✓   15 [desktop] › tests\e2e\gameplay.spec.ts:169:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results (47.1s)
+  ✓   17 [desktop] › tests\e2e\rebuild.spec.ts:58:1 › music waits for a gesture and has an independent persisted volume (13.3s)
+  ✓   18 [desktop] › tests\e2e\gameplay.spec.ts:239:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart (12.6s)
+  ✓   19 [desktop] › tests\e2e\reduced-motion.spec.ts:4:1 › OS reduced motion plays the canonical transcript and settles the complete board (14.3s)
+  ✓   21 [desktop] › tests\e2e\round4.spec.ts:3:1 › preview navigation is confined to Settings; header has breathing room (21.2s)
+  ✓   20 [desktop] › tests\e2e\gameplay.spec.ts:261:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers (26.3s)
+  -   22 [desktop] › tests\e2e\round4.spec.ts:24:1 › phone showcase uses full-width DPR canvases and renders every effect
+desktop TEACHING TURN [{"ms":1053.2000000029802,"stages":[{"event":"TurnStarted","startMs":0.29999999701976776,"durationMs":0.8999999910593033},{"event":"MoveCommitted","startMs":1.199999988079071,"durationMs":188.30000001192093},{"event":"BarsFell","startMs":189.5,"durationMs":112.3999999910593},{"event":"RowsCleared","startMs":301.8999999910593,"durationMs":387.70000000298023},{"event":"ScoreChanged","startMs":689.5999999940395,"durationMs":8.200000002980232},{"event":"BarsFell","startMs":697.7999999970198,"durationMs":163.5},{"event":"BoardShiftedUp","startMs":861.2999999970198,"durationMs":186.8999999910593},{"event":"PreviewLocked","startMs":1048.199999988079,"durationMs":1.1000000089406967}]},{"ms":812.9000000059605,"stages":[{"event":"TurnStarted","startMs":0,"durationMs":0.09999999403953552},{"event":"MoveCommitted","startMs":0.09999999403953552,"durationMs":75.6000000089407},{"event":"BarsFell","startMs":75.70000000298023,"durationMs":101.8999999910593},{"event":"RowsCleared","startMs":177.59999999403954,"durationMs":347.70000000298023},{"event":"ScoreChanged","startMs":525.2999999970198,"durationMs":1.2000000029802322},{"event":"BarsFell","startMs":526.5,"durationMs":132.20000000298023},{"event":"BoardShiftedUp","startMs":658.7000000029802,"durationMs":152.3999999910593},{"event":"PreviewLocked","startMs":811.0999999940395,"durationMs":0.20000000298023224}]}]
+  ✓   24 [desktop] › tests\e2e\sound-showcase.spec.ts:4:1 › audio waits for a gesture, respects mute; teaching turn stage timings (1.0m)
+  ✓   25 [desktop] › tests\e2e\sound-showcase.spec.ts:97:1 › isolated special showcase plays every concept without changing the game save (44.1s)
+  ✓   23 [desktop] › tests\e2e\gameplay.spec.ts:298:1 › four-viewport layout and visual regression evidence; complete run and retry (2.0m)
+desktop normal/turbo metrics [{"ms":401.6000000089407,"fps":59.01823171541411},{"ms":284.19999998807907,"fps":60.0384245917386}]
+  -   27 [tablet] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓   28 [tablet] › tests\e2e\correction.spec.ts:7:1 › gold level reveal stays non-blocking and refills the emblem progress (36.8s)
+  ✓   26 [desktop] › tests\e2e\visuals.spec.ts:65:1 › Gate 5 preferences, deterministic playback and interruption recovery (1.2m)
+  -   30 [tablet] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past left board edge snaps and commits once
+  -   31 [tablet] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past right board edge snaps and commits once
+  -   32 [tablet] › tests\e2e\gameplay.spec.ts:60:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board
+  -   33 [tablet] › tests\e2e\gameplay.spec.ts:71:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels
+  -   34 [tablet] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input
+  -   35 [tablet] › tests\e2e\gameplay.spec.ts:134:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state
+  -   36 [tablet] › tests\e2e\gameplay.spec.ts:148:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state
+  -   37 [tablet] › tests\e2e\gameplay.spec.ts:169:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results
+  -   38 [tablet] › tests\e2e\gameplay.spec.ts:239:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart
+  -   39 [tablet] › tests\e2e\gameplay.spec.ts:261:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers
+desktop board/viewport height 0.7379638671875
+  ✓   29 [desktop] › tests\e2e\visuals.spec.ts:184:1 › Gate 5 OS reduced motion and presentation evidence (37.5s)
+  ✓   41 [desktop] › tests\e2e\visuals.spec.ts:255:1 › review viewports preserve baseline, board spacing and a centred composition (29.7s)
+  ✓   42 [desktop] › tests\e2e\visuals.spec.ts:309:1 › level-up and game-over presentation evidence (42.6s)
+  ✓   40 [tablet] › tests\e2e\gameplay.spec.ts:298:1 › four-viewport layout and visual regression evidence; complete run and retry (1.8m)
+tablet single-clear 882.7999999970198 [
+  {
+    event: 'TurnStarted',
+    startMs: 0.20000000298023224,
+    durationMs: 0.7999999970197678
+  },
+  {
+    event: 'MoveCommitted',
+    startMs: 1.1000000089406967,
+    durationMs: 95.8999999910593
+  },
+  { event: 'BarsFell', startMs: 97, durationMs: 101.5 },
+  { event: 'RowsCleared', startMs: 198.5, durationMs: 369.5 },
+  { event: 'ScoreChanged', startMs: 568, durationMs: 1 },
+  { event: 'BarsFell', startMs: 569, durationMs: 161 },
+  {
+    event: 'BoardShiftedUp',
+    startMs: 730,
+    durationMs: 149.79999999701977
+  },
+  {
+    event: 'PreviewLocked',
+    startMs: 879.7999999970198,
+    durationMs: 0.30000001192092896
+  }
+]
+tablet no-clear 457.5
+  ✓   43 [tablet] › tests\e2e\rebuild.spec.ts:4:1 › cosmic phone composition and full-height selection lane (10.6s)
+music readiness {
+  unlocked: true,
+  cuesPlayed: 0,
+  musicPlaying: true,
+  musicReady: true,
+  musicPreparationMs: 407.90000000596046
+}
+  ✓   45 [tablet] › tests\e2e\rebuild.spec.ts:58:1 › music waits for a gesture and has an independent persisted volume (28.5s)
+  -   46 [tablet] › tests\e2e\reduced-motion.spec.ts:4:1 › OS reduced motion plays the canonical transcript and settles the complete board
+  ✓   44 [tablet] › tests\e2e\polish.spec.ts:25:1 › saved level initializes silently; progress waits for playback; pause settles the level banner (33.1s)
+cascade reproduction {"seed":1,"moves":[{"blockId":2,"targetX":4},{"blockId":5,"targetX":2},{"blockId":5,"targetX":4},{"blockId":7,"targetX":1}]}
+  ✓   47 [tablet] › tests\e2e\round4.spec.ts:3:1 › preview navigation is confined to Settings; header has breathing room (14.3s)
+  -   49 [tablet] › tests\e2e\round4.spec.ts:24:1 › phone showcase uses full-width DPR canvases and renders every effect
+  ✓   48 [tablet] › tests\e2e\polish.spec.ts:60:1 › multi-wave turn shows exactly one summed popup with a bright hold above the cleared row (22.4s)
+tablet TEACHING TURN [{"ms":946.1000000089407,"stages":[{"event":"TurnStarted","startMs":0.09999999403953552,"durationMs":0.7000000029802322},{"event":"MoveCommitted","startMs":0.7999999970197678,"durationMs":101},{"event":"BarsFell","startMs":101.79999999701977,"durationMs":106.20000000298023},{"event":"RowsCleared","startMs":208,"durationMs":383.5},{"event":"ScoreChanged","startMs":591.5,"durationMs":1.7000000029802322},{"event":"BarsFell","startMs":593.2000000029802,"durationMs":172.19999998807907},{"event":"BoardShiftedUp","startMs":765.3999999910593,"durationMs":171.30000001192093},{"event":"PreviewLocked","startMs":936.7000000029802,"durationMs":2}]},{"ms":759.5,"stages":[{"event":"TurnStarted","startMs":0,"durationMs":0.20000000298023224},{"event":"MoveCommitted","startMs":0.20000000298023224,"durationMs":80.09999999403954},{"event":"BarsFell","startMs":80.29999999701977,"durationMs":90},{"event":"RowsCleared","startMs":170.29999999701977,"durationMs":330.70000000298023},{"event":"ScoreChanged","startMs":501,"durationMs":1.0999999940395355},{"event":"BarsFell","startMs":502.09999999403954,"durationMs":123.20000000298023},{"event":"BoardShiftedUp","startMs":625.2999999970198,"durationMs":130.29999999701977},{"event":"PreviewLocked","startMs":755.5999999940395,"durationMs":0.6000000089406967}]}]
+  ✓   50 [tablet] › tests\e2e\sound-showcase.spec.ts:4:1 › audio waits for a gesture, respects mute; teaching turn stage timings (55.5s)
+  ✓   51 [tablet] › tests\e2e\polish.spec.ts:175:1 › pause during petrify settles to engine state; Try again and New game return focus to the board (47.7s)
+  ✓   53 [tablet] › tests\e2e\polish.spec.ts:221:1 › music source stops on hidden tab and resumes only after Resume (10.1s)
+  ✓   54 [tablet] › tests\e2e\polish.spec.ts:272:1 › HUD controls remain usable at 320 and 350 pixels (9.5s)
+  ✓   52 [tablet] › tests\e2e\sound-showcase.spec.ts:97:1 › isolated special showcase plays every concept without changing the game save (23.2s)
+tablet normal/turbo metrics [{"ms":417.80000001192093,"fps":59.45686156956194},{"ms":323.5,"fps":46.78508491492901}]
+  ✓   56 [mobile] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls (35.1s)
+  ✓   57 [mobile] › tests\e2e\correction.spec.ts:7:1 › gold level reveal stays non-blocking and refills the emblem progress (32.0s)
+  ✓   55 [tablet] › tests\e2e\visuals.spec.ts:65:1 › Gate 5 preferences, deterministic playback and interruption recovery (1.7m)
+  ✓   58 [mobile] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past left board edge snaps and commits once (21.0s)
+tablet board/viewport height 0.6591796875
+  ✓   60 [mobile] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past right board edge snaps and commits once (19.8s)
+  ✓   59 [tablet] › tests\e2e\visuals.spec.ts:184:1 › Gate 5 OS reduced motion and presentation evidence (32.8s)
+  ✓   61 [mobile] › tests\e2e\gameplay.spec.ts:60:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board (14.2s)
+  ✓   63 [mobile] › tests\e2e\gameplay.spec.ts:71:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels (24.8s)
+  ✓   62 [tablet] › tests\e2e\visuals.spec.ts:255:1 › review viewports preserve baseline, board spacing and a centred composition (27.1s)
+  ✓   64 [mobile] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input (20.8s)
+  ✓   66 [mobile] › tests\e2e\gameplay.spec.ts:134:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state (29.5s)
+  ✓   65 [tablet] › tests\e2e\visuals.spec.ts:309:1 › level-up and game-over presentation evidence (50.4s)
+  ✓   67 [mobile] › tests\e2e\gameplay.spec.ts:148:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state (7.0s)
+  ✓   68 [mobile] › tests\e2e\gameplay.spec.ts:169:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results (39.3s)
+  ✓   69 [mobile] › tests\e2e\polish.spec.ts:25:1 › saved level initializes silently; progress waits for playback; pause settles the level banner (57.1s)
+  ✓   70 [mobile] › tests\e2e\gameplay.spec.ts:239:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart (23.3s)
+cascade reproduction {"seed":1,"moves":[{"blockId":2,"targetX":4},{"blockId":5,"targetX":2},{"blockId":5,"targetX":4},{"blockId":7,"targetX":1}]}
+  ✓   71 [mobile] › tests\e2e\polish.spec.ts:60:1 › multi-wave turn shows exactly one summed popup with a bright hold above the cleared row (34.5s)
+  ✓   72 [mobile] › tests\e2e\gameplay.spec.ts:261:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers (31.6s)
+  ✓   73 [mobile] › tests\e2e\polish.spec.ts:175:1 › pause during petrify settles to engine state; Try again and New game return focus to the board (1.1m)
+  ✓   75 [mobile] › tests\e2e\polish.spec.ts:221:1 › music source stops on hidden tab and resumes only after Resume (38.0s)
+  ✓   76 [mobile] › tests\e2e\polish.spec.ts:272:1 › HUD controls remain usable at 320 and 350 pixels (27.4s)
+  ✓   74 [mobile] › tests\e2e\gameplay.spec.ts:298:1 › four-viewport layout and visual regression evidence; complete run and retry (2.3m)
+mobile single-clear 881.7000000029802 [
+  {
+    event: 'TurnStarted',
+    startMs: 0.5,
+    durationMs: 0.7000000029802322
+  },
+  {
+    event: 'MoveCommitted',
+    startMs: 1.2000000029802322,
+    durationMs: 101.6000000089407
+  },
+  {
+    event: 'BarsFell',
+    startMs: 102.80000001192093,
+    durationMs: 105.3999999910593
+  },
+  {
+    event: 'RowsCleared',
+    startMs: 208.20000000298023,
+    durationMs: 342.40000000596046
+  },
+  {
+    event: 'ScoreChanged',
+    startMs: 550.7000000029802,
+    durationMs: 0.9000000059604645
+  },
+  {
+    event: 'BarsFell',
+    startMs: 551.6000000089407,
+    durationMs: 164.20000000298023
+  },
+  {
+    event: 'BoardShiftedUp',
+    startMs: 715.8000000119209,
+    durationMs: 163.19999998807907
+  },
+  {
+    event: 'PreviewLocked',
+    startMs: 879,
+    durationMs: 0.4000000059604645
+  }
+]
+mobile no-clear 438.8999999910593
+  ✓   77 [mobile] › tests\e2e\rebuild.spec.ts:4:1 › cosmic phone composition and full-height selection lane (12.1s)
+music readiness {
+  unlocked: true,
+  cuesPlayed: 0,
+  musicPlaying: true,
+  musicReady: true,
+  musicPreparationMs: 187.79999999701977
+}
+  ✓   78 [mobile] › tests\e2e\reduced-motion.spec.ts:4:1 › OS reduced motion plays the canonical transcript and settles the complete board (9.3s)
+  ✓   79 [mobile] › tests\e2e\rebuild.spec.ts:58:1 › music waits for a gesture and has an independent persisted volume (14.2s)
+  ✓   80 [mobile] › tests\e2e\round4.spec.ts:3:1 › preview navigation is confined to Settings; header has breathing room (13.7s)
+mobile TEACHING TURN [{"ms":889.2000000029802,"stages":[{"event":"TurnStarted","startMs":0.10000000894069672,"durationMs":0.699999988079071},{"event":"MoveCommitted","startMs":0.7999999970197678,"durationMs":90.20000000298023},{"event":"BarsFell","startMs":91,"durationMs":103.1000000089407},{"event":"RowsCleared","startMs":194.1000000089407,"durationMs":354},{"event":"ScoreChanged","startMs":548.2000000029802,"durationMs":0.7999999970197678},{"event":"BarsFell","startMs":549,"durationMs":162.1000000089407},{"event":"BoardShiftedUp","startMs":711.1000000089407,"durationMs":172.8999999910593},{"event":"PreviewLocked","startMs":884,"durationMs":0.6000000089406967}]},{"ms":614.6000000089407,"stages":[{"event":"TurnStarted","startMs":0,"durationMs":0},{"event":"MoveCommitted","startMs":0,"durationMs":63.5},{"event":"BarsFell","startMs":63.5,"durationMs":67.79999999701977},{"event":"RowsCleared","startMs":131.29999999701977,"durationMs":251.59999999403954},{"event":"ScoreChanged","startMs":382.8999999910593,"durationMs":1},{"event":"BarsFell","startMs":383.8999999910593,"durationMs":112.90000000596046},{"event":"BoardShiftedUp","startMs":496.79999999701977,"durationMs":115.8999999910593},{"event":"PreviewLocked","startMs":612.7999999970198,"durationMs":0.20000000298023224}]}]
+  ✓   81 [mobile] › tests\e2e\sound-showcase.spec.ts:4:1 › audio waits for a gesture, respects mute; teaching turn stage timings (20.5s)
+  ✓   82 [mobile] › tests\e2e\round4.spec.ts:24:1 › phone showcase uses full-width DPR canvases and renders every effect (17.9s)
+  ✓   83 [mobile] › tests\e2e\sound-showcase.spec.ts:97:1 › isolated special showcase plays every concept without changing the game save (22.0s)
+mobile normal/turbo metrics [{"ms":429.90000000596046,"fps":51.61490122198273},{"ms":290.80000001192093,"fps":55.090432475197865}]
+  -   85 [phone] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓   84 [mobile] › tests\e2e\visuals.spec.ts:65:1 › Gate 5 preferences, deterministic playback and interruption recovery (44.1s)
+mobile board/viewport height 0.5777027027027027
+  ✓   86 [phone] › tests\e2e\correction.spec.ts:7:1 › gold level reveal stays non-blocking and refills the emblem progress (17.5s)
+  -   88 [phone] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past left board edge snaps and commits once
+  -   89 [phone] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past right board edge snaps and commits once
+  -   90 [phone] › tests\e2e\gameplay.spec.ts:60:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board
+  -   91 [phone] › tests\e2e\gameplay.spec.ts:71:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels
+  -   92 [phone] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input
+  -   93 [phone] › tests\e2e\gameplay.spec.ts:134:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state
+  -   94 [phone] › tests\e2e\gameplay.spec.ts:148:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state
+  -   95 [phone] › tests\e2e\gameplay.spec.ts:169:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results
+  -   96 [phone] › tests\e2e\gameplay.spec.ts:239:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart
+  -   97 [phone] › tests\e2e\gameplay.spec.ts:261:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers
+  ✓   87 [mobile] › tests\e2e\visuals.spec.ts:184:1 › Gate 5 OS reduced motion and presentation evidence (32.8s)
+  ✓   99 [mobile] › tests\e2e\visuals.spec.ts:255:1 › review viewports preserve baseline, board spacing and a centred composition (34.7s)
+  ✓   98 [phone] › tests\e2e\gameplay.spec.ts:298:1 › four-viewport layout and visual regression evidence; complete run and retry (1.0m)
+  ✓  100 [mobile] › tests\e2e\visuals.spec.ts:309:1 › level-up and game-over presentation evidence (32.8s)
+  ✓  101 [phone] › tests\e2e\polish.spec.ts:25:1 › saved level initializes silently; progress waits for playback; pause settles the level banner (20.0s)
+cascade reproduction {"seed":1,"moves":[{"blockId":2,"targetX":4},{"blockId":5,"targetX":2},{"blockId":5,"targetX":4},{"blockId":7,"targetX":1}]}
+  ✓  102 [phone] › tests\e2e\polish.spec.ts:60:1 › multi-wave turn shows exactly one summed popup with a bright hold above the cleared row (17.3s)
+phone single-clear 933.0999999940395 [
+  { event: 'TurnStarted', startMs: 0.5, durationMs: 0.699999988079071 },
+  {
+    event: 'MoveCommitted',
+    startMs: 1.199999988079071,
+    durationMs: 89.6000000089407
+  },
+  {
+    event: 'BarsFell',
+    startMs: 90.79999999701977,
+    durationMs: 105.70000000298023
+  },
+  {
+    event: 'RowsCleared',
+    startMs: 196.5,
+    durationMs: 410.29999999701977
+  },
+  {
+    event: 'ScoreChanged',
+    startMs: 606.7999999970198,
+    durationMs: 2.7999999970197678
+  },
+  { event: 'BarsFell', startMs: 609.6999999880791, durationMs: 165 },
+  {
+    event: 'BoardShiftedUp',
+    startMs: 774.6999999880791,
+    durationMs: 155.20000000298023
+  },
+  {
+    event: 'PreviewLocked',
+    startMs: 929.8999999910593,
+    durationMs: 0.29999999701976776
+  }
+]
+phone no-clear 434.70000000298023
+  ✓  103 [phone] › tests\e2e\rebuild.spec.ts:4:1 › cosmic phone composition and full-height selection lane (18.5s)
+music readiness {
+  unlocked: true,
+  cuesPlayed: 0,
+  musicPlaying: true,
+  musicReady: true,
+  musicPreparationMs: 159.6000000089407
+}
+  ✓  104 [phone] › tests\e2e\polish.spec.ts:175:1 › pause during petrify settles to engine state; Try again and New game return focus to the board (22.1s)
+  ✓  105 [phone] › tests\e2e\rebuild.spec.ts:58:1 › music waits for a gesture and has an independent persisted volume (19.0s)
+  -  107 [phone] › tests\e2e\reduced-motion.spec.ts:4:1 › OS reduced motion plays the canonical transcript and settles the complete board
+  ✓  106 [phone] › tests\e2e\polish.spec.ts:221:1 › music source stops on hidden tab and resumes only after Resume (10.8s)
+  ✓  108 [phone] › tests\e2e\round4.spec.ts:3:1 › preview navigation is confined to Settings; header has breathing room (14.9s)
+  -  110 [phone] › tests\e2e\round4.spec.ts:24:1 › phone showcase uses full-width DPR canvases and renders every effect
+  ✓  109 [phone] › tests\e2e\polish.spec.ts:272:1 › HUD controls remain usable at 320 and 350 pixels (10.2s)
+phone TEACHING TURN [{"ms":945.8000000119209,"stages":[{"event":"TurnStarted","startMs":2.199999988079071,"durationMs":1.9000000059604645},{"event":"MoveCommitted","startMs":4.199999988079071,"durationMs":107.70000000298023},{"event":"BarsFell","startMs":111.8999999910593,"durationMs":118},{"event":"RowsCleared","startMs":229.8999999910593,"durationMs":377.29999999701977},{"event":"ScoreChanged","startMs":607.1999999880791,"durationMs":0.9000000059604645},{"event":"BarsFell","startMs":608.0999999940395,"durationMs":169.79999999701977},{"event":"BoardShiftedUp","startMs":777.8999999910593,"durationMs":161.5},{"event":"PreviewLocked","startMs":939.3999999910593,"durationMs":1.5}]},{"ms":730.5,"stages":[{"event":"TurnStarted","startMs":0.09999999403953552,"durationMs":0.10000000894069672},{"event":"MoveCommitted","startMs":0.20000000298023224,"durationMs":90.29999999701977},{"event":"BarsFell","startMs":90.5,"durationMs":77.5},{"event":"RowsCleared","startMs":168,"durationMs":290.29999999701977},{"event":"ScoreChanged","startMs":458.29999999701977,"durationMs":2.4000000059604645},{"event":"BarsFell","startMs":460.70000000298023,"durationMs":124.29999999701977},{"event":"BoardShiftedUp","startMs":585,"durationMs":138},{"event":"PreviewLocked","startMs":723,"durationMs":0.7000000029802322}]}]
+  ✓  111 [phone] › tests\e2e\sound-showcase.spec.ts:4:1 › audio waits for a gesture, respects mute; teaching turn stage timings (21.4s)
+phone normal/turbo metrics [{"ms":439.20000000298023,"fps":56.56135257047769},{"ms":284.8999999910593,"fps":51.13803433919008}]
+  ✓  113 [phone] › tests\e2e\sound-showcase.spec.ts:97:1 › isolated special showcase plays every concept without changing the game save (24.2s)
+  ✓  112 [phone] › tests\e2e\visuals.spec.ts:65:1 › Gate 5 preferences, deterministic playback and interruption recovery (54.8s)
+phone board/viewport height 0.5487263033175356
+  -  115 [desktop-short] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓  116 [desktop-short] › tests\e2e\correction.spec.ts:7:1 › gold level reveal stays non-blocking and refills the emblem progress (11.0s)
+  -  117 [desktop-short] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past left board edge snaps and commits once
+  -  118 [desktop-short] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past right board edge snaps and commits once
+  -  119 [desktop-short] › tests\e2e\gameplay.spec.ts:60:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board
+  -  120 [desktop-short] › tests\e2e\gameplay.spec.ts:71:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels
+  -  121 [desktop-short] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input
+  -  122 [desktop-short] › tests\e2e\gameplay.spec.ts:134:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state
+  -  123 [desktop-short] › tests\e2e\gameplay.spec.ts:148:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state
+  -  124 [desktop-short] › tests\e2e\gameplay.spec.ts:169:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results
+  -  125 [desktop-short] › tests\e2e\gameplay.spec.ts:239:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart
+  -  126 [desktop-short] › tests\e2e\gameplay.spec.ts:261:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers
+  ✓  114 [phone] › tests\e2e\visuals.spec.ts:184:1 › Gate 5 OS reduced motion and presentation evidence (25.5s)
+  ✓  128 [phone] › tests\e2e\visuals.spec.ts:255:1 › review viewports preserve baseline, board spacing and a centred composition (31.4s)
+  ✓  127 [desktop-short] › tests\e2e\gameplay.spec.ts:298:1 › four-viewport layout and visual regression evidence; complete run and retry (46.4s)
+  ✓  130 [desktop-short] › tests\e2e\polish.spec.ts:25:1 › saved level initializes silently; progress waits for playback; pause settles the level banner (19.7s)
+  ✓  129 [phone] › tests\e2e\visuals.spec.ts:309:1 › level-up and game-over presentation evidence (32.6s)
+cascade reproduction {"seed":1,"moves":[{"blockId":2,"targetX":4},{"blockId":5,"targetX":2},{"blockId":5,"targetX":4},{"blockId":7,"targetX":1}]}
+  ✓  131 [desktop-short] › tests\e2e\polish.spec.ts:60:1 › multi-wave turn shows exactly one summed popup with a bright hold above the cleared row (9.6s)
+  ✓  132 [desktop-short] › tests\e2e\polish.spec.ts:175:1 › pause during petrify settles to engine state; Try again and New game return focus to the board (8.6s)
+  ✓  133 [desktop-short] › tests\e2e\polish.spec.ts:221:1 › music source stops on hidden tab and resumes only after Resume (4.4s)
+  ✓  134 [desktop-short] › tests\e2e\polish.spec.ts:272:1 › HUD controls remain usable at 320 and 350 pixels (6.1s)
+  -  135 [desktop-short] › tests\e2e\reduced-motion.spec.ts:4:1 › OS reduced motion plays the canonical transcript and settles the complete board
+  ✓  136 [desktop-short] › tests\e2e\round4.spec.ts:3:1 › preview navigation is confined to Settings; header has breathing room (7.0s)
+  -  137 [desktop-short] › tests\e2e\round4.spec.ts:24:1 › phone showcase uses full-width DPR canvases and renders every effect
+desktop-short single-clear 935.0999999940395 [
+  {
+    event: 'TurnStarted',
+    startMs: 0.20000000298023224,
+    durationMs: 0.7000000029802322
+  },
+  {
+    event: 'MoveCommitted',
+    startMs: 0.9000000059604645,
+    durationMs: 100
+  },
+  {
+    event: 'BarsFell',
+    startMs: 100.90000000596046,
+    durationMs: 98.3999999910593
+  },
+  {
+    event: 'RowsCleared',
+    startMs: 199.29999999701977,
+    durationMs: 401.40000000596046
+  },
+  {
+    event: 'ScoreChanged',
+    startMs: 600.7000000029802,
+    durationMs: 1.7000000029802322
+  },
+  {
+    event: 'BarsFell',
+    startMs: 602.4000000059605,
+    durationMs: 166.29999999701977
+  },
+  {
+    event: 'BoardShiftedUp',
+    startMs: 768.7999999970198,
+    durationMs: 162.80000001192093
+  },
+  {
+    event: 'PreviewLocked',
+    startMs: 931.6000000089407,
+    durationMs: 0.3999999910593033
+  }
+]
+desktop-short no-clear 452.59999999403954
+  ✓  139 [desktop-short] › tests\e2e\rebuild.spec.ts:4:1 › cosmic phone composition and full-height selection lane (12.7s)
+desktop-short TEACHING TURN [{"ms":853.7000000029802,"stages":[{"event":"TurnStarted","startMs":0.20000000298023224,"durationMs":0.5},{"event":"MoveCommitted","startMs":0.7000000029802322,"durationMs":95.5},{"event":"BarsFell","startMs":96.20000000298023,"durationMs":96.09999999403954},{"event":"RowsCleared","startMs":192.29999999701977,"durationMs":350.40000000596046},{"event":"ScoreChanged","startMs":542.7000000029802,"durationMs":1.5},{"event":"BarsFell","startMs":544.2000000029802,"durationMs":157.20000000298023},{"event":"BoardShiftedUp","startMs":701.4000000059605,"durationMs":149.69999998807907},{"event":"PreviewLocked","startMs":851.0999999940395,"durationMs":0.20000000298023224}]},{"ms":596.7000000029802,"stages":[{"event":"TurnStarted","startMs":0,"durationMs":0},{"event":"MoveCommitted","startMs":0,"durationMs":63.6000000089407},{"event":"BarsFell","startMs":63.6000000089407,"durationMs":67.3999999910593},{"event":"RowsCleared","startMs":131,"durationMs":254.29999999701977},{"event":"ScoreChanged","startMs":385.29999999701977,"durationMs":0.30000001192092896},{"event":"BarsFell","startMs":385.6000000089407,"durationMs":110.8999999910593},{"event":"BoardShiftedUp","startMs":496.5,"durationMs":98.70000000298023},{"event":"PreviewLocked","startMs":595.2000000029802,"durationMs":0.29999999701976776}]}]
+  ✓  138 [desktop-short] › tests\e2e\sound-showcase.spec.ts:4:1 › audio waits for a gesture, respects mute; teaching turn stage timings (16.3s)
+music readiness {
+  unlocked: true,
+  cuesPlayed: 0,
+  musicPlaying: true,
+  musicReady: true,
+  musicPreparationMs: 246.20000000298023
+}
+  ✓  140 [desktop-short] › tests\e2e\rebuild.spec.ts:58:1 › music waits for a gesture and has an independent persisted volume (10.0s)
+  ✓  141 [desktop-short] › tests\e2e\sound-showcase.spec.ts:97:1 › isolated special showcase plays every concept without changing the game save (21.0s)
+desktop-short normal/turbo metrics [{"ms":419.5,"fps":58.63497771870839},{"ms":287.40000000596046,"fps":60.046035293725346}]
+  -  143 [small] › tests\e2e\balance.spec.ts:3:1 › 360x740 column is vertically balanced with visible tap controls
+  ✓  144 [small] › tests\e2e\correction.spec.ts:7:1 › gold level reveal stays non-blocking and refills the emblem progress (12.7s)
+  -  145 [small] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past left board edge snaps and commits once
+  -  146 [small] › tests\e2e\gameplay.spec.ts:28:5 › real input and authoritative engine parity › release past right board edge snaps and commits once
+  -  147 [small] › tests\e2e\gameplay.spec.ts:60:3 › real input and authoritative engine parity › bottom-row drag tolerates 0.6 cell below the board
+  -  148 [small] › tests\e2e\gameplay.spec.ts:71:3 › real input and authoritative engine parity › wobbly tap selects, resize preserves its preview, deliberate departure cancels
+  -  149 [small] › tests\e2e\gameplay.spec.ts:91:3 › real input and authoritative engine parity › long drag, clamping, exact preview, duplicate and stale input
+  -  150 [small] › tests\e2e\gameplay.spec.ts:134:3 › real input and authoritative engine parity › reload during playback restores the resolved engine state
+  -  151 [small] › tests\e2e\gameplay.spec.ts:148:3 › real input and authoritative engine parity › no-op release and Escape during a captured drag preserve the entire state
+  -  152 [small] › tests\e2e\gameplay.spec.ts:169:3 › real input and authoritative engine parity › tap-only and keyboard-only several-turn sequence, cancellation and live results
+  -  153 [small] › tests\e2e\gameplay.spec.ts:239:3 › real input and authoritative engine parity › pause fast-forwards playback, freezes input, resumes, and confirms restart
+  -  154 [small] › tests\e2e\gameplay.spec.ts:261:3 › real input and authoritative engine parity › deadlocked valid save exposes Advance with its consequence; corrupt save recovers
+  ✓  142 [desktop-short] › tests\e2e\visuals.spec.ts:65:1 › Gate 5 preferences, deterministic playback and interruption recovery (39.8s)
+desktop-short board/viewport height 0.6730720766129032
+  ✓  156 [desktop-short] › tests\e2e\visuals.spec.ts:184:1 › Gate 5 OS reduced motion and presentation evidence (22.8s)
+  ✓  155 [small] › tests\e2e\gameplay.spec.ts:298:1 › four-viewport layout and visual regression evidence; complete run and retry (43.3s)
+  ✓  157 [desktop-short] › tests\e2e\visuals.spec.ts:255:1 › review viewports preserve baseline, board spacing and a centred composition (18.8s)
+  ✓  158 [small] › tests\e2e\polish.spec.ts:25:1 › saved level initializes silently; progress waits for playback; pause settles the level banner (14.9s)
+  ✓  159 [desktop-short] › tests\e2e\visuals.spec.ts:309:1 › level-up and game-over presentation evidence (19.7s)
+cascade reproduction {"seed":1,"moves":[{"blockId":2,"targetX":4},{"blockId":5,"targetX":2},{"blockId":5,"targetX":4},{"blockId":7,"targetX":1}]}
+  ✓  160 [small] › tests\e2e\polish.spec.ts:60:1 › multi-wave turn shows exactly one summed popup with a bright hold above the cleared row (11.7s)
+  ✓  161 [small] › tests\e2e\polish.spec.ts:175:1 › pause during petrify settles to engine state; Try again and New game return focus to the board (9.0s)
+  ✓  162 [small] › tests\e2e\polish.spec.ts:221:1 › music source stops on hidden tab and resumes only after Resume (6.5s)
+small single-clear 921.6000000089407 [
+  {
+    event: 'TurnStarted',
+    startMs: 0.29999999701976776,
+    durationMs: 0.6000000089406967
+  },
+  {
+    event: 'MoveCommitted',
+    startMs: 0.9000000059604645,
+    durationMs: 100.79999999701977
+  },
+  {
+    event: 'BarsFell',
+    startMs: 101.70000000298023,
+    durationMs: 102.20000000298023
+  },
+  {
+    event: 'RowsCleared',
+    startMs: 203.90000000596046,
+    durationMs: 393.69999998807907
+  },
+  {
+    event: 'ScoreChanged',
+    startMs: 597.5999999940395,
+    durationMs: 0.4000000059604645
+  },
+  { event: 'BarsFell', startMs: 598, durationMs: 159.29999999701977 },
+  {
+    event: 'BoardShiftedUp',
+    startMs: 757.2999999970198,
+    durationMs: 161.20000000298023
+  },
+  {
+    event: 'PreviewLocked',
+    startMs: 918.5,
+    durationMs: 0.4000000059604645
+  }
+]
+small no-clear 440.79999999701977
+  ✓  163 [small] › tests\e2e\rebuild.spec.ts:4:1 › cosmic phone composition and full-height selection lane (11.4s)
+  ✓  164 [small] › tests\e2e\polish.spec.ts:272:1 › HUD controls remain usable at 320 and 350 pixels (11.2s)
+music readiness {
+  unlocked: true,
+  cuesPlayed: 0,
+  musicPlaying: true,
+  musicReady: true,
+  musicPreparationMs: 250.20000000298023
+}
+  -  166 [small] › tests\e2e\reduced-motion.spec.ts:4:1 › OS reduced motion plays the canonical transcript and settles the complete board
+  ✓  165 [small] › tests\e2e\rebuild.spec.ts:58:1 › music waits for a gesture and has an independent persisted volume (12.1s)
+  ✓  167 [small] › tests\e2e\round4.spec.ts:3:1 › preview navigation is confined to Settings; header has breathing room (9.9s)
+small TEACHING TURN [{"ms":937.6000000089407,"stages":[{"event":"TurnStarted","startMs":0.09999999403953552,"durationMs":0.6000000089406967},{"event":"MoveCommitted","startMs":0.7000000029802322,"durationMs":106.3999999910593},{"event":"BarsFell","startMs":107.09999999403954,"durationMs":91.30000001192093},{"event":"RowsCleared","startMs":198.40000000596046,"durationMs":367.09999999403954},{"event":"ScoreChanged","startMs":565.5,"durationMs":0.9000000059604645},{"event":"BarsFell","startMs":566.5,"durationMs":164.59999999403954},{"event":"BoardShiftedUp","startMs":731.0999999940395,"durationMs":204},{"event":"PreviewLocked","startMs":935.0999999940395,"durationMs":0.4000000059604645}]},{"ms":669.6000000089407,"stages":[{"event":"TurnStarted","startMs":0.09999999403953552,"durationMs":0},{"event":"MoveCommitted","startMs":0.09999999403953552,"durationMs":71},{"event":"BarsFell","startMs":71.09999999403954,"durationMs":104.09999999403954},{"event":"RowsCleared","startMs":175.19999998807907,"durationMs":270.6000000089407},{"event":"ScoreChanged","startMs":445.79999999701977,"durationMs":0.7000000029802322},{"event":"BarsFell","startMs":446.5,"durationMs":108.3999999910593},{"event":"BoardShiftedUp","startMs":554.8999999910593,"durationMs":112.70000000298023},{"event":"PreviewLocked","startMs":667.5999999940395,"durationMs":0.29999999701976776}]}]
+  ✓  168 [small] › tests\e2e\sound-showcase.spec.ts:4:1 › audio waits for a gesture, respects mute; teaching turn stage timings (14.4s)
+  ✓  169 [small] › tests\e2e\round4.spec.ts:24:1 › phone showcase uses full-width DPR canvases and renders every effect (11.5s)
+small normal/turbo metrics [{"ms":415.90000000596046,"fps":58.77742946708457},{"ms":290.79999999701977,"fps":59.51534669342648}]
+  ✓  170 [small] › tests\e2e\sound-showcase.spec.ts:97:1 › isolated special showcase plays every concept without changing the game save (18.3s)
+  ✓  171 [small] › tests\e2e\visuals.spec.ts:65:1 › Gate 5 preferences, deterministic playback and interruption recovery (34.3s)
+small board/viewport height 0.6690140845070423
+  ✓  172 [small] › tests\e2e\visuals.spec.ts:184:1 › Gate 5 OS reduced motion and presentation evidence (13.2s)
+  ✓  173 [small] › tests\e2e\visuals.spec.ts:255:1 › review viewports preserve baseline, board spacing and a centred composition (11.7s)
+  ✓  174 [small] › tests\e2e\visuals.spec.ts:309:1 › level-up and game-over presentation evidence (14.6s)
+
+  Slow test file: [mobile] › tests\e2e\gameplay.spec.ts (6.2m)
+  Slow test file: [desktop] › tests\e2e\gameplay.spec.ts (5.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  53 skipped
+  121 passed (29.7m)

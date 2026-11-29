@@ -85,6 +85,7 @@ export class GameSession {
       seed,
       rulesVersion: RULES_VERSION,
       balanceVersion: BALANCE_VERSION,
+      unlockBaseRows: 0, // CR-004 WU1 stub until the Player Level profile lands (ADR-0020)
     });
     if (result.status !== 'accepted') throw new Error(result.rejection.message);
     this.current = result.state;

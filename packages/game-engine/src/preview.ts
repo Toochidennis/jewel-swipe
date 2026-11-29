@@ -19,6 +19,12 @@ export interface PreviewRequest {
   /** The fully resolved board the preview is being chosen for. */
   readonly bars: readonly Bar[];
   readonly prngState: PrngState;
+  /** Per-run level after this turn (drives the special row rate, CR-004 §7). */
+  readonly level: number;
+  /** Effective unlock rows: min(27, unlockBaseRows + rowsClearedTotal) (ADR-0020). */
+  readonly unlockRows: number;
+  /** The banked Guardian charge after this turn (CR-004 §5.10). */
+  readonly guardianCharges: 0 | 1;
 }
 
 export interface PreviewResponse {

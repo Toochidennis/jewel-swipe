@@ -2,6 +2,15 @@
 
 Every contract change is recorded here (ADR-0004). **BREAKING** marks changes that require consumers to change. The contract was preliminary (`0.x`) through Gate 2; `1.0.0` is frozen at Gate 3 once the gate is approved, after which changes need owner approval.
 
+## 3.0.0 — CR-004 special blocks, WU1 (2026-11-25, ADR-0019, ADR-0020) — owner-approved rule change
+- **BREAKING:** `GameState.schemaVersion` is 2 and adds the required `unlockBaseRows` (0..27) and `guardianCharges` (0 | 1). Schema-1 saves are `UNSUPPORTED_SCHEMA`.
+- **BREAKING:** `NewRun` requires `unlockBaseRows` (0..27). `RULES_VERSION` and `BALANCE_VERSION` are '2.2'.
+- **BREAKING:** `RowsCleared.specials` is required (`[]` when no special cleared).
+- New: optional `Bar.special` / `Bar.bountyAge`, `RowSegment.special`; `SpecialKind` and the constants of CR-004 §3; invariants S-1..S-7 in `validateGameState`.
+- New events: `SpecialActivated`, `SpecialTargeted`, `BarsRemovedByEffect`, `BarsPulled`, `BonusAwarded`, `GuardianCharged`, `SpecialFizzled`, `BountiesAged`, `GuardianSpent`; Effect Phase grammar and V-1..V-10 in `validateTranscript` (CR-004 §8).
+- Engine (WU1 only): specials are carried through insertion and reported when cleared; `PreviewRequest` gains `level`, `unlockRows`, `guardianCharges`; previews are checked against S-3..S-5. Effects are not resolved until WU2.
+- All fixtures moved to 3.0.0; golden replays regenerated (physics proven unchanged by `npm run fixtures:replays`).
+
 ## 2.0.0 — CR-003 scoring (2026-11-25, ADR-0018) — owner-approved rule change
 - **BREAKING:** `RowsCleared.pointsAwarded` follows CR-003: the turn total is 8 × rows cleared × clear waves; each wave reports the growth of that total (1 row → 8; 1 + 1 rows over two waves → 8, then 24). Shapes and event order are unchanged.
 - **BREAKING:** F-03 is now: score 0 iff no cleared rows, else a multiple of 8 and ≥ 8 × rowsClearedTotal.

@@ -8,6 +8,7 @@
  * Full rows are only checked at a stable state, and all of them clear as one wave.
  */
 import { BOARD_HEIGHT, BOARD_WIDTH, type Bar } from '@prismline/game-contracts';
+import { effectPhase } from './special';
 import type { Transcript } from './transcript';
 
 const LAST_Y = BOARD_HEIGHT - 1;
@@ -88,9 +89,15 @@ export function settle(bars: readonly Bar[], t: Transcript): readonly Bar[] {
     t.clearWave(
       rows,
       cleared.map((b) => b.id),
+      cleared.flatMap((b) => (b.special === undefined ? [] : [{ blockId: b.id, kind: b.special }])),
     );
+    // CR-004 §3.1: the wave's Effect Phase runs on the post-wave snapshot, then gravity
     current = fall(
-      current.filter((b) => !rows.includes(b.y)),
+      effectPhase(
+        current.filter((b) => !rows.includes(b.y)),
+        cleared,
+        t,
+      ),
       t,
     );
   }

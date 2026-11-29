@@ -36,6 +36,9 @@ export {
   type PreviewSource,
 } from './preview';
 export { GravityLimitError } from './physics';
+export { unlockedKinds, unlockRows } from './unlocks';
+/** What a Bounty of `age` pays when cleared (CR-004 §5.7); the UI's Bounty label (§10). */
+export { bountyBonus as bountyValue } from '@prismline/game-contracts';
 export {
   drawCandidates,
   drawRow,

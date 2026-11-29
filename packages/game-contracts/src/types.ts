@@ -1,5 +1,5 @@
 /**
- * Preliminary Prismline engine/UI contract types (CONTRACTS_VERSION 0.3.0).
+ * Prismline engine/UI contract types (CONTRACTS_VERSION 3.0.0; CR-004 special blocks).
  * Semantics: docs/prismline/contracts/CONTRACT_V0.md. Canon: docs/prismline/spec-v2/02 and 04.
  */
 
@@ -13,14 +13,31 @@ export type RunId = string;
 export type Seed = number;
 export type BarLength = 1 | 2 | 3 | 4;
 
+/** The ten special block kinds (CR-004, ADR-0019). */
+export type SpecialKind =
+  | 'spark'
+  | 'beam'
+  | 'surge'
+  | 'nova'
+  | 'comet'
+  | 'drill'
+  | 'bounty'
+  | 'prism'
+  | 'magnet'
+  | 'guardian';
+
 /** A rigid one-row horizontal bar (02 R01). Occupies cells (x+i, y) for i < length. */
 export interface Bar {
   readonly id: BarId;
   readonly x: number;
   readonly y: number;
   readonly length: BarLength;
-  /** Appearance only; never affects gameplay (02 R01). */
+  /** Appearance; also the colour Prism targets (ADR-0019). */
   readonly styleId: number;
+  /** The bar's special, if any (CR-004); absent = plain bar. */
+  readonly special?: SpecialKind;
+  /** Present iff `special === 'bounty'`; 0..8 (CR-004 §5.7). */
+  readonly bountyAge?: number;
 }
 
 /** One bar of an incoming row, before insertion assigns it a BarId. */
@@ -28,6 +45,8 @@ export interface RowSegment {
   readonly x: number;
   readonly length: BarLength;
   readonly styleId: number;
+  /** At most one segment per row carries a special (CR-004 S-3). */
+  readonly special?: SpecialKind;
 }
 
 /** An exact, immutable incoming row (02 R06, 03 C). Segments are sorted by x. */
@@ -47,7 +66,7 @@ export interface PrngState {
 
 /** The authoritative, fully resolved per-run state (02 R10, 04 E). */
 export interface GameState {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly rulesVersion: string;
   readonly balanceVersion: string;
   readonly runId: RunId;
@@ -67,6 +86,10 @@ export interface GameState {
   readonly gameOverReason: GameOverReason | null;
   readonly nextBarId: BarId;
   readonly nextPreviewId: PreviewId;
+  /** Lifetime rows at run start, 0..27 (ADR-0020); never changes during the run. */
+  readonly unlockBaseRows: number;
+  /** Banked Guardian charge (CR-004 §5.10). */
+  readonly guardianCharges: 0 | 1;
 }
 
 // ---------------------------------------------------------------- commands
@@ -77,6 +100,8 @@ export interface NewRunCommand {
   readonly seed: Seed;
   readonly rulesVersion: string;
   readonly balanceVersion: string;
+  /** Player progress at run start: min(lifetimeRows, 27) (ADR-0020). */
+  readonly unlockBaseRows: number;
 }
 
 export interface SubmitMoveCommand {
@@ -201,6 +226,62 @@ export interface FallMove {
   readonly toY: number;
 }
 
+/** A cleared special bar reported by its wave (CR-004 §8.1). */
+export interface ClearedSpecial {
+  readonly blockId: BarId;
+  readonly kind: SpecialKind;
+}
+
+/** One Drill column: the first bar hit below the Drill, or nulls when nothing is hit. */
+export interface DrillHit {
+  readonly column: number;
+  readonly blockId: BarId | null;
+  readonly row: number | null;
+}
+
+/** The area a removal special targets, one shape per kind (CR-004 §5.2–5.8). */
+export type EffectArea =
+  | {
+      readonly shape: 'beam';
+      readonly columns: readonly number[];
+      readonly rows: readonly number[];
+    }
+  | {
+      readonly shape: 'box';
+      readonly xFrom: number;
+      readonly xTo: number;
+      readonly yFrom: number;
+      readonly yTo: number;
+    }
+  | { readonly shape: 'row'; readonly row: number | null }
+  | {
+      readonly shape: 'drill';
+      readonly columns: readonly number[];
+      readonly hits: readonly DrillHit[];
+    }
+  | { readonly shape: 'style'; readonly styleId: number | null; readonly cap: number };
+
+export interface EffectRemoval {
+  readonly blockId: BarId;
+  readonly byBlockId: BarId;
+  readonly special?: SpecialKind;
+}
+
+export interface PullMove {
+  readonly blockId: BarId;
+  readonly fromX: number;
+  readonly toX: number;
+}
+
+export interface BountyAging {
+  readonly blockId: BarId;
+  readonly fromAge: number;
+  readonly toAge: number;
+}
+
+export type BonusSource = 'spark' | 'surge' | 'bounty' | 'resonance';
+export type FizzleReason = 'NO_TARGET' | 'DEPTH_LIMIT' | 'CAP_REACHED' | 'GUARDIAN';
+
 export interface EventPayloads {
   TurnStarted: { readonly turnNumber: number };
   MoveCommitted: { readonly blockId: BarId; readonly fromX: number; readonly toX: number };
@@ -212,6 +293,8 @@ export interface EventPayloads {
     readonly removedBarIds: readonly BarId[];
     /** CR-003 points for this wave (growth of 8 × rows × waves); always followed by its ScoreChanged. */
     readonly pointsAwarded: number;
+    /** The cleared special bars, id order; [] if none (CR-004 §8.1). */
+    readonly specials: readonly ClearedSpecial[];
   };
   ScoreChanged: { readonly from: number; readonly to: number; readonly delta: number };
   LevelChanged: { readonly fromLevel: number; readonly toLevel: number };
@@ -225,6 +308,51 @@ export interface EventPayloads {
   DeadlockDetected: Record<string, never>;
   DeadlockCleared: Record<string, never>;
   GameEnded: { readonly reason: GameOverReason };
+  SpecialActivated: {
+    readonly blockId: BarId;
+    readonly kind: SpecialKind;
+    readonly depth: 1 | 2;
+    readonly waveIndex: number;
+    readonly byBlockId: BarId | null;
+  };
+  SpecialTargeted: {
+    readonly blockId: BarId;
+    readonly kind: SpecialKind;
+    readonly depth: 1 | 2;
+    readonly waveIndex: number;
+    readonly area: EffectArea;
+    readonly targetBarIds: readonly BarId[];
+  };
+  BarsRemovedByEffect: {
+    readonly depth: 1 | 2;
+    readonly waveIndex: number;
+    readonly removals: readonly EffectRemoval[];
+  };
+  BarsPulled: {
+    readonly blockId: BarId;
+    readonly depth: 1 | 2;
+    readonly waveIndex: number;
+    readonly row: number;
+    readonly anchorX: number;
+    readonly moves: readonly PullMove[];
+  };
+  BonusAwarded: {
+    readonly source: BonusSource;
+    readonly blockId: BarId | null;
+    readonly waveIndex: number;
+    readonly basis: number;
+    readonly points: number;
+  };
+  GuardianCharged: { readonly blockId: BarId; readonly depth: 1 | 2; readonly waveIndex: number };
+  SpecialFizzled: {
+    readonly blockId: BarId;
+    readonly kind: SpecialKind;
+    readonly reason: FizzleReason;
+    readonly depth: 1 | 2 | null;
+    readonly waveIndex: number | null;
+  };
+  BountiesAged: { readonly bars: readonly BountyAging[] };
+  GuardianSpent: { readonly removedBarIds: readonly BarId[] };
 }
 
 export type GameEventType = keyof EventPayloads;

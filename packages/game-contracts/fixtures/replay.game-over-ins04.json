@@ -1,6 +1,6 @@
 {
   "fixtureId": "replay.game-over-ins04",
-  "contractsVersion": "2.0.0",
+  "contractsVersion": "3.0.0",
   "kind": "replay",
   "normative": true,
   "specRefs": ["11 INS-04", "02 R08", "02 R07"],
@@ -9,9 +9,9 @@
   "data": {
     "previewSource": "fixture",
     "initialState": {
-      "schemaVersion": 1,
-      "rulesVersion": "2.1",
-      "balanceVersion": "2.1",
+      "schemaVersion": 2,
+      "rulesVersion": "2.2",
+      "balanceVersion": "2.2",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -117,7 +117,9 @@
       "level": 1,
       "gameOverReason": null,
       "nextBarId": 11,
-      "nextPreviewId": 2
+      "nextPreviewId": 2,
+      "unlockBaseRows": 0,
+      "guardianCharges": 0
     },
     "previews": [],
     "steps": [
@@ -199,7 +201,7 @@
             }
           }
         ],
-        "stateChecksum": "3021b2bd"
+        "stateChecksum": "8f894fb8"
       },
       {
         "command": {
@@ -211,13 +213,13 @@
         },
         "status": "invalid",
         "events": [],
-        "stateChecksum": "3021b2bd"
+        "stateChecksum": "8f894fb8"
       }
     ],
     "finalState": {
-      "schemaVersion": 1,
-      "rulesVersion": "2.1",
-      "balanceVersion": "2.1",
+      "schemaVersion": 2,
+      "rulesVersion": "2.2",
+      "balanceVersion": "2.2",
       "runId": "fixture-r12",
       "seed": 12,
       "prngState": {
@@ -325,7 +327,9 @@
       "level": 1,
       "gameOverReason": "TOP_ROW_OCCUPIED",
       "nextBarId": 14,
-      "nextPreviewId": 2
+      "nextPreviewId": 2,
+      "unlockBaseRows": 0,
+      "guardianCharges": 0
     }
   }
 }

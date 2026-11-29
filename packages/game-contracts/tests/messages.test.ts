@@ -22,8 +22,9 @@ describe('validateCommand', () => {
     type: 'NewRun',
     runId: 'r',
     seed: 0,
-    rulesVersion: '2.1',
-    balanceVersion: '2.1',
+    rulesVersion: '2.2',
+    balanceVersion: '2.2',
+    unlockBaseRows: 0,
   };
 
   it.each([submit, advance, newRun])('accepts %o', (command) => {
@@ -313,7 +314,10 @@ describe('validateTranscript (accepted-turn event grammar, 02 R09)', () => {
       ev('RowsCleared', cleared({ waveIndex: 1 })),
       ev('ScoreChanged', { from: 900, to: 908, delta: 8 }),
       ev('BarsFell', { tickNumber: 3, moves: [fall(3, 8)] }),
-      ev('RowsCleared', cleared({ waveIndex: 2, removedBarIds: [3], pointsAwarded: 24 })),
+      ev(
+        'RowsCleared',
+        cleared({ waveIndex: 2, removedBarIds: [3], pointsAwarded: 24, specials: [] }),
+      ),
       ev('ScoreChanged', { from: 908, to: 932, delta: 24 }),
       ev('LevelChanged', { fromLevel: 1, toLevel: 2 }),
       ev('GameEnded', { reason: 'TOP_ROW_OCCUPIED' }),
@@ -433,7 +437,14 @@ function fall(blockId: number, fromY: number): Json {
 }
 
 function cleared(overrides: Json): Json {
-  return { waveIndex: 1, rowIndices: [9], removedBarIds: [1, 2], pointsAwarded: 8, ...overrides };
+  return {
+    waveIndex: 1,
+    rowIndices: [9],
+    removedBarIds: [1, 2],
+    pointsAwarded: 8,
+    specials: [],
+    ...overrides,
+  };
 }
 
 function insert(id: number, x: number, length = 1): Json {

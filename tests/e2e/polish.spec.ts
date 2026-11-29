@@ -79,6 +79,7 @@ test('multi-wave turn shows exactly one summed popup with a bright hold above th
         seed,
         rulesVersion: RULES_VERSION,
         balanceVersion: BALANCE_VERSION,
+        unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
       }).state,
     );
     const path = [];
