@@ -169,3 +169,12 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
   3. **Bonus share target:** the median target is relaxed from ≤ 15 % to ≤ 20 %; p90 stays ≤ 25 %.
   4. **Simulation scale:** greedy-1 runs use seeds 1..1000 (CR-004 §11.4 amendment).
 - Rules/balance stay '2.2' and contract 3.0.0 until release (CR-004 §12); the Beam rows validator now accepts rows 0..8 (CHANGELOG).
+
+## ADR-0022 — Claude completes the game while Codex is unavailable (2026-11-30) — APPROVED (owner), review substitute PROPOSED
+- **Source:** owner message 2026-11-30 ("i want us to complete all before we run .. i'm out of codex .. seems like you would be the one to complete the game .. still follow the rules").
+- **Owner decisions:**
+  1. **Ownership (ADR-0006 change of owner):** Claude takes over the remaining `apps/web` work (Gate 5 g5r15 and later UI/VFX) from Codex, on branch `codex/gate5-visuals` in `../prismline-g5` (existing history kept; new commits are Claude's).
+  2. **Order:** finish WU9 (greedy runs, report, owner sign-off), g5r15 and its review before the game is started on localhost for the owner.
+  3. **All other rules stand:** TDD, 100 % coverage, Playwright gate, VISUAL_ACCEPTANCE_STANDARD, gate discipline, independent review.
+- **Independent review without Codex (orchestrator proposal, pending owner confirmation):** each review Codex would have done is done by a fresh-context Opus `metaswarm-adversarial-reviewer` that did not write the code; UI reviews include Playwright screenshots. Implementer and reviewer are always separate agents.
+- Ends when Codex is available again; the owner decides whether ownership returns.
