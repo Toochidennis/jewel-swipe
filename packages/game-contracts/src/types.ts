@@ -245,6 +245,8 @@ export type EffectArea =
       readonly shape: 'beam';
       readonly columns: readonly number[];
       readonly rows: readonly number[];
+      /** The nearest bar hit when the band is empty (ADR-0023), else null. */
+      readonly fallback: BarId | null;
     }
   | {
       readonly shape: 'box';
@@ -258,6 +260,8 @@ export type EffectArea =
       readonly shape: 'drill';
       readonly columns: readonly number[];
       readonly hits: readonly DrillHit[];
+      /** The nearest bar hit when no column hits anything (ADR-0023), else null. */
+      readonly fallback: BarId | null;
     }
   | { readonly shape: 'style'; readonly styleId: number | null; readonly cap: number };
 

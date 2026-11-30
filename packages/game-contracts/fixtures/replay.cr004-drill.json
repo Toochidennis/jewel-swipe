@@ -219,7 +219,8 @@
                     "blockId": 1,
                     "row": 9
                   }
-                ]
+                ],
+                "fallback": null
               },
               "targetBarIds": [1]
             }

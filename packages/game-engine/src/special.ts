@@ -54,6 +54,26 @@ const lastX = (b: Bar) => b.x + b.length - 1;
 const covers = (b: Bar, column: number) => b.x <= column && column <= lastX(b);
 const ascending = (ids: Iterable<BarId>) => [...new Set(ids)].sort((a, b) => a - b);
 
+/**
+ * The one bar nearest the footprint by cell distance; ties go to the higher bar, then the
+ * lower id (§5.11, owner decision 2026-11-30). The Beam and Drill fallback.
+ */
+function nearestBar(s: Bar, board: readonly Bar[]): Bar | undefined {
+  const distance = (b: Bar) => Math.max(0, b.x - lastX(s), s.x - lastX(b)) + Math.abs(b.y - s.y);
+  let best: Bar | undefined;
+  for (const b of board) {
+    const d = distance(b);
+    const bestD = best === undefined ? Infinity : distance(best);
+    if (
+      best === undefined ||
+      d < bestD ||
+      (d === bestD && (b.y < best.y || (b.y === best.y && b.id < best.id)))
+    )
+      best = b;
+  }
+  return best;
+}
+
 /** The five removal kinds (CR-004 §5.2, 5.4, 5.5, 5.6, 5.8). */
 export const REMOVALS: RemovalTable = {
   beam: (s, board) => {
@@ -61,8 +81,13 @@ export const REMOVALS: RemovalTable = {
     const columns = s.length % 2 === 1 ? [mid] : [mid, mid + 1];
     const rows: number[] = [];
     for (let r = Math.max(0, s.y - BEAM_RANGE); r < s.y; r++) rows.push(r);
-    const targets = board.filter((b) => rows.includes(b.y) && columns.some((c) => covers(b, c)));
-    return { area: { shape: 'beam', columns, rows }, targets: ascending(targets.map((b) => b.id)) };
+    const band = board.filter((b) => rows.includes(b.y) && columns.some((c) => covers(b, c)));
+    const fallback = band.length === 0 ? nearestBar(s, board) : undefined;
+    const targets = fallback === undefined ? band : [fallback];
+    return {
+      area: { shape: 'beam', columns, rows, fallback: fallback?.id ?? null },
+      targets: ascending(targets.map((b) => b.id)),
+    };
   },
   nova: (s, board) => {
     const xFrom = Math.max(0, s.x - 1);
@@ -101,8 +126,13 @@ export const REMOVALS: RemovalTable = {
       }
       hits.push({ column, blockId: hit?.id ?? null, row: hit?.y ?? null });
     }
-    const targets = hits.flatMap((h) => (h.blockId === null ? [] : [h.blockId]));
-    return { area: { shape: 'drill', columns, hits }, targets: ascending(targets) };
+    const hit = hits.flatMap((h) => (h.blockId === null ? [] : [h.blockId]));
+    const fallback = hit.length === 0 ? nearestBar(s, board) : undefined;
+    const targets = fallback === undefined ? hit : [fallback.id];
+    return {
+      area: { shape: 'drill', columns, hits, fallback: fallback?.id ?? null },
+      targets: ascending(targets),
+    };
   },
   prism: (_, board, { prismCap: cap }) => {
     if (board.length === 0) return { area: { shape: 'style', styleId: null, cap }, targets: [] };

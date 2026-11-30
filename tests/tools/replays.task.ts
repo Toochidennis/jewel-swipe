@@ -363,7 +363,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
           kind: 'beam',
           depth: 1,
           waveIndex: 1,
-          area: { shape: 'beam', columns: [1], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+          area: { shape: 'beam', columns: [1], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], fallback: null },
           targetBarIds: [3, 6],
         },
       ]);
@@ -507,6 +507,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
               { column: 0, blockId: 1, row: 9 },
               { column: 1, blockId: 1, row: 9 },
             ],
+            fallback: null,
           },
           targetBarIds: [1],
         },
@@ -547,6 +548,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
               { column: 0, blockId: 3, row: 8 },
               { column: 1, blockId: 3, row: 8 },
             ],
+            fallback: null,
           },
           targetBarIds: [3],
         },
@@ -556,6 +558,82 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
       ]);
       expect(of(run.steps[0], 'SpecialFizzled')).toEqual([]);
       expect(run.final.bars.filter((b) => b.id < 6)).toEqual([bar(5, 0, 8, 1, 4)]);
+      expect(run.final.score).toBe(8);
+    },
+  },
+  {
+    name: 'beam-fallback',
+    description:
+      'Beam on row 9 (column 0) with nothing above it: bar 4 slides 6->7, drops and completes row 9; the band is empty, so the Beam removes the one nearest bar (bar 5, distance 4, not bar 6 at 6); bar 6 falls.',
+    specRefs: ['CR-004 §5.2 and §5.11 (ADR-0023)', 'CR-004 §3.3'],
+    bars: [
+      bar(1, 0, 9, 1, 0, 'beam'),
+      bar(2, 1, 9, 4, 1),
+      bar(3, 5, 9, 2, 2),
+      bar(4, 6, 8, 1, 3),
+      bar(5, 3, 8, 2, 4),
+      bar(6, 4, 7, 1, 0),
+    ],
+    previews: [ROW_B],
+    moves: [[4, 7]],
+    check: (run) => {
+      oneWave(run, [9], [1, 2, 3, 4], 8, [{ blockId: 1, kind: 'beam' }]);
+      expect(of(run.steps[0], 'SpecialTargeted')).toEqual([
+        {
+          blockId: 1,
+          kind: 'beam',
+          depth: 1,
+          waveIndex: 1,
+          area: { shape: 'beam', columns: [0], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], fallback: 5 },
+          targetBarIds: [5],
+        },
+      ]);
+      expect(of(run.steps[0], 'BarsRemovedByEffect')[0]?.removals).toEqual([
+        { blockId: 5, byBlockId: 1 },
+      ]);
+      expect(of(run.steps[0], 'SpecialFizzled')).toEqual([]);
+      expect(run.final.score).toBe(8);
+    },
+  },
+  {
+    name: 'drill-fallback',
+    description:
+      'Drill on row 9 (x 0-1) with nothing below or above its columns: bar 4 slides 6->7, drops and completes row 9; no column hits, so the Drill removes the one nearest bar (bar 6, distance 3, not bar 5 at 4).',
+    specRefs: ['CR-004 §5.6 and §5.11 (ADR-0023)', 'CR-004 §3.3'],
+    bars: [
+      bar(1, 0, 9, 2, 0, 'drill'),
+      bar(2, 2, 9, 4, 1),
+      bar(3, 6, 9, 1, 2),
+      bar(4, 6, 8, 1, 3),
+      bar(5, 4, 8, 2, 4),
+      bar(6, 3, 8, 1, 0),
+    ],
+    previews: [ROW_B],
+    moves: [[4, 7]],
+    check: (run) => {
+      oneWave(run, [9], [1, 2, 3, 4], 8, [{ blockId: 1, kind: 'drill' }]);
+      expect(of(run.steps[0], 'SpecialTargeted')).toEqual([
+        {
+          blockId: 1,
+          kind: 'drill',
+          depth: 1,
+          waveIndex: 1,
+          area: {
+            shape: 'drill',
+            columns: [0, 1],
+            hits: [
+              { column: 0, blockId: null, row: null },
+              { column: 1, blockId: null, row: null },
+            ],
+            fallback: 6,
+          },
+          targetBarIds: [6],
+        },
+      ]);
+      expect(of(run.steps[0], 'BarsRemovedByEffect')[0]?.removals).toEqual([
+        { blockId: 6, byBlockId: 1 },
+      ]);
+      expect(of(run.steps[0], 'SpecialFizzled')).toEqual([]);
       expect(run.final.score).toBe(8);
     },
   },
@@ -783,7 +861,11 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
     check: (run) => {
       const [t1] = run.steps;
       expect(of(t1, 'SpecialTargeted').map((e) => [e.blockId, e.area, e.targetBarIds])).toEqual([
-        [1, { shape: 'beam', columns: [1], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8] }, [4, 10]],
+        [
+          1,
+          { shape: 'beam', columns: [1], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], fallback: null },
+          [4, 10],
+        ],
         [2, { shape: 'style', styleId: 3, cap: 6 }, [3, 4, 5, 6, 10, 11]],
       ]);
       expect(of(t1, 'BarsRemovedByEffect')).toEqual([
@@ -973,6 +1055,7 @@ const CR004_SCENARIOS: readonly Cr004Scenario[] = [
               { column: 2, blockId: 4, row: 8 },
               { column: 3, blockId: 4, row: 8 },
             ],
+            fallback: null,
           },
           [4],
         ],

@@ -118,7 +118,12 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
         kind: 'beam',
         depth: 1,
         waveIndex: 1,
-        area: { shape: 'beam', columns: [2, 3], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+        area: {
+          shape: 'beam',
+          columns: [2, 3],
+          rows: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+          fallback: null,
+        },
         targetBarIds: [5, 6],
       },
       {
@@ -126,8 +131,16 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
         kind: 'beam',
         depth: 1,
         waveIndex: 1,
-        area: { shape: 'beam', columns: [3], rows: [] },
+        area: { shape: 'beam', columns: [3], rows: [], fallback: null },
         targetBarIds: [],
+      },
+      {
+        blockId: 2,
+        kind: 'beam',
+        depth: 1,
+        waveIndex: 1,
+        area: { shape: 'beam', columns: [3], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], fallback: 7 },
+        targetBarIds: [7],
       },
       {
         blockId: 2,
@@ -165,8 +178,22 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
             { column: 4, blockId: 9, row: 7 },
             { column: 5, blockId: null, row: null },
           ],
+          fallback: null,
         },
         targetBarIds: [9],
+      },
+      {
+        blockId: 2,
+        kind: 'drill',
+        depth: 1,
+        waveIndex: 1,
+        area: {
+          shape: 'drill',
+          columns: [4],
+          hits: [{ column: 4, blockId: null, row: null }],
+          fallback: 3,
+        },
+        targetBarIds: [3],
       },
       {
         blockId: 2,
@@ -227,6 +254,42 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
         (p) => (p.area.rows = rows),
         'payload.area.rows: expected strictly ascending rows in 0..8',
       ]),
+      [
+        'beam missing fallback',
+        (p) => delete p.area.fallback,
+        'payload.area: missing field "fallback"',
+      ],
+      ...([0, -1, 1.5, '7'] as const).map((fallback): Case => [
+        `beam fallback ${String(fallback)}`,
+        (p) => (p.area.fallback = fallback),
+        'payload.area.fallback: expected a bar id or null',
+      ]),
+      ...([0, '3'] as const).map((fallback): Case => [
+        `drill fallback ${String(fallback)}`,
+        (p) => {
+          p.kind = 'drill';
+          p.area = {
+            shape: 'drill',
+            columns: [4],
+            hits: [{ column: 4, blockId: null, row: null }],
+            fallback,
+          };
+        },
+        'payload.area.fallback: expected a bar id or null',
+      ]),
+      [
+        'drill fallback beside a column hit',
+        (p) => {
+          p.kind = 'drill';
+          p.area = {
+            shape: 'drill',
+            columns: [4],
+            hits: [{ column: 4, blockId: 9, row: 7 }],
+            fallback: 3,
+          };
+        },
+        'payload.area.fallback: expected null when a column hits',
+      ],
       ...(
         [
           ['xFrom -1', { xFrom: -1 }],
@@ -261,7 +324,7 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
         `drill ${name}`,
         (p) => {
           p.kind = 'drill';
-          p.area = { shape: 'drill', ...patch };
+          p.area = { shape: 'drill', fallback: null, ...patch };
         },
         'payload.area.columns: expected 1-4 strictly ascending columns',
       ]),
@@ -317,7 +380,7 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
         `drill ${name}`,
         (p) => {
           p.kind = 'drill';
-          p.area = { shape: 'drill', columns: [4, 5], hits };
+          p.area = { shape: 'drill', columns: [4, 5], hits, fallback: null };
         },
         'payload.area.hits: expected one {column, blockId, row} per column, blockId and row both null or both set',
       ]),

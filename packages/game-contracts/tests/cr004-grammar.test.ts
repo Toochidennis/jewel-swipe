@@ -47,10 +47,15 @@ const act = (blockId: number, kind: string, depth = 1, k = 1, by: number | null 
   ev('SpecialActivated', { blockId, kind, depth, waveIndex: k, byBlockId: by });
 /** A §5 area of the right shape per removal kind (geometry is not cross-checked by V-rules). */
 const AREAS: Record<string, Json> = {
-  beam: { shape: 'beam', columns: [3], rows: [5, 6, 7, 8] },
+  beam: { shape: 'beam', columns: [3], rows: [5, 6, 7, 8], fallback: null },
   nova: { shape: 'box', xFrom: 0, xTo: 3, yFrom: 7, yTo: 9 },
   comet: { shape: 'row', row: 5 },
-  drill: { shape: 'drill', columns: [2], hits: [{ column: 2, blockId: null, row: null }] },
+  drill: {
+    shape: 'drill',
+    columns: [2],
+    hits: [{ column: 2, blockId: null, row: null }],
+    fallback: null,
+  },
   prism: { shape: 'style', styleId: 2, cap: 4 },
 };
 const targeted = (blockId: number, kind: string, targetBarIds: number[], depth = 1, k = 1) =>

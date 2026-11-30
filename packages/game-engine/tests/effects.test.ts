@@ -56,7 +56,7 @@ function afterWave(cleared: readonly Bar[], score = 0, recording = true): Transc
 /** A stand-in removal table: each source removes the listed ids that are still on the board. */
 function fakeRemovals(targets: Record<number, number[]>): RemovalTable {
   const area: Record<string, EffectArea> = {
-    beam: { shape: 'beam', columns: [0], rows: [] },
+    beam: { shape: 'beam', columns: [0], rows: [], fallback: null },
     nova: { shape: 'box', xFrom: 0, xTo: 7, yFrom: 0, yTo: 9 },
   };
   const fn = (source: Bar, board: readonly Bar[]) => ({
@@ -247,7 +247,7 @@ describe('depths, union, credit and DEPTH_LIMIT (§3.3, §4.1, §4.6)', () => {
           kind: 'beam',
           depth: 1,
           waveIndex: 1,
-          area: { shape: 'beam', columns: [0], rows: [] },
+          area: { shape: 'beam', columns: [0], rows: [], fallback: null },
           targetBarIds: [10, 11],
         },
       ],
@@ -328,7 +328,7 @@ describe('depths, union, credit and DEPTH_LIMIT (§3.3, §4.1, §4.6)', () => {
           kind: 'beam',
           depth: 1,
           waveIndex: 1,
-          area: { shape: 'beam', columns: [0], rows: [] },
+          area: { shape: 'beam', columns: [0], rows: [], fallback: null },
           targetBarIds: [],
         },
       ],

@@ -3460,7 +3460,8 @@
                     "blockId": 64,
                     "row": 8
                   }
-                ]
+                ],
+                "fallback": null
               },
               "targetBarIds": [44, 64]
             }

@@ -857,8 +857,9 @@ const AREA_SHAPES: Partial<Record<SpecialKind, EffectArea['shape']>> = {
 /** Shape checks of `SpecialTargeted.area` (CR-004 §5.2–5.8); geometry is proven by goldens. */
 const AREA_CHECKS: Record<EffectArea['shape'], { keys: readonly string[]; check: PayloadCheck }> = {
   beam: {
-    keys: ['shape', 'columns', 'rows'],
+    keys: ['shape', 'columns', 'rows', 'fallback'],
     check: (a, i) => {
+      fallbackOf(a, i);
       check(
         isAscending(a.columns, 0, LAST_X, true) && a.columns.length <= 2,
         'payload.area.columns: expected 1-2 strictly ascending columns',
@@ -894,8 +895,9 @@ const AREA_CHECKS: Record<EffectArea['shape'], { keys: readonly string[]; check:
       ),
   },
   drill: {
-    keys: ['shape', 'columns', 'hits'],
+    keys: ['shape', 'columns', 'hits', 'fallback'],
     check: (a, i) => {
+      fallbackOf(a, i);
       const columns = isAscending(a.columns, 0, LAST_X, true) ? a.columns : null;
       check(
         columns !== null && columns.length <= 4,
@@ -908,6 +910,13 @@ const AREA_CHECKS: Record<EffectArea['shape'], { keys: readonly string[]; check:
           a.hits.length === columns.length &&
           a.hits.every((h, k) => isDrillHit(h, columns[k])),
         'payload.area.hits: expected one {column, blockId, row} per column, blockId and row both null or both set',
+        i,
+      );
+      check(
+        a.fallback === null ||
+          !isList(a.hits) ||
+          a.hits.every((h) => isRecord(h) && h.blockId === null),
+        'payload.area.fallback: expected null when a column hits',
         i,
       );
     },
@@ -923,6 +932,15 @@ const AREA_CHECKS: Record<EffectArea['shape'], { keys: readonly string[]; check:
       ),
   },
 };
+
+/** ADR-0023: the Beam/Drill nearest-bar fallback is a bar id, or null when unused. */
+function fallbackOf(a: Fields, i: Issues): void {
+  check(
+    a.fallback === null || isPositive(a.fallback),
+    'payload.area.fallback: expected a bar id or null',
+    i,
+  );
+}
 
 function isDrillHit(h: unknown, column: number | undefined): boolean {
   if (!isRecord(h) || Object.keys(h).length !== 3 || h.column !== column) return false;

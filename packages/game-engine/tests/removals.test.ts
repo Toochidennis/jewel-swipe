@@ -44,6 +44,7 @@ describe('Beam (§5.2): upward band over the middle column(s), BEAM_RANGE 9 (to 
       shape: 'beam',
       columns,
       rows: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      fallback: null,
     });
   });
 
@@ -70,6 +71,41 @@ describe('Beam (§5.2): upward band over the middle column(s), BEAM_RANGE 9 (to 
 
   it('reaches the top row from row 9 (owner decision 2026-11-29)', () => {
     expect(target('beam', src('beam', 0, 9, 1), [bar(1, 0, 0, 2)]).targets).toEqual([1]);
+  });
+
+  it('an empty band falls back to the one nearest bar (ADR-0023)', () => {
+    // Beam at x 3, y 9, length 1: column 3 above is empty.
+    const board = [
+      bar(1, 0, 9, 2), // same row, gap 3-1 = 2 → distance 2
+      bar(2, 5, 8, 2), // gap 5-3 = 2, dy 1 → 3
+      bar(3, 4, 7, 1), // gap 1, dy 2 → 3
+    ];
+    expect(target('beam', src('beam', 3, 9, 1), board)).toEqual({
+      area: { shape: 'beam', columns: [3], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], fallback: 1 },
+      targets: [1],
+    });
+  });
+
+  it('fallback ties go to the higher bar, then the lower id', () => {
+    // Beam at x 2..3 (length 2, columns 2, 3), y 5; the band holds nothing.
+    const higher = [bar(7, 0, 4, 1), bar(4, 5, 6, 2)]; // gap 2, dy 1 → 3 each; y 4 wins
+    expect(target('beam', src('beam', 2, 5, 2), higher).targets).toEqual([7]);
+    const sameRow = [bar(9, 0, 5, 1), bar(6, 5, 5, 1)]; // gap 2 each, same row → id 6
+    expect(target('beam', src('beam', 2, 5, 2), sameRow).targets).toEqual([6]);
+  });
+
+  it('y = 0 has no band: the fallback still finds a bar below', () => {
+    expect(target('beam', src('beam', 3, 0, 1), [bar(1, 3, 4, 1)])).toEqual({
+      area: { shape: 'beam', columns: [3], rows: [], fallback: 1 },
+      targets: [1],
+    });
+  });
+
+  it('only an empty board leaves the Beam without a target', () => {
+    expect(target('beam', src('beam', 3, 9, 1), [])).toEqual({
+      area: { shape: 'beam', columns: [3], rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], fallback: null },
+      targets: [],
+    });
   });
 });
 
@@ -137,6 +173,7 @@ describe('Drill (§5.6): the nearest bar below each column, else the nearest abo
         { column: 2, blockId: 2, row: 9 },
         { column: 3, blockId: 3, row: 8 },
       ],
+      fallback: null,
     });
     expect(r.targets).toEqual([1, 2, 3]);
   });
@@ -151,6 +188,7 @@ describe('Drill (§5.6): the nearest bar below each column, else the nearest abo
           { column: 2, blockId: 1, row: 8 },
           { column: 3, blockId: 2, row: 5 },
         ],
+        fallback: null,
       },
       targets: [1, 2],
     });
@@ -165,12 +203,45 @@ describe('Drill (§5.6): the nearest bar below each column, else the nearest abo
         { column: 0, blockId: 1, row: 7 },
         { column: 1, blockId: 2, row: 2 },
       ],
+      fallback: null,
     });
   });
 
-  it('a column with nothing above or below has no hit; none at all → no targets', () => {
-    expect(target('drill', src('drill', 5, 6, 1), [bar(1, 0, 9, 4)])).toEqual({
-      area: { shape: 'drill', columns: [5], hits: [{ column: 5, blockId: null, row: null }] },
+  it('a column with nothing above or below has no hit while another column hits', () => {
+    const r = target('drill', src('drill', 4, 6, 2), [bar(1, 0, 9, 4), bar(2, 5, 2, 1)]);
+    expect(r.area).toEqual({
+      shape: 'drill',
+      columns: [4, 5],
+      hits: [
+        { column: 4, blockId: null, row: null },
+        { column: 5, blockId: 2, row: 2 },
+      ],
+      fallback: null,
+    });
+    expect(r.targets).toEqual([2]);
+  });
+
+  it('no column hits anything: the one nearest bar is the target (ADR-0023)', () => {
+    // Drill at x 5, y 6: bar 1 covers 0..3 on row 9 → gap 2, dy 3 → 5; bar 2 gap 2, dy 2 → 4.
+    expect(target('drill', src('drill', 5, 6, 1), [bar(1, 0, 9, 4), bar(2, 1, 4, 3)])).toEqual({
+      area: {
+        shape: 'drill',
+        columns: [5],
+        hits: [{ column: 5, blockId: null, row: null }],
+        fallback: 2,
+      },
+      targets: [2],
+    });
+  });
+
+  it('only an empty board leaves the Drill without a target', () => {
+    expect(target('drill', src('drill', 5, 6, 1), [])).toEqual({
+      area: {
+        shape: 'drill',
+        columns: [5],
+        hits: [{ column: 5, blockId: null, row: null }],
+        fallback: null,
+      },
       targets: [],
     });
   });
@@ -255,10 +326,25 @@ describe('brute-force oracle (§11.2): targets reproduced from a cell grid', () 
     const x1 = s.x + s.length - 1;
     const cellsOf = (cols: number[], rows: number[]) =>
       cols.flatMap((c) => rows.map((r) => [c, r] as [number, number]));
+    // ADR-0023: the one nearest bar by cell distance, higher then older on ties.
+    const nearest = (): number[] => {
+      let best: [number, number, number] | undefined;
+      for (const [key, id] of g) {
+        const [c, r] = key.split(',').map(Number) as [number, number];
+        const d = Math.max(0, c - x1, s.x - c) + Math.abs(r - s.y);
+        const better =
+          best === undefined ||
+          d < best[0] ||
+          (d === best[0] && (r < best[1] || (r === best[1] && id < best[2])));
+        if (better) best = [d, r, id];
+      }
+      return best === undefined ? [] : [best[2]];
+    };
     if (kind === 'beam') {
       const mid = (s.x + x1) / 2;
       const cols = range(s.x, x1).filter((c) => Math.abs(c - mid) <= 0.5);
-      return idsIn(g, cellsOf(cols, range(Math.max(0, s.y - 9), s.y - 1)));
+      const hits = idsIn(g, cellsOf(cols, range(Math.max(0, s.y - 9), s.y - 1)));
+      return hits.length > 0 ? hits : nearest();
     }
     if (kind === 'nova') {
       return idsIn(
@@ -276,7 +362,7 @@ describe('brute-force oracle (§11.2): targets reproduced from a cell grid', () 
       return top === undefined ? [] : idsIn(g, cellsOf(range(0, 7), [top]));
     }
     if (kind === 'drill') {
-      return idsIn(
+      const hits = idsIn(
         g,
         range(s.x, x1).flatMap((c) => {
           const r =
@@ -287,6 +373,7 @@ describe('brute-force oracle (§11.2): targets reproduced from a cell grid', () 
           return r === undefined ? [] : [[c, r] as [number, number]];
         }),
       );
+      return hits.length > 0 ? hits : nearest();
     }
     // prism
     const byStyle = [0, 1, 2, 3, 4].map((st) => board.filter((b) => b.styleId === st));

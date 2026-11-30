@@ -169,3 +169,21 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
   3. **Bonus share target:** the median target is relaxed from ≤ 15 % to ≤ 20 %; p90 stays ≤ 25 %.
   4. **Simulation scale:** greedy-1 runs use seeds 1..1000 (CR-004 §11.4 amendment).
 - Rules/balance stay '2.2' and contract 3.0.0 until release (CR-004 §12); the Beam rows validator now accepts rows 0..8 (CHANGELOG).
+
+## ADR-0022 — Claude completes the game while Codex is unavailable (2026-11-30) — APPROVED (owner), review substitute PROPOSED
+- **Source:** owner message 2026-11-30 ("i want us to complete all before we run .. i'm out of codex .. seems like you would be the one to complete the game .. still follow the rules").
+- **Owner decisions:**
+  1. **Ownership (ADR-0006 change of owner):** Claude takes over the remaining `apps/web` work (Gate 5 g5r15 and later UI/VFX) from Codex, on branch `codex/gate5-visuals` in `../prismline-g5` (existing history kept; new commits are Claude's).
+  2. **Order:** finish WU9 (greedy runs, report, owner sign-off), g5r15 and its review before the game is started on localhost for the owner.
+  3. **All other rules stand:** TDD, 100 % coverage, Playwright gate, VISUAL_ACCEPTANCE_STANDARD, gate discipline, independent review.
+- **Independent review without Codex (orchestrator proposal, pending owner confirmation):** each review Codex would have done is done by a fresh-context Opus `metaswarm-adversarial-reviewer` that did not write the code; UI reviews include Playwright screenshots. Implementer and reviewer are always separate agents.
+- Ends when Codex is available again; the owner decides whether ownership returns.
+
+## ADR-0023 — CR-004 WU9 second tuning: Beam/Drill nearest-bar fallback (2026-11-30) — APPROVED
+- **Context:** final-candidate runs (`reports/logs/CR004/greedy1-2.2-base{0,27}`, `random-2.2-base{0,27}`): greedy-1 Beam fizzles `NO_TARGET` 39.8 %, unchanged by `BEAM_RANGE` 9 (ADR-0021). The root cause is that the 1–2 columns above the Beam are empty on the low boards greedy-1 keeps, not the range. Drill fizzles 29.8 % (was 85 %). Target ≤ 20 %. Random play ≤ 8.9 %.
+- **Owner decisions (questionnaire 2026-11-30, rule restated and confirmed):**
+  1. **Beam fallback (rules):** if a Beam's columns above hold no target, it removes the **one** bar nearest the Beam's footprint instead.
+  2. **Drill fallback (rules):** the per-column scan (below, then above) is unchanged; only if **no** column hits anything does it remove the **one** nearest bar.
+  3. **Nearest:** the smallest cell distance `max(0, b.x − x1, x0 − (b.x+len−1)) + |b.y − y|` between bar and footprint; ties → smaller `y` (higher), then smaller id. Either kind fizzles `NO_TARGET` only when `S` is empty. The UI shows the beam/drill bending to that bar.
+  4. **Bonus share:** the random base-0 p90 of 30 % (target ≤ 25 %) is accepted: it occurs only in short, low-score random runs; medians and greedy runs are within target. No Spark change.
+- Contract stays 3.0.0 (pre-release, CHANGELOG): `beam` and `drill` areas gain the required `fallback: BarId | null`. All five WU9 runs are repeated on the new candidate.
