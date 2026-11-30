@@ -187,3 +187,9 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
   3. **Nearest:** the smallest cell distance `max(0, b.x − x1, x0 − (b.x+len−1)) + |b.y − y|` between bar and footprint; ties → smaller `y` (higher), then smaller id. Either kind fizzles `NO_TARGET` only when `S` is empty. The UI shows the beam/drill bending to that bar.
   4. **Bonus share:** the random base-0 p90 of 30 % (target ≤ 25 %) is accepted: it occurs only in short, low-score random runs; medians and greedy runs are within target. No Spark change.
 - Contract stays 3.0.0 (pre-release, CHANGELOG): `beam` and `drill` areas gain the required `fallback: BarId | null`. All five WU9 runs are repeated on the new candidate.
+
+## ADR-0024 — CR-004 balance '2.2' signed off (WU9, 2026-11-30) — APPROVED
+- **Source:** owner message 2026-11-30 ("approved"), after `reports/CR004_WU9_REPORT.md`.
+- **Signed off:** every CR-004 §2.2 balance row as written, including the Spark, Bounty and Surge bonuses and the resonance bonus. The simulation is on candidate `db616f7`, with ADR-0021 and ADR-0023.
+- **Results:** every §11.4 target passes. Validity failures 0. Beam/Drill fizzles 3.7 % / 2.7 % (greedy). Generator p99 0.99 × the 2.1 baseline. The random base-0 bonus p90 of 30 % is accepted (ADR-0023).
+- **Simulation budget (owner, 2026-11-30):** future re-checks use 2,000 random seeds and 1,000 greedy seeds, unless the owner asks for the full protocol.
