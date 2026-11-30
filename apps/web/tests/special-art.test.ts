@@ -21,6 +21,36 @@ describe('original etched special artwork', () => {
       expect(ctx.stroke).toHaveBeenCalledTimes(SPECIAL_ART[kind].paths.length * 2);
     }
   });
+  it('etches NEXT glyphs larger and heavier so thin contours (Spark, Comet) read at 320 px', () => {
+    const widths: number[] = [];
+    const scales: number[] = [];
+    const c = {
+      lineWidth: 0,
+      drawImage: vi.fn(),
+      scale: vi.fn((s: number) => scales.push(s)),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(() => widths.push(c.lineWidth)),
+      fillText: vi.fn(),
+    };
+    const scene = {
+      textures: {
+        exists: () => false,
+        get: () => ({ getSourceImage: () => ({ width: 160 }) }),
+        createCanvas: () => ({ context: c, refresh: vi.fn() }),
+      },
+    } as unknown as Phaser.Scene;
+    specialTexture(scene, { length: 2, styleId: 0, special: 'spark' }, true);
+    expect(scales).toContain(12);
+    expect(Math.max(...widths)).toBeGreaterThanOrEqual(0.26);
+    widths.length = 0;
+    specialTexture(scene, { length: 2, styleId: 0, special: 'comet' });
+    expect(Math.max(...widths)).toBeCloseTo(0.19);
+  });
   it('preserves the continuous glass body, caches only used variants and keeps NEXT glyphs unsquashed', () => {
     const c = {
       drawImage: vi.fn(),

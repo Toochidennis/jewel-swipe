@@ -46,6 +46,9 @@ export const TIMING: Readonly<Record<AnimationProfile, Timing>> = {
   },
 };
 
+/** Special targeting light runs longer than other lights so the motion can be read (B10). */
+export const SPECIAL_LIGHT_SCALE = 1.6;
+
 /** Conservative transcript budget, grouping adjacent synchronous fall ticks. */
 export function playbackBudget(events: readonly GameEvent[], t: Timing): number {
   return events.reduce((sum, event, index) => {
@@ -61,6 +64,7 @@ export function playbackBudget(events: readonly GameEvent[], t: Timing): number 
       case 'GameEnded':
         return sum + t.over;
       case 'SpecialTargeted':
+        return sum + t.slide * 3 * SPECIAL_LIGHT_SCALE;
       case 'BonusAwarded':
       case 'GuardianCharged':
       case 'GuardianSpent':

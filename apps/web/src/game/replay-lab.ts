@@ -21,7 +21,13 @@ import replay16 from '@prismline/game-contracts/fixtures/replay.cr004-surge-casc
 import replay17 from '@prismline/game-contracts/fixtures/replay.cr004-surge.json';
 import replay18 from '@prismline/game-contracts/fixtures/replay.cr004-unlock-0.json';
 import replay19 from '@prismline/game-contracts/fixtures/replay.cr004-unlock-27.json';
+import replay20 from '@prismline/game-contracts/fixtures/replay.cr004-beam-fallback.json';
+import replay21 from '@prismline/game-contracts/fixtures/replay.cr004-drill-bore-up.json';
+import replay22 from '@prismline/game-contracts/fixtures/replay.cr004-drill-fallback.json';
 const REPLAYS: Record<string, unknown> = {
+  'beam-fallback': replay20,
+  'drill-bore-up': replay21,
+  'drill-fallback': replay22,
   'beam-prism-cap6': replay0,
   'beam-spark': replay1,
   beam: replay2,

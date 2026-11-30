@@ -146,6 +146,8 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/** ADR-0021/0023 direction and fallback goldens: also on phone, with full-resolution strips. */
+const directional = ['drill-bore-up', 'drill-fallback', 'beam-fallback'];
 for (const { name, data } of fixtures) {
   test(`CR004 replay ${name}: canonical events, effects and endpoints`, async ({
     page,
@@ -154,8 +156,9 @@ for (const { name, data } of fixtures) {
     test.setTimeout(150_000);
     test.skip(
       info.project.name !== 'desktop' &&
+        !(info.project.name === 'phone' && directional.includes(name)) &&
         (!['phone', 'small'].includes(info.project.name) || !kinds.includes(name as SpecialKind)),
-      '20 desktop goldens, ten kinds on phone and small',
+      'all goldens on desktop; ten kinds on phone and small; direction/fallback goldens on phone',
     );
     await launch(page, name);
     if (kinds.includes(name as SpecialKind)) {
@@ -183,7 +186,7 @@ for (const { name, data } of fixtures) {
       expect((await read(page)).stage).toBe('idle');
       const fullResolution =
         ['desktop', 'phone'].includes(info.project.name) &&
-        ['nova', 'drill', 'prism', 'beam'].includes(name);
+        ['nova', 'drill', 'prism', 'beam', ...directional].includes(name);
       if (index === 0 || name.startsWith('guardian')) await record(page, fullResolution);
       if (step.command.type === 'SubmitMove')
         await drag(
@@ -208,6 +211,10 @@ for (const { name, data } of fixtures) {
         );
         if (index === 0 && kinds.includes(name as SpecialKind))
           expect(metrics.samples.some((f) => f.stage.startsWith(`special-${name}`))).toBe(true);
+        if (index === 0 && directional.includes(name))
+          expect(
+            metrics.samples.some((f) => f.stage.startsWith(`special-${name.split('-')[0]}`)),
+          ).toBe(true);
         if (index === 0 && fullResolution) {
           expect(metrics.frameWidth).toBeGreaterThan(160);
           expect(metrics.frameHeight).toBeGreaterThan(200);

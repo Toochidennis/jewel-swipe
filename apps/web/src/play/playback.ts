@@ -3,7 +3,7 @@ import type { GameEvent, RowDefinition } from '@prismline/game-contracts';
 import { CELL, jewel } from '../game/jewels';
 import { COLORS } from '../art/textures';
 import { Effects } from '../fx/effects';
-import { TIMING, type Timing } from '../fx/timing';
+import { SPECIAL_LIGHT_SCALE, TIMING, type Timing } from '../fx/timing';
 import type { GameShell } from '../game/shell';
 import { specialTexture, SPECIAL_ART } from '../art/specials';
 import { drawTargetFrame, type LightPoint } from '../fx/special-effects';
@@ -398,15 +398,18 @@ export class Playback {
         const p = event.payload;
         this.stage = `special-${p.kind}`;
         const targets = p.targetBarIds.map((id) => this.point(id));
-        await this.light(t, (g, progress) =>
-          drawTargetFrame(
-            g,
-            p.area,
-            this.point(p.blockId),
-            targets,
-            progress,
-            t === TIMING.reduced,
-          ),
+        await this.light(
+          t,
+          (g, progress) =>
+            drawTargetFrame(
+              g,
+              p.area,
+              this.point(p.blockId),
+              targets,
+              progress,
+              t === TIMING.reduced,
+            ),
+          t === TIMING.reduced ? 1 : SPECIAL_LIGHT_SCALE,
         );
         break;
       }

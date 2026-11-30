@@ -139,7 +139,7 @@ export const SPECIAL_ART: Record<
         [0.45, 0.2],
       ],
     ],
-    description: 'Bores down to the nearest glass below each column.',
+    description: 'Bores to the nearest glass below each column, else above.',
   },
   bounty: {
     color: 0xffde82,
@@ -248,6 +248,7 @@ export function etchGlyph(
   x: number,
   y: number,
   size: number,
+  weight = 1,
 ): void {
   c.save();
   c.translate(x, y);
@@ -261,7 +262,7 @@ export function etchGlyph(
     c.save();
     c.translate(offset, offset);
     c.strokeStyle = color;
-    c.lineWidth = width;
+    c.lineWidth = width * weight;
     for (const path of SPECIAL_ART[kind].paths) {
       c.beginPath();
       path.forEach(([px, py], index) => (index ? c.lineTo(px, py) : c.moveTo(px, py)));
@@ -292,7 +293,15 @@ export function specialTexture(
   c.scale(density, density);
   c.drawImage(source, 0, 0, width, height);
   const bounty = bar.special === 'bounty';
-  etchGlyph(c, bar.special, width / 2 - (bounty ? 13 : 0), height / 2, preview ? 21 : 34);
+  // NEXT glyphs are small on phones: etch them larger and heavier so thin contours still read.
+  etchGlyph(
+    c,
+    bar.special,
+    width / 2 - (bounty ? 13 : 0),
+    height / 2,
+    preview ? 24 : 34,
+    preview ? 1.4 : 1,
+  );
   if (bounty) {
     c.font = `bold ${preview ? 19 : 23}px sans-serif`;
     c.textAlign = 'left';
