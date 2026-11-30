@@ -254,7 +254,8 @@
                     "blockId": 4,
                     "row": 8
                   }
-                ]
+                ],
+                "fallback": null
               },
               "targetBarIds": [4]
             }

@@ -258,7 +258,8 @@ Pays `16 × min(k, 3)`, with `basis = k`. Events: `SpecialActivated`, `BonusAwar
 - **Rows:** `y−1 … y−BEAM_RANGE`, clipped at 0 (with `BEAM_RANGE` 9: rows 0 … y−1, ADR-0021). The list is empty if y = 0.
 - **Targets:** bars in `S` whose `b.y` is in the rows and which have a footprint cell in the columns.
 - **Area:** `{shape:'beam', columns↑, rows↑}`.
-- **Edge cases:** nothing at or below y is touched. **If the targets are empty** (including y = 0), the Beam fizzles `NO_TARGET`.
+- **Fallback (ADR-0023):** if the band holds no target (including y = 0), the target is the **one** nearest bar of `S` (§5.11) and `area.fallback` is its id; otherwise `area.fallback = null`.
+- **Edge cases:** without the fallback nothing at or below y is touched. The Beam fizzles `NO_TARGET` only if `S` is empty.
 
 ### 5.3 Surge (6 rows, bookkeeping)
 With `P_k = RowsCleared(k).pointsAwarded`: if fewer than 2 Surge bonuses have been paid for wave k, it pays `P_k` (`basis = P_k`); otherwise it fizzles `CAP_REACHED`. It amplifies wave points only, never bonuses. At depth 2 it still amplifies wave k. Since `P_k ≥ 8`, the bonus is always positive.
@@ -277,7 +278,8 @@ With `P_k = RowsCleared(k).pointsAwarded`: if fewer than 2 Surge bonuses have be
 ### 5.6 Drill (15 rows, removal: nearest below)
 - **Targets:** for each column `c` in `x0..x1`, scan rows `y+1 .. 9` of `S`; the first occupied cell's bar is that column's hit. **If that column has nothing below, scan rows `y−1` down to 0 and take the nearest occupied cell above instead** (ADR-0021). Targets are the distinct hits.
 - **Area:** `{shape:'drill', columns↑, hits:[{column, blockId|null, row|null}]}`, one entry per column.
-- **Edge cases:** rows emptied by the wave are passed through, in both directions. At y = 9 every column bores up. If no column hits anything → `NO_TARGET`.
+- **Fallback (ADR-0023):** if no column hits anything, the target is the **one** nearest bar of `S` (§5.11) and `area.fallback` is its id (the hits stay all null); otherwise `area.fallback = null`.
+- **Edge cases:** rows emptied by the wave are passed through, in both directions. At y = 9 every column bores up. `NO_TARGET` only if `S` is empty.
 
 ### 5.7 Bounty (18 rows, bookkeeping; ages)
 - **Pays** `8 × (2 + bountyAge)` using the age stored on the bar (16..80), with `basis = bountyAge`.
@@ -318,6 +320,9 @@ Activation sets `t.guardianCharged = true` and emits `GuardianCharged{blockId, d
 | Guardian | 27 | book | charge | — | depth, guardian |
 
 ---
+
+### 5.11 Nearest bar (Beam and Drill fallback, ADR-0023)
+For footprint `x0..x1` on row `y`, a bar's distance is `max(0, b.x − x1, x0 − (b.x + len − 1)) + |b.y − y|`. The nearest bar has the smallest distance; ties go to the smaller `b.y` (higher on the board), then the smaller id.
 
 ## 6. Guardian spend (amends 02 R08)
 

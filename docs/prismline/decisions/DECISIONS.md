@@ -178,3 +178,12 @@ It is READY (no full row, all bars supported, top row empty) and has legal slide
   3. **All other rules stand:** TDD, 100 % coverage, Playwright gate, VISUAL_ACCEPTANCE_STANDARD, gate discipline, independent review.
 - **Independent review without Codex (orchestrator proposal, pending owner confirmation):** each review Codex would have done is done by a fresh-context Opus `metaswarm-adversarial-reviewer` that did not write the code; UI reviews include Playwright screenshots. Implementer and reviewer are always separate agents.
 - Ends when Codex is available again; the owner decides whether ownership returns.
+
+## ADR-0023 — CR-004 WU9 second tuning: Beam/Drill nearest-bar fallback (2026-11-30) — APPROVED
+- **Context:** final-candidate runs (`reports/logs/CR004/greedy1-2.2-base{0,27}`, `random-2.2-base{0,27}`): greedy-1 Beam fizzles `NO_TARGET` 39.8 %, unchanged by `BEAM_RANGE` 9 (ADR-0021). The root cause is that the 1–2 columns above the Beam are empty on the low boards greedy-1 keeps, not the range. Drill fizzles 29.8 % (was 85 %). Target ≤ 20 %. Random play ≤ 8.9 %.
+- **Owner decisions (questionnaire 2026-11-30, rule restated and confirmed):**
+  1. **Beam fallback (rules):** if a Beam's columns above hold no target, it removes the **one** bar nearest the Beam's footprint instead.
+  2. **Drill fallback (rules):** the per-column scan (below, then above) is unchanged; only if **no** column hits anything does it remove the **one** nearest bar.
+  3. **Nearest:** the smallest cell distance `max(0, b.x − x1, x0 − (b.x+len−1)) + |b.y − y|` between bar and footprint; ties → smaller `y` (higher), then smaller id. Either kind fizzles `NO_TARGET` only when `S` is empty. The UI shows the beam/drill bending to that bar.
+  4. **Bonus share:** the random base-0 p90 of 30 % (target ≤ 25 %) is accepted: it occurs only in short, low-score random runs; medians and greedy runs are within target. No Spark change.
+- Contract stays 3.0.0 (pre-release, CHANGELOG): `beam` and `drill` areas gain the required `fallback: BarId | null`. All five WU9 runs are repeated on the new candidate.

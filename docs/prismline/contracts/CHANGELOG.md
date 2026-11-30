@@ -11,6 +11,7 @@ Every contract change is recorded here (ADR-0004). **BREAKING** marks changes th
 - Engine (WU1 only): specials are carried through insertion and reported when cleared; `PreviewRequest` gains `level`, `unlockRows`, `guardianCharges`; previews are checked against S-3..S-5. Effects are not resolved until WU2.
 - All fixtures moved to 3.0.0; golden replays regenerated (physics proven unchanged by `npm run fixtures:replays`).
 - WU9 tuning (owner decision 2026-11-29, before release; still 3.0.0): a Beam's `area.rows` may span rows 0..8 (`BEAM_RANGE` 9; previously at most 4 rows). A Drill column with nothing below now hits its nearest bar above, so a `drill` hit's `row` may be above the Drill. CR-004 goldens regenerated.
+- WU9 second tuning (ADR-0023, owner decision 2026-11-30; still 3.0.0): **BREAKING for area consumers:** `beam` and `drill` areas require `fallback` (a bar id or null). When a Beam's band or every Drill column is empty, the target is the one nearest bar (CR-004 §5.11) and `fallback` is its id; a Drill `fallback` must be null when any column hits. Goldens `cr004-beam-fallback` and `cr004-drill-fallback` added; the other goldens only gain `fallback: null`.
 
 ## 2.0.0 — CR-003 scoring (2026-11-25, ADR-0018) — owner-approved rule change
 - **BREAKING:** `RowsCleared.pointsAwarded` follows CR-003: the turn total is 8 × rows cleared × clear waves; each wave reports the growth of that total (1 row → 8; 1 + 1 rows over two waves → 8, then 24). Shapes and event order are unchanged.

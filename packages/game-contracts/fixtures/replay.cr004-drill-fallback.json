@@ -1,0 +1,403 @@
+{
+  "fixtureId": "replay.cr004-drill-fallback",
+  "contractsVersion": "3.0.0",
+  "kind": "replay",
+  "normative": true,
+  "specRefs": ["CR-004 §5.6 and §5.11 (ADR-0023)", "CR-004 §3.3"],
+  "description": "Drill on row 9 (x 0-1) with nothing below or above its columns: bar 4 slides 6->7, drops and completes row 9; no column hits, so the Drill removes the one nearest bar (bar 6, distance 3, not bar 5 at 4).",
+  "notes": "CR-004 WU7 golden replay (contract 3.0.0). The asserted outcomes (activations, targets, removals and credits, bonuses with exact points, pulls, Guardian charge and spend, fizzles, final score) are hand-derived from CR-004 sections 3-6 and checked by tests/tools/replays.task.ts before the file is written; the remaining event details are engine output. Bar ids, styles, seed, PRNG words and preview rows are sample inputs.",
+  "data": {
+    "previewSource": "fixture",
+    "initialState": {
+      "schemaVersion": 2,
+      "rulesVersion": "2.2",
+      "balanceVersion": "2.2",
+      "runId": "cr004-drill-fallback",
+      "seed": 4,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1, 2, 3, 4]
+      },
+      "phase": "READY",
+      "turnNumber": 0,
+      "bars": [
+        {
+          "id": 1,
+          "x": 0,
+          "y": 9,
+          "length": 2,
+          "styleId": 0,
+          "special": "drill"
+        },
+        {
+          "id": 2,
+          "x": 2,
+          "y": 9,
+          "length": 4,
+          "styleId": 1
+        },
+        {
+          "id": 3,
+          "x": 6,
+          "y": 9,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 4,
+          "x": 6,
+          "y": 8,
+          "length": 1,
+          "styleId": 3
+        },
+        {
+          "id": 5,
+          "x": 4,
+          "y": 8,
+          "length": 2,
+          "styleId": 4
+        },
+        {
+          "id": 6,
+          "x": 3,
+          "y": 8,
+          "length": 1,
+          "styleId": 0
+        }
+      ],
+      "nextRow": {
+        "previewId": 1,
+        "bars": [
+          {
+            "x": 0,
+            "length": 2,
+            "styleId": 0
+          },
+          {
+            "x": 2,
+            "length": 2,
+            "styleId": 1
+          },
+          {
+            "x": 4,
+            "length": 2,
+            "styleId": 2
+          }
+        ]
+      },
+      "score": 0,
+      "rowsClearedTotal": 0,
+      "level": 1,
+      "gameOverReason": null,
+      "nextBarId": 7,
+      "nextPreviewId": 2,
+      "unlockBaseRows": 27,
+      "guardianCharges": 0
+    },
+    "previews": [
+      [
+        {
+          "x": 0,
+          "length": 1,
+          "styleId": 3
+        },
+        {
+          "x": 2,
+          "length": 3,
+          "styleId": 4
+        },
+        {
+          "x": 6,
+          "length": 2,
+          "styleId": 0
+        }
+      ]
+    ],
+    "steps": [
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-drill-fallback",
+          "expectedTurn": 0,
+          "blockId": 4,
+          "targetX": 7
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 1,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 1
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 1,
+            "sequence": 1,
+            "payload": {
+              "blockId": 4,
+              "fromX": 6,
+              "toX": 7
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 1,
+            "sequence": 2,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "RowsCleared",
+            "turn": 1,
+            "sequence": 3,
+            "payload": {
+              "waveIndex": 1,
+              "rowIndices": [9],
+              "removedBarIds": [1, 2, 3, 4],
+              "pointsAwarded": 8,
+              "specials": [
+                {
+                  "blockId": 1,
+                  "kind": "drill"
+                }
+              ]
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 1,
+            "sequence": 4,
+            "payload": {
+              "from": 0,
+              "to": 8,
+              "delta": 8
+            }
+          },
+          {
+            "type": "SpecialActivated",
+            "turn": 1,
+            "sequence": 5,
+            "payload": {
+              "blockId": 1,
+              "kind": "drill",
+              "depth": 1,
+              "waveIndex": 1,
+              "byBlockId": null
+            }
+          },
+          {
+            "type": "SpecialTargeted",
+            "turn": 1,
+            "sequence": 6,
+            "payload": {
+              "blockId": 1,
+              "kind": "drill",
+              "depth": 1,
+              "waveIndex": 1,
+              "area": {
+                "shape": "drill",
+                "columns": [0, 1],
+                "hits": [
+                  {
+                    "column": 0,
+                    "blockId": null,
+                    "row": null
+                  },
+                  {
+                    "column": 1,
+                    "blockId": null,
+                    "row": null
+                  }
+                ],
+                "fallback": 6
+              },
+              "targetBarIds": [6]
+            }
+          },
+          {
+            "type": "BarsRemovedByEffect",
+            "turn": 1,
+            "sequence": 7,
+            "payload": {
+              "depth": 1,
+              "waveIndex": 1,
+              "removals": [
+                {
+                  "blockId": 6,
+                  "byBlockId": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 1,
+            "sequence": 8,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 5,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 1,
+            "sequence": 9,
+            "payload": {
+              "barIds": [5],
+              "fromRows": [9],
+              "toRows": [8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 1,
+            "sequence": 10,
+            "payload": {
+              "previewId": 1,
+              "bars": [
+                {
+                  "id": 7,
+                  "x": 0,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 0
+                },
+                {
+                  "id": 8,
+                  "x": 2,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 1
+                },
+                {
+                  "id": 9,
+                  "x": 4,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 2
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 1,
+            "sequence": 11,
+            "payload": {
+              "previewId": 2,
+              "rowDefinition": {
+                "previewId": 2,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 2,
+                    "length": 3,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 6,
+                    "length": 2,
+                    "styleId": 0
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "1f63cc14"
+      }
+    ],
+    "finalState": {
+      "schemaVersion": 2,
+      "rulesVersion": "2.2",
+      "balanceVersion": "2.2",
+      "runId": "cr004-drill-fallback",
+      "seed": 4,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1, 2, 3, 4]
+      },
+      "phase": "READY",
+      "turnNumber": 1,
+      "bars": [
+        {
+          "id": 5,
+          "x": 4,
+          "y": 8,
+          "length": 2,
+          "styleId": 4
+        },
+        {
+          "id": 7,
+          "x": 0,
+          "y": 9,
+          "length": 2,
+          "styleId": 0
+        },
+        {
+          "id": 8,
+          "x": 2,
+          "y": 9,
+          "length": 2,
+          "styleId": 1
+        },
+        {
+          "id": 9,
+          "x": 4,
+          "y": 9,
+          "length": 2,
+          "styleId": 2
+        }
+      ],
+      "nextRow": {
+        "previewId": 2,
+        "bars": [
+          {
+            "x": 0,
+            "length": 1,
+            "styleId": 3
+          },
+          {
+            "x": 2,
+            "length": 3,
+            "styleId": 4
+          },
+          {
+            "x": 6,
+            "length": 2,
+            "styleId": 0
+          }
+        ]
+      },
+      "score": 8,
+      "rowsClearedTotal": 1,
+      "level": 1,
+      "gameOverReason": null,
+      "nextBarId": 10,
+      "nextPreviewId": 3,
+      "unlockBaseRows": 27,
+      "guardianCharges": 0
+    }
+  }
+}
