@@ -257,7 +257,7 @@ Pays `16 × min(k, 3)`, with `basis = k`. Events: `SpecialActivated`, `BonusAwar
 - **Columns:** for odd `len`, `{x0 + (len−1)/2}`; for even `len`, `{x0 + len/2 − 1, x0 + len/2}`. Lengths 1, 2, 3, 4 give widths 1, 2, 1, 2.
 - **Rows:** `y−1 … y−BEAM_RANGE`, clipped at 0 (with `BEAM_RANGE` 9: rows 0 … y−1, ADR-0021). The list is empty if y = 0.
 - **Targets:** bars in `S` whose `b.y` is in the rows and which have a footprint cell in the columns.
-- **Area:** `{shape:'beam', columns↑, rows↑}`.
+- **Area:** `{shape:'beam', columns↑, rows↑, fallback: BarId|null}`.
 - **Fallback (ADR-0023):** if the band holds no target (including y = 0), the target is the **one** nearest bar of `S` (§5.11) and `area.fallback` is its id; otherwise `area.fallback = null`.
 - **Edge cases:** without the fallback nothing at or below y is touched. The Beam fizzles `NO_TARGET` only if `S` is empty.
 
@@ -277,7 +277,7 @@ With `P_k = RowsCleared(k).pointsAwarded`: if fewer than 2 Surge bonuses have be
 
 ### 5.6 Drill (15 rows, removal: nearest below)
 - **Targets:** for each column `c` in `x0..x1`, scan rows `y+1 .. 9` of `S`; the first occupied cell's bar is that column's hit. **If that column has nothing below, scan rows `y−1` down to 0 and take the nearest occupied cell above instead** (ADR-0021). Targets are the distinct hits.
-- **Area:** `{shape:'drill', columns↑, hits:[{column, blockId|null, row|null}]}`, one entry per column.
+- **Area:** `{shape:'drill', columns↑, hits:[{column, blockId|null, row|null}], fallback: BarId|null}`, one hit entry per column.
 - **Fallback (ADR-0023):** if no column hits anything, the target is the **one** nearest bar of `S` (§5.11) and `area.fallback` is its id (the hits stay all null); otherwise `area.fallback = null`.
 - **Edge cases:** rows emptied by the wave are passed through, in both directions. At y = 9 every column bores up. `NO_TARGET` only if `S` is empty.
 
@@ -309,11 +309,11 @@ Activation sets `t.guardianCharged = true` and emits `GuardianCharged{blockId, d
 | Type | Unlock rows | Class | Targets | Bonus | Fizzles |
 |---|---|---|---|---|---|
 | Spark | 0 | book | — | 16·min(k,3) | depth |
-| Beam | 3 | removal | centre column(s), rows y−1..y−4 | — | no target, depth |
+| Beam | 3 | removal | centre column(s), rows 0..y−1; else the nearest bar (ADR-0023) | — | empty board, depth |
 | Surge | 6 | book | wave k | P_k (≤ 2/wave) | cap, depth |
 | Nova | 9 | removal | 3 × (len+2) box | — | no target, depth |
 | Comet | 12 | removal | topmost occupied row | — | no target, depth |
-| Drill | 15 | removal | nearest bar below each column | — | no target, depth |
+| Drill | 15 | removal | nearest bar below, else above, each column; else the nearest bar (ADR-0021, ADR-0023) | — | empty board, depth |
 | Bounty | 18 | book | — | 8·(2+age) | depth |
 | Prism | 21 | removal | ≤ 4 (6) bars of the commonest style | — | no target, depth |
 | Magnet | 24 | reshape | nearest non-empty row above | — | no move, depth |
