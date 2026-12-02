@@ -9,6 +9,7 @@ function fakeScene() {
   const images: { destroy: Fn }[] = [];
   const tweens: { onComplete?: () => void; onUpdate?: () => void; targets: unknown }[] = [];
   const delayed: (() => void)[] = [];
+  const timers: { remove: Fn }[] = [];
   const graphics = {
     setBlendMode: () => graphics,
     clear: vi.fn(() => graphics),
@@ -51,7 +52,14 @@ function fakeScene() {
       add: vi.fn((config: (typeof tweens)[number]) => tweens.push(config)),
       killTweensOf: vi.fn(),
     },
-    time: { delayedCall: (_ms: number, callback: () => void) => delayed.push(callback) },
+    time: {
+      delayedCall: (_ms: number, callback: () => void) => {
+        delayed.push(callback);
+        const timer = { remove: vi.fn() };
+        timers.push(timer);
+        return timer;
+      },
+    },
   } as unknown as Phaser.Scene;
   const board = {
     x: 100,
@@ -71,6 +79,7 @@ function fakeScene() {
     images,
     tweens,
     delayed,
+    timers,
     graphics,
   };
 }
@@ -177,5 +186,17 @@ describe('special particle layers', () => {
     expect(pick(f.emitters, 'dot').resume).toHaveBeenCalled();
     expect(pick(f.emitters, 'dot').killAll).toHaveBeenCalled();
     expect(pick(f.emitters, 'dot').destroy).toHaveBeenCalled();
+  });
+  it('a cleared turn cancels pending stages, so none fires into a destroyed emitter', () => {
+    const f = fakeScene();
+    const bursts = new SpecialBursts(f.scene, f.board);
+    bursts.comet(200, 0xb3adff, 360, false);
+    bursts.drill([{ from: { x: 40, y: 600 }, to: { x: 40, y: 200 } }], 0xa7f0dc, 360, false);
+    bursts.prism({ x: 0, y: 0 }, [{ x: 80, y: 80 }], 360, false);
+    expect(f.timers).toHaveLength(12);
+    f.delayed[0]?.();
+    bursts.destroy();
+    // The fired timer left the set; the other eleven were removed without firing.
+    expect(f.timers.filter((t) => t.remove.mock.calls.length)).toHaveLength(11);
   });
 });

@@ -403,7 +403,7 @@ export class Playback {
         // The stone flares as its effect begins; overlapped, so turn timing is unchanged.
         const sprite = this.bars.get(event.payload.blockId);
         if (sprite && t !== TIMING.reduced)
-          ignite(this.scene, this.board, sprite, event.payload.kind, t.slide * 4);
+          ignite(this.scene, this.board, sprite, event.payload.kind, t.slide * 4, this.temporary);
         break;
       }
       case 'SpecialTargeted': {

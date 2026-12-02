@@ -21,6 +21,7 @@ export class SpecialBursts {
   private readonly coins: Emitter;
   private readonly live = new Set<Phaser.GameObjects.GameObject>();
   private jolt: { k: number } | null = null;
+  private readonly timers = new Set<Phaser.Time.TimerEvent>();
   private shift = { x: 0, y: 0 };
   constructor(
     private readonly scene: Phaser.Scene,
@@ -176,6 +177,15 @@ export class SpecialBursts {
     if (shake && !reduced) this.kick(shake);
   }
 
+  /** A delayed stage of an effect; cancelled with the turn so it never fires into a cleared board. */
+  private later(ms: number, run: () => void): void {
+    const timer = this.scene.time.delayedCall(ms, () => {
+      this.timers.delete(timer);
+      run();
+    });
+    this.timers.add(timer);
+  }
+
   /** A short board jolt (the camera would slide the canvas off the page backdrop). */
   private kick(duration: number): void {
     this.settle();
@@ -261,7 +271,7 @@ export class SpecialBursts {
     this.top(this.sparks, this.glints);
     const steps = reduced ? 3 : 10;
     for (let i = 0; i < steps; i++)
-      this.scene.time.delayedCall((d * i) / steps, () => {
+      this.later((d * i) / steps, () => {
         const at = { x: 660 * ((i + 0.5) / steps), y };
         this.burst(this.sparks, 5, at, color, [150, 210]);
         if (i % 3 === 0) this.burst(this.glints, 1, at, 0xffffff);
@@ -278,7 +288,7 @@ export class SpecialBursts {
     this.top(this.sparks, this.debris);
     for (const { from, to } of bores) {
       this.burst(this.sparks, this.n(10, reduced), from, color);
-      this.scene.time.delayedCall(d * 0.7, () => {
+      this.later(d * 0.7, () => {
         this.burst(this.debris, this.n(16, reduced), to, color);
         this.burst(this.sparks, this.n(16, reduced), to, 0xe9fff6);
         this.flare(
@@ -308,7 +318,7 @@ export class SpecialBursts {
       );
       this.burst(this.sparks, this.n(5, reduced), origin, color);
     });
-    this.scene.time.delayedCall(d * 0.6, () => {
+    this.later(d * 0.6, () => {
       for (const target of targets)
         SPECTRUM.forEach((color) => this.burst(this.glints, reduced ? 0 : 1, target, color));
     });
@@ -451,6 +461,8 @@ export class SpecialBursts {
 
   clear(): void {
     this.settle();
+    for (const timer of this.timers) timer.remove(false);
+    this.timers.clear();
     this.freeze(false);
     for (const e of this.all) e.killAll();
     for (const item of this.live) {

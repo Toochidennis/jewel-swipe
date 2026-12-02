@@ -46,6 +46,7 @@ export class PlayScene extends Phaser.Scene {
       this.captureTarget = null;
       this.captureHeld = false;
       this.tweens.killAll();
+      this.clearGlints();
       for (const resolve of this.pending) resolve();
       this.pending.clear();
       this.pointerInput.returning = false;
@@ -75,6 +76,7 @@ export class PlayScene extends Phaser.Scene {
   private sampleTotal = 0;
   private slowMs = 0;
   private shimmerMs = 0;
+  private readonly glints = new Set<Phaser.GameObjects.GameObject>();
   autoReduced = false;
   fps(): number {
     return this.samples.length ? (1000 * this.samples.length) / this.sampleTotal : 0;
@@ -105,11 +107,18 @@ export class PlayScene extends Phaser.Scene {
       this.shimmerSpecials();
     }
   }
+  /** Killed tweens never complete, so interrupted glints are removed here. */
+  private clearGlints(): void {
+    for (const glint of this.glints) glint.destroy();
+    this.glints.clear();
+  }
   /** Set stones catch the light in turn, so a special is visible before it is cleared. */
   private shimmerSpecials(): void {
     const prefs = this.shell.preferences.value;
     if (
       this.captureTarget ||
+      this.session.isBusy ||
+      this.chosen.bar ||
       this.autoReduced ||
       prefs.effects === 'reduced' ||
       prefs.animation === 'reduced' ||
@@ -119,7 +128,7 @@ export class PlayScene extends Phaser.Scene {
     let order = 0;
     for (const sprite of this.bars.values())
       if (sprite.active && specialOf(sprite.texture.key))
-        shimmer(this, this.board, sprite, order++ * 180);
+        shimmer(this, this.board, sprite, order++ * 180, this.glints);
   }
   lastEvents: readonly GameEvent[] = [];
   displayedPreview: RowDefinition | null = null;
@@ -254,6 +263,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.ready) return;
     for (const sprite of this.bars.values()) sprite.destroy();
     this.bars.clear();
+    this.clearGlints();
     for (const bar of this.session.state.bars) {
       const sprite = jewel(this, bar).setPosition(bar.x * CELL, bar.y * CELL);
       if (this.session.state.phase === 'GAME_OVER')

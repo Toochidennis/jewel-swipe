@@ -273,6 +273,8 @@ export function etchGlyph(
   c.restore();
 }
 
+/** Stone centre on a one-cell Bounty, as a share of the bar height (value sits below). */
+export const BOUNTY_STACK_Y = 0.39;
 const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
 /**
@@ -419,12 +421,24 @@ export function specialTexture(
   c.scale(density, density);
   c.drawImage(source, 0, 0, width, height);
   const bounty = bar.special === 'bounty';
-  const x = width / 2 - (bounty ? (preview ? 12 : 20) : 0),
-    y = height / 2;
-  paintSpecial(c, bar.special, x, y, preview ? 24 : 46, width * 0.8);
+  // A one-cell Bounty cannot fit stone and value side by side: stack them.
+  const stacked = bounty && !preview && bar.length === 1;
+  const x = width / 2 - (bounty && !stacked ? (preview ? 12 : 20) : 0),
+    y = stacked ? height * BOUNTY_STACK_Y : height / 2;
+  paintSpecial(c, bar.special, x, y, preview ? 24 : stacked ? 32 : 46, width * 0.8);
   // NEXT glyphs are small on phones: etch them larger and heavier so thin contours still read.
-  etchGlyph(c, bar.special, x, y, preview ? 24 : 30, preview ? 1.4 : 1.15);
-  if (bounty) {
+  etchGlyph(c, bar.special, x, y, preview ? 24 : stacked ? 21 : 30, preview ? 1.4 : 1.15);
+  if (stacked) {
+    const value = String(bountyValue(bar.bountyAge ?? 0));
+    c.font = '800 16px Manrope Variable, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineWidth = 3;
+    c.strokeStyle = '#1a0c33';
+    c.strokeText(value, x, height * 0.76);
+    c.fillStyle = '#fff2bc';
+    c.fillText(value, x, height * 0.76);
+  } else if (bounty) {
     c.font = `800 ${preview ? 19 : 25}px Manrope Variable, sans-serif`;
     c.textAlign = 'left';
     c.textBaseline = 'middle';
