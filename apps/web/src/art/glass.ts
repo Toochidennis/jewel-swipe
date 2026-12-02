@@ -1,227 +1,294 @@
+/** [deep frame, body, lit face, specular]. Saturated, luminous jewel glass. */
 export const GLASS = [
-  ['#07217a', '#1f5bff', '#5aa8ff', '#e3f2ff'],
-  ['#a82206', '#ff4511', '#ff9440', '#fff0d8'],
-  ['#c5a100', '#ffe000', '#fff85c', '#fffbd6'],
-  ['#7a0653', '#ff2a98', '#ff80c8', '#ffe6f4'],
-  ['#03612f', '#10d066', '#70ffaa', '#e4ffee'],
+  ['#0b2f9e', '#1f86ff', '#7fd6ff', '#effbff'],
+  ['#a31a00', '#ff5a12', '#ffb240', '#fff4dc'],
+  ['#b06e00', '#ffbe00', '#fff06a', '#fffbe2'],
+  ['#9c0f5c', '#ff4fae', '#ffb2e2', '#fff1f9'],
+  ['#14700f', '#4ad41c', '#bbff62', '#f4ffe4'],
 ] as const;
 
-/** One continuous cut slab; opaque bevels surround a transmissive, planar face. */
-export function glassGem(
-  output: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  palette: (typeof GLASS)[number],
-): void {
-  const [dark, mid, light, specular] = palette;
-  const scale = output.getTransform().a;
-  const surface = document.createElement('canvas');
-  surface.width = Math.ceil(w * scale);
-  surface.height = Math.ceil(h * scale);
-  const c = surface.getContext('2d');
-  if (!c) throw Error('Unable to bake glass body');
-  c.scale(scale, scale);
-  const polygon = (context: CanvasRenderingContext2D, points: number[][]) => {
-    context.beginPath();
-    points.forEach(([x = 0, y = 0], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
-    context.closePath();
-  };
-  const cut = (context: CanvasRenderingContext2D, inset: number, corner: number) => {
-    polygon(context, [
-      [inset + corner, inset],
-      [w - inset - corner, inset],
-      [w - inset, inset + corner],
-      [w - inset, h - inset - corner],
-      [w - inset - corner, h - inset],
-      [inset + corner, h - inset],
-      [inset, h - inset - corner],
-      [inset, inset + corner],
-    ]);
-  };
-  const gap = 1.5,
-    bevel = h * 0.095,
-    corner = h * 0.1;
-  // Shadow lives only outside the body, so it cannot obscure transmission.
-  output.save();
-  output.beginPath();
-  output.rect(0, 0, w, h);
-  output.moveTo(gap + corner, gap);
-  output.lineTo(w - gap - corner, gap);
-  output.lineTo(w - gap, gap + corner);
-  output.lineTo(w - gap, h - gap - corner);
-  output.lineTo(w - gap - corner, h - gap);
-  output.lineTo(gap + corner, h - gap);
-  output.lineTo(gap, h - gap - corner);
-  output.lineTo(gap, gap + corner);
-  output.closePath();
-  output.clip('evenodd');
-  cut(output, gap, corner);
-  output.fillStyle = dark;
-  output.shadowColor = '#000000a0';
-  output.shadowBlur = 2 * scale;
-  output.shadowOffsetX = scale;
-  output.shadowOffsetY = 2 * scale;
-  output.fill();
-  output.restore();
+type Palette = (typeof GLASS)[number];
+type Ctx = CanvasRenderingContext2D;
 
-  cut(c, gap, corner);
-  const body = c.createLinearGradient(0, 0, 0, h);
-  body.addColorStop(0, light);
-  body.addColorStop(0.1, mid);
-  body.addColorStop(0.55, dark);
-  body.addColorStop(0.87, mid);
-  body.addColorStop(1, dark);
-  c.fillStyle = body;
-  c.fill();
-  // Planar facets have sharp mitres, never a rounded or blurred tube.
-  polygon(c, [
-    [gap + corner, gap],
-    [w - gap - corner, gap],
-    [w - bevel - 4, bevel],
-    [bevel + 4, bevel],
-  ]);
-  c.fillStyle = light;
-  c.fill();
-  polygon(c, [
-    [gap, gap + corner],
-    [bevel, bevel + 4],
-    [bevel, h - bevel - 4],
-    [gap, h - gap - corner],
-  ]);
-  const left = c.createLinearGradient(0, 0, 0, h);
-  left.addColorStop(0, light);
-  left.addColorStop(1, mid);
-  c.fillStyle = left;
-  c.fill();
-  polygon(c, [
-    [w - gap, gap + corner],
-    [w - gap, h - gap - corner],
-    [w - bevel, h - bevel - 4],
-    [w - bevel, bevel + 4],
-  ]);
-  c.fillStyle = dark;
-  c.fill();
-  polygon(c, [
-    [gap + corner, h - gap],
-    [bevel + 4, h - bevel],
-    [w - bevel - 4, h - bevel],
-    [w - gap - corner, h - gap],
-  ]);
-  c.fillStyle = dark;
-  c.fill();
-  cut(c, bevel, 4);
-  const face = c.createLinearGradient(0, bevel, 0, h - bevel);
-  face.addColorStop(0, mix(mid, light, 0.45));
-  face.addColorStop(0.35, mid);
-  face.addColorStop(0.65, mid);
-  face.addColorStop(1, mix(mid, light, 0.35));
-  c.fillStyle = face;
-  c.fill();
-  c.strokeStyle = dark;
-  c.lineWidth = 1.5;
-  c.stroke();
-  // Optical thickness is local to the core, never a dark band at the top.
-  // An elliptical absorption field leaves light transmitted around every rim.
+/** Bevel width as a share of the cell height; the lit face sits inside it. */
+export const BEVEL = 0.155;
+
+/**
+ * One continuous cut jewel: a dark outline, four lit bevels with mitred corners
+ * and a luminous face that glows from inside with soft, curved reflections.
+ * Long bars are one body (no per-cell tiling); squares show a table cut.
+ */
+export function glassGem(output: Ctx, w: number, h: number, palette: Palette): void {
+  const [dark, mid, light, specular] = palette;
+  const g = 1,
+    b = h * BEVEL,
+    r = h * 0.07;
+  const c = output;
   c.save();
+  // Soft contact shadow under the body only.
+  rounded(c, g, g + 1, w - 2 * g, h - 2 * g, r);
+  c.shadowColor = '#05001c8c';
+  c.shadowBlur = h * 0.05;
+  c.shadowOffsetY = h * 0.02;
+  c.fillStyle = mix(dark, '#000000', 0.45);
+  c.fill();
+  c.restore();
+
+  // Outline, then the bevel ring.
+  rounded(c, g, g, w - 2 * g, h - 2 * g, r);
+  c.fillStyle = mix(dark, '#000000', 0.3);
+  c.fill();
+  const o = g + 1.4;
+  c.save();
+  rounded(c, o, o, w - 2 * o, h - 2 * o, r * 0.8);
   c.clip();
-  c.save();
-  c.translate(w * 0.53, h * 0.53);
-  c.scale(w * 0.52, h * 0.54);
-  const core = c.createRadialGradient(0, 0, 0.08, 0, 0, 1);
-  core.addColorStop(0, mix(dark, mid, 0.7));
-  core.addColorStop(0.32, `${mix(dark, mid, 0.75)}d0`);
-  core.addColorStop(1, `${mid}00`);
-  c.fillStyle = core;
-  c.fillRect(-2, -2, 4, 4);
-  c.restore();
-  // Two soft, hue-coloured transmitted light planes cross the entire slab.
-  // Their coordinates depend on the bar, not cells; long bars have no tiles.
-  const internal = c.createLinearGradient(w * 0.18, 0, w * 0.65, h);
-  internal.addColorStop(0, `${light}00`);
-  internal.addColorStop(0.17, `${light}00`);
-  internal.addColorStop(0.3, `${light}a0`);
-  internal.addColorStop(0.315, `${light}50`);
-  internal.addColorStop(0.44, `${light}00`);
-  internal.addColorStop(0.65, `${light}00`);
-  internal.addColorStop(0.77, `${light}85`);
-  internal.addColorStop(0.785, `${light}30`);
-  internal.addColorStop(0.91, `${light}00`);
-  internal.addColorStop(1, `${light}00`);
-  c.globalCompositeOperation = 'screen';
-  c.fillStyle = internal;
-  c.fillRect(bevel, bevel, w - 2 * bevel, h - 2 * bevel);
-  c.restore();
-  // Narrow inner Fresnel and lit corner mitres connect face and cut facets.
-  cut(c, bevel + 0.2, 4);
-  c.strokeStyle = light;
-  c.lineWidth = 2.5;
-  c.stroke();
+  const facets: [number[][], string | CanvasGradient][] = [
+    [
+      [
+        [o, o],
+        [w - o, o],
+        [w - b, b],
+        [b, b],
+      ],
+      vertical(c, o, b, mix(light, specular, 0.45), mix(light, mid, 0.05)),
+    ],
+    [
+      [
+        [o, o],
+        [b, b],
+        [b, h - b],
+        [o, h - o],
+      ],
+      vertical(c, o, h - o, mix(light, mid, 0.1), mix(mid, light, 0.15)),
+    ],
+    [
+      [
+        [w - o, o],
+        [w - o, h - o],
+        [w - b, h - b],
+        [w - b, b],
+      ],
+      vertical(c, o, h - o, mix(mid, dark, 0.3), mix(mid, dark, 0.6)),
+    ],
+    [
+      [
+        [o, h - o],
+        [b, h - b],
+        [w - b, h - b],
+        [w - o, h - o],
+      ],
+      vertical(c, h - b, h - o, mix(mid, dark, 0.55), dark),
+    ],
+  ];
+  for (const [points, fill] of facets) {
+    polygon(c, points);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  // Mitres catch a hairline of light; the outer lip is lit from the top-left.
   c.beginPath();
   for (const [x, y, ix, iy] of [
-    [gap + corner, gap, bevel + 4, bevel],
-    [gap, gap + corner, bevel, bevel + 4],
-    [w - gap - corner, gap, w - bevel - 4, bevel],
-    [w - gap, gap + corner, w - bevel, bevel + 4],
-    [gap, h - gap - corner, bevel, h - bevel - 4],
-    [w - gap, h - gap - corner, w - bevel, h - bevel - 4],
-    [gap + corner, h - gap, bevel + 4, h - bevel],
-    [w - gap - corner, h - gap, w - bevel - 4, h - bevel],
-  ]) {
-    c.moveTo(x ?? 0, y ?? 0);
-    c.lineTo(ix ?? 0, iy ?? 0);
+    [o, o, b, b],
+    [w - o, o, w - b, b],
+    [o, h - o, b, h - b],
+    [w - o, h - o, w - b, h - b],
+  ] as const) {
+    c.moveTo(x, y);
+    c.lineTo(ix, iy);
   }
-  c.strokeStyle = `${light}c0`;
-  c.lineWidth = 0.8;
-  c.stroke();
-  // A single narrow, diagonal top-left reflection, wholly inside the face.
-  polygon(c, [
-    [bevel + 5, bevel + 7],
-    [Math.min(w * 0.43, bevel + 48), bevel + 4],
-    [Math.min(w * 0.43, bevel + 48) - 3, bevel + 6],
-    [bevel + 5, bevel + 9],
-  ]);
-  const streak = c.createLinearGradient(bevel, 0, Math.min(w * 0.5, 70), 0);
-  streak.addColorStop(0, `${specular}c0`);
-  streak.addColorStop(1, `${light}00`);
-  c.fillStyle = streak;
-  c.fill();
-  c.fillStyle = specular;
-  polygon(c, [
-    [bevel + 5, bevel + 5],
-    [bevel + 10, bevel + 5],
-    [bevel + 5, bevel + 8],
-  ]);
-  c.fill();
-  // Smooth transmitted caustic: no hatching or repeated per-cell marks.
-  const caustic = c.createLinearGradient(w * 0.15, 0, w * 0.85, 0);
-  caustic.addColorStop(0, `${light}00`);
-  caustic.addColorStop(0.5, `${light}bd`);
-  caustic.addColorStop(1, `${light}00`);
-  c.fillStyle = caustic;
-  c.fillRect(bevel + 4, h - bevel - 2, w - 2 * bevel - 8, 1.5);
-  // Remove backing alpha from the entire flat core. Facets stay opaque.
-  c.save();
-  c.globalCompositeOperation = 'destination-out';
-  cut(c, bevel + 1, 4);
-  c.fillStyle = '#0000002e';
-  c.fill();
-  c.restore();
-  cut(c, gap + 0.5, corner);
-  c.strokeStyle = mid;
-  c.lineWidth = 1;
+  c.strokeStyle = `${specular}70`;
+  c.lineWidth = 0.9;
   c.stroke();
   c.beginPath();
-  c.moveTo(gap + corner, gap + 1);
-  c.lineTo(w - gap - corner, gap + 1);
-  c.moveTo(gap + 1, gap + corner);
-  c.lineTo(gap + 1, h - gap - corner);
-  c.strokeStyle = light;
-  c.lineWidth = 1;
+  c.moveTo(o + r, o + 0.6);
+  c.lineTo(w - o - r, o + 0.6);
+  c.moveTo(o + 0.6, o + r);
+  c.lineTo(o + 0.6, h - o - r);
+  c.strokeStyle = `${specular}b0`;
+  c.lineWidth = 1.1;
   c.stroke();
-  output.drawImage(surface, 0, 0, w, h);
+  c.restore();
+
+  // The face: an internal glow, brightest just below centre, deepening to the rim.
+  const fw = w - 2 * b,
+    fh = h - 2 * b;
+  rounded(c, b, b, fw, fh, h * 0.03);
+  c.save();
+  c.clip();
+  c.fillStyle = mid;
+  c.fillRect(b, b, fw, fh);
+  c.save();
+  c.translate(w / 2, b + fh * 0.56);
+  c.scale(Math.max(fw * 0.62, fh * 0.75), fh * 0.75);
+  const glow = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  glow.addColorStop(0, mix(mid, light, 0.62));
+  glow.addColorStop(0.45, mix(mid, light, 0.32));
+  glow.addColorStop(0.8, mid);
+  glow.addColorStop(1, mix(mid, dark, 0.3));
+  c.fillStyle = glow;
+  c.fillRect(-2, -2, 4, 4);
+  c.restore();
+  if (w <= h * 1.01) squareCut(c, b, fw, fh, light, dark, specular);
+  // Sky reflection on the upper face and a cooler shadow along the lower edge.
+  c.fillStyle = vertical(c, b, b + fh * 0.5, `${specular}3a`, `${specular}00`);
+  c.fillRect(b, b, fw, fh * 0.5);
+  c.fillStyle = vertical(c, h - b - fh * 0.22, h - b, `${dark}00`, `${dark}40`);
+  c.fillRect(b, h - b - fh * 0.22, fw, fh * 0.22);
+  swooshes(c, w, h, b, fh, specular);
+  c.restore();
+  // A thin luminous rim inside the face edge, as cut glass refracts its bevel.
+  rounded(c, b + 0.8, b + 0.8, fw - 1.6, fh - 1.6, h * 0.025);
+  c.strokeStyle = `${specular}c8`;
+  c.lineWidth = 1.2;
+  c.stroke();
+  rounded(c, b, b, fw, fh, h * 0.03);
+  c.strokeStyle = `${mix(dark, mid, 0.4)}b0`;
+  c.lineWidth = 0.8;
+  c.stroke();
+  // Point glints on the upper mitres, as in a polished stone.
+  for (const [x, y, s, alpha] of [
+    [b + 0.5, b + 0.5, h * 0.085, 'f2'],
+    [w - b - 0.5, b + 0.5, h * 0.055, 'a0'],
+  ] as const) {
+    const dir = x < w / 2 ? 1 : -1;
+    polygon(c, [
+      [x - dir * s * 0.55, y - s * 0.55],
+      [x + dir * s, y],
+      [x, y + s],
+    ]);
+    c.fillStyle = `${specular}${alpha}`;
+    c.fill();
+  }
 }
 
-function mix(from: string, to: string, amount: number): string {
+/** Table cut on a square: four faint kite facets meeting a lit table. */
+function squareCut(
+  c: Ctx,
+  b: number,
+  fw: number,
+  fh: number,
+  light: string,
+  dark: string,
+  specular: string,
+): void {
+  const t = fw * 0.24,
+    x0 = b,
+    y0 = b,
+    x1 = b + fw,
+    y1 = b + fh;
+  const tx0 = x0 + t,
+    ty0 = y0 + t,
+    tx1 = x1 - t,
+    ty1 = y1 - t;
+  const shades: [number[][], string][] = [
+    [
+      [
+        [x0, y0],
+        [x1, y0],
+        [tx1, ty0],
+        [tx0, ty0],
+      ],
+      `${specular}30`,
+    ],
+    [
+      [
+        [x0, y0],
+        [tx0, ty0],
+        [tx0, ty1],
+        [x0, y1],
+      ],
+      `${light}26`,
+    ],
+    [
+      [
+        [x1, y0],
+        [x1, y1],
+        [tx1, ty1],
+        [tx1, ty0],
+      ],
+      `${dark}26`,
+    ],
+    [
+      [
+        [x0, y1],
+        [tx0, ty1],
+        [tx1, ty1],
+        [x1, y1],
+      ],
+      `${dark}38`,
+    ],
+  ];
+  for (const [points, fill] of shades) {
+    polygon(c, points);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  c.beginPath();
+  for (const [x, y, ix, iy] of [
+    [x0, y0, tx0, ty0],
+    [x1, y0, tx1, ty0],
+    [x0, y1, tx0, ty1],
+    [x1, y1, tx1, ty1],
+  ] as const) {
+    c.moveTo(x, y);
+    c.lineTo(ix, iy);
+  }
+  c.rect(tx0, ty0, tx1 - tx0, ty1 - ty0);
+  c.strokeStyle = `${specular}45`;
+  c.lineWidth = 0.8;
+  c.stroke();
+}
+
+/** Soft curved reflections that sweep across the whole bar, never per cell. */
+function swooshes(c: Ctx, w: number, h: number, b: number, fh: number, specular: string): void {
+  const top = b,
+    bottom = b + fh;
+  const count = Math.max(1, Math.round(w / (h * 1.35)));
+  const step = (w - 2 * b) / count;
+  for (let i = 0; i < count; i++) {
+    const x = b + step * (i + 0.28),
+      lean = fh * 0.9,
+      width = h * 0.13;
+    c.beginPath();
+    c.moveTo(x, bottom);
+    c.quadraticCurveTo(x + lean * 0.35, top + fh * 0.45, x + lean, top);
+    c.lineTo(x + lean + width, top);
+    c.quadraticCurveTo(x + lean * 0.35 + width, top + fh * 0.5, x + width * 0.6, bottom);
+    c.closePath();
+    const band = c.createLinearGradient(x, 0, x + lean + width, 0);
+    band.addColorStop(0, `${specular}00`);
+    band.addColorStop(0.5, `${specular}2e`);
+    band.addColorStop(1, `${specular}0a`);
+    c.fillStyle = band;
+    c.fill();
+    c.beginPath();
+    c.moveTo(x + width * 1.6, bottom - fh * 0.05);
+    c.quadraticCurveTo(x + lean * 0.4 + width * 1.6, top + fh * 0.5, x + lean + width * 1.9, top);
+    c.strokeStyle = `${specular}3a`;
+    c.lineWidth = 0.9;
+    c.stroke();
+  }
+}
+
+function vertical(c: Ctx, y0: number, y1: number, from: string, to: string): CanvasGradient {
+  const gradient = c.createLinearGradient(0, y0, 0, y1);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  return gradient;
+}
+
+function polygon(c: Ctx, points: readonly (readonly number[])[]): void {
+  c.beginPath();
+  points.forEach(([x = 0, y = 0], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+}
+
+function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+}
+
+export function mix(from: string, to: string, amount: number): string {
   return (
     '#' +
     [1, 3, 5]

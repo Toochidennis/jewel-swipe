@@ -7,7 +7,9 @@ import type { DebugWindow } from './helpers';
 
 type Frame = { ms: number; positions: { id: number; x: number; y: number }[]; png: string };
 
-test('glass has a transmissive flat core, cut corners and hairline cell gaps', async ({ page }) => {
+test('jewel glass: lit bevels, a face glowing from inside, rounded corners, one body', async ({
+  page,
+}) => {
   await open(page);
   const pixels = await page.evaluate(async () => {
     const modulePath = '/src/art/glass.ts';
@@ -21,37 +23,33 @@ test('glass has a transmissive flat core, cut corners and hairline cell gaps', a
       glassGem(c, 320, 80, palette);
       const pixel = (x: number, y: number) => [...c.getImageData(x, y, 1, 1).data];
       return {
-        centre: pixel(160, 40),
-        quarter: pixel(80, 40),
-        rim: pixel(160, 3),
-        side: pixel(2, 40),
-        corner: pixel(2, 2),
-        upper: pixel(160, 17),
-        lower: pixel(160, 63),
-        innerRim: pixel(160, 8),
+        corner: pixel(1, 1),
+        topBevel: pixel(160, 6),
+        bottomBevel: pixel(160, 74),
+        rightBevel: pixel(315, 40),
+        centre: pixel(160, 44),
+        faceEdge: pixel(20, 44),
+        innerRim: pixel(160, 13),
+        seams: [79, 80, 81, 159, 160, 161, 239, 240, 241].map((x) => pixel(x, 52)),
       };
     });
   });
+  const light = (rgba: number[]) => rgba.slice(0, 3).reduce((a, b) => a + b, 0);
   for (const p of pixels) {
-    for (const core of [p.centre, p.quarter]) {
-      expect(required(core[3])).toBeGreaterThanOrEqual(198);
-      expect(required(core[3])).toBeLessThanOrEqual(217);
-    }
-    expect(required(p.rim[3])).toBeGreaterThan(240);
-    expect(required(p.side[3])).toBeGreaterThan(240);
-    expect(required(p.corner[3])).toBeLessThan(20);
-    const brightness = (rgba: number[]) => Math.max(...rgba.slice(0, 3));
-    expect(brightness(p.upper), 'no dark top band').toBeGreaterThan(brightness(p.centre));
-    expect(brightness(p.lower), 'core is darker than lower face').toBeGreaterThan(
-      brightness(p.centre),
+    expect(required(p.corner[3]), 'rounded, cut-free corner').toBeLessThan(60);
+    expect(required(p.centre[3])).toBe(255);
+    expect(light(p.topBevel), 'top bevel catches the light').toBeGreaterThan(light(p.bottomBevel));
+    expect(light(p.centre), 'face glows from inside').toBeGreaterThan(light(p.rightBevel));
+    expect(light(p.centre), 'glow is brightest at the core').toBeGreaterThan(light(p.faceEdge));
+    expect(Math.max(...required(p.innerRim).slice(0, 3)), 'luminous inner rim').toBeGreaterThan(
+      200,
     );
-    expect(brightness(p.innerRim), 'luminous inner fresnel').toBeGreaterThan(230);
+    // No per-cell tiling: the face is continuous across cell boundaries.
+    for (let i = 0; i < 9; i += 3) {
+      const [a, b, c] = [p.seams[i], p.seams[i + 1], p.seams[i + 2]].map((x) => light(required(x)));
+      expect(Math.abs(required(b) - (required(a) + required(c)) / 2)).toBeLessThan(24);
+    }
   }
-  const yellow = required(pixels[2]);
-  expect(required(yellow.upper[0])).toBeGreaterThan(235);
-  expect(required(yellow.upper[1])).toBeGreaterThan(170);
-  const red = required(pixels[1]);
-  expect(required(red.upper[0])).toBeGreaterThan(235);
 });
 
 // Validate a supported stack whose post-clear phase has bars entering on different

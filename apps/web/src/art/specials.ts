@@ -273,6 +273,132 @@ export function etchGlyph(
   c.restore();
 }
 
+const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
+
+/**
+ * A special is a jewel set into the glass: a coloured aura inside the face, a
+ * metal bezel around a dark well, and a faceted round stone in the type's
+ * colour with its symbol engraved on top. `size` is the stone's diameter.
+ */
+export function paintSpecial(
+  c: CanvasRenderingContext2D,
+  kind: SpecialKind,
+  x: number,
+  y: number,
+  size: number,
+  auraWidth: number,
+): void {
+  const color = hex(SPECIAL_ART[kind].color);
+  const r = size / 2;
+  c.save();
+  // Aura: the stone lights the glass around it.
+  c.globalCompositeOperation = 'lighter';
+  c.save();
+  c.translate(x, y);
+  c.scale(Math.max(auraWidth / 2, r * 1.6), r * 1.6);
+  const aura = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  aura.addColorStop(0, `${color}90`);
+  aura.addColorStop(0.45, `${color}38`);
+  aura.addColorStop(1, `${color}00`);
+  c.fillStyle = aura;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+  c.globalCompositeOperation = 'source-over';
+  // Bezel: a bright metal ring with a dark inner lip.
+  c.beginPath();
+  c.arc(x, y + r * 0.06, r * 1.16, 0, Math.PI * 2);
+  c.fillStyle = '#0a0420a0';
+  c.fill();
+  const metal = c.createLinearGradient(x - r, y - r, x + r, y + r);
+  metal.addColorStop(0, '#ffffff');
+  metal.addColorStop(0.3, '#ffeeb0');
+  metal.addColorStop(0.62, '#d9a93a');
+  metal.addColorStop(1, '#fff6d6');
+  c.beginPath();
+  c.arc(x, y, r * 1.08, 0, Math.PI * 2);
+  c.fillStyle = metal;
+  c.fill();
+  c.beginPath();
+  c.arc(x, y, r * 0.98, 0, Math.PI * 2);
+  c.fillStyle = '#1a0c33';
+  c.fill();
+  // Stone: an octagonal brilliant, lit from the top-left, glowing from its core.
+  const corners = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    return [x + Math.cos(a) * r * 0.93, y + Math.sin(a) * r * 0.93] as const;
+  });
+  c.beginPath();
+  corners.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+  c.closePath();
+  const body = c.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.05, x, y, r);
+  body.addColorStop(0, '#ffffff');
+  body.addColorStop(0.22, color);
+  body.addColorStop(0.75, saturate(color));
+  body.addColorStop(1, darken(saturate(color), 0.22));
+  c.fillStyle = body;
+  c.fill();
+  // Crown facets alternate light and shade around a lit table.
+  corners.forEach(([px, py], i) => {
+    const [qx, qy] = corners[(i + 1) % 8] ?? corners[0] ?? [x, y];
+    c.beginPath();
+    c.moveTo(px, py);
+    c.lineTo(qx, qy);
+    c.lineTo(x + (qx - x) * 0.5, y + (qy - y) * 0.5);
+    c.lineTo(x + (px - x) * 0.5, y + (py - y) * 0.5);
+    c.closePath();
+    c.fillStyle = i % 2 ? '#ffffff40' : '#00000022';
+    if (i >= 4 && i <= 6) c.fillStyle = i % 2 ? '#ffffff20' : '#00000030';
+    c.fill();
+  });
+  c.beginPath();
+  corners.forEach(([px, py], i) => {
+    const tx = x + (px - x) * 0.5,
+      ty = y + (py - y) * 0.5;
+    if (i) c.lineTo(tx, ty);
+    else c.moveTo(tx, ty);
+  });
+  c.closePath();
+  c.strokeStyle = '#ffffff60';
+  c.lineWidth = Math.max(0.6, size * 0.018);
+  c.stroke();
+  // Specular stars on the crown.
+  c.beginPath();
+  c.ellipse(x - r * 0.42, y - r * 0.48, r * 0.2, r * 0.11, -0.6, 0, Math.PI * 2);
+  c.fillStyle = '#ffffffe8';
+  c.fill();
+  c.restore();
+}
+
+/** Pushes a pastel type colour toward its pure hue so the stone stays vivid. */
+function saturate(color: string): string {
+  const channels = [1, 3, 5].map((o) => parseInt(color.slice(o, o + 2), 16));
+  const max = Math.max(...channels),
+    min = Math.min(...channels);
+  return (
+    '#' +
+    channels
+      .map((v) =>
+        Math.round(max === min ? v : ((v - min) / (max - min)) * max * 0.92 + 8)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+function darken(color: string, amount: number): string {
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((o) =>
+        Math.round(parseInt(color.slice(o, o + 2), 16) * (1 - amount))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
 /** Lazy composites reuse the approved glass pixels, without per-cell seams or overlays. */
 export function specialTexture(
   scene: Phaser.Scene,
@@ -293,23 +419,21 @@ export function specialTexture(
   c.scale(density, density);
   c.drawImage(source, 0, 0, width, height);
   const bounty = bar.special === 'bounty';
+  const x = width / 2 - (bounty ? (preview ? 12 : 20) : 0),
+    y = height / 2;
+  paintSpecial(c, bar.special, x, y, preview ? 24 : 46, width * 0.8);
   // NEXT glyphs are small on phones: etch them larger and heavier so thin contours still read.
-  etchGlyph(
-    c,
-    bar.special,
-    width / 2 - (bounty ? 13 : 0),
-    height / 2,
-    preview ? 24 : 34,
-    preview ? 1.4 : 1,
-  );
+  etchGlyph(c, bar.special, x, y, preview ? 24 : 30, preview ? 1.4 : 1.15);
   if (bounty) {
-    c.font = `bold ${preview ? 19 : 23}px sans-serif`;
+    c.font = `800 ${preview ? 19 : 25}px Manrope Variable, sans-serif`;
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    c.fillStyle = '#071127';
-    c.fillText(String(bountyValue(bar.bountyAge ?? 0)), width / 2 + 6, height / 2 + 1);
+    const value = String(bountyValue(bar.bountyAge ?? 0));
+    c.lineWidth = preview ? 3 : 4;
+    c.strokeStyle = '#1a0c33';
+    c.strokeText(value, x + (preview ? 15 : 31), height / 2 + 1);
     c.fillStyle = '#fff2bc';
-    c.fillText(String(bountyValue(bar.bountyAge ?? 0)), width / 2 + 5, height / 2);
+    c.fillText(value, x + (preview ? 15 : 31), height / 2 + 1);
   }
   texture.refresh();
   return key;

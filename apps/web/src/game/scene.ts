@@ -6,6 +6,7 @@ import { bakeTextures } from '../art/textures';
 import { PointerController } from '../input/pointer';
 import { KeyboardController } from '../input/keyboard';
 import { TIMING, playbackBudget } from '../fx/timing';
+import { SHIMMER_EVERY_MS, shimmer, specialOf } from '../fx/gem-life';
 import { BarSelection } from './selection';
 import { CELL, drawPreview, jewel } from './jewels';
 import type { GameSession, SessionResult } from './session';
@@ -73,6 +74,7 @@ export class PlayScene extends Phaser.Scene {
   private sampleIndex = 0;
   private sampleTotal = 0;
   private slowMs = 0;
+  private shimmerMs = 0;
   autoReduced = false;
   fps(): number {
     return this.samples.length ? (1000 * this.samples.length) / this.sampleTotal : 0;
@@ -97,6 +99,27 @@ export class PlayScene extends Phaser.Scene {
     this.sampleIndex = (this.sampleIndex + 1) % 120;
     this.slowMs = delta > 20 ? this.slowMs + delta : 0;
     if (this.slowMs > TIMING.normal.demoteAfter) this.autoReduced = true;
+    this.shimmerMs += delta;
+    if (this.shimmerMs >= SHIMMER_EVERY_MS) {
+      this.shimmerMs = 0;
+      this.shimmerSpecials();
+    }
+  }
+  /** Set stones catch the light in turn, so a special is visible before it is cleared. */
+  private shimmerSpecials(): void {
+    const prefs = this.shell.preferences.value;
+    if (
+      this.captureTarget ||
+      this.autoReduced ||
+      prefs.effects === 'reduced' ||
+      prefs.animation === 'reduced' ||
+      this.session.state.phase === 'GAME_OVER'
+    )
+      return;
+    let order = 0;
+    for (const sprite of this.bars.values())
+      if (sprite.active && specialOf(sprite.texture.key))
+        shimmer(this, this.board, sprite, order++ * 180);
   }
   lastEvents: readonly GameEvent[] = [];
   displayedPreview: RowDefinition | null = null;
