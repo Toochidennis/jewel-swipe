@@ -24,17 +24,14 @@ export const SWEEP: Record<SpecialKind, Sweep> = {
   guardian: 'down',
 };
 
-/** 0..1: when the wave reaches `at` (0 = at once, 1 = last). */
+const REACH = Math.hypot(BOARD.w, BOARD.h);
+
+/** 0..1: how far along its path the wave front must travel to reach `at`. */
 export function arrival(sweep: Sweep, origin: LightPoint, at: LightPoint): number {
-  const far = Math.max(
-    ...[
-      [0, 0],
-      [BOARD.w, 0],
-      [0, BOARD.h],
-      [BOARD.w, BOARD.h],
-    ].map(([x = 0, y = 0]) => Math.hypot(x - origin.x, y - origin.y)),
+  const radial = Math.min(
+    1,
+    Math.max(0, (Math.hypot(at.x - origin.x, at.y - origin.y) - 12) / REACH),
   );
-  const radial = Math.min(1, Math.hypot(at.x - origin.x, at.y - origin.y) / far);
   if (sweep === 'radial') return radial;
   if (sweep === 'implode') return 1 - radial;
   if (sweep === 'across') return Math.min(1, Math.max(0, at.x / BOARD.w));
@@ -57,6 +54,9 @@ export class SpecialBursts {
   private readonly live = new Set<Phaser.GameObjects.GameObject>();
   private jolt: { k: number } | null = null;
   private readonly timers = new Set<Phaser.Time.TimerEvent>();
+  /** Progress clocks behind drawn effects; killed with the turn (Graphics have no tween). */
+  private readonly clocks = new Set<{ p: number }>();
+  private waveUntil = 0;
   private shift = { x: 0, y: 0 };
   constructor(
     private readonly scene: Phaser.Scene,
@@ -268,7 +268,12 @@ export class SpecialBursts {
     const travel = d * 1.25;
     const strength = depth === 1 ? 1 : 0.6;
     const centre = { x: BOARD.w / 2, y: BOARD.h / 2 };
-    if (!reduced) {
+    // Specials in one wave fire together: the first owns the flash, edge and glints,
+    // the rest add only their fronts, so washes never stack over the board.
+    const now = this.scene.time.now;
+    const lead = now >= this.waveUntil;
+    if (lead) this.waveUntil = now + travel;
+    if (!reduced && lead) {
       this.flare(
         'dot',
         centre,
@@ -282,9 +287,8 @@ export class SpecialBursts {
     // The wave front.
     if (sweep === 'radial' || sweep === 'implode') {
       // A crisp, drawn front (a scaled ring texture blurs at board size).
-      const reach = Math.hypot(BOARD.w, BOARD.h);
       this.front(origin, color, travel, strength, (p) =>
-        sweep === 'radial' ? 12 + p * reach : reach * (1 - p) + 12,
+        sweep === 'radial' ? 12 + p * REACH : REACH * (1 - p) + 12,
       );
     } else {
       const across = sweep === 'across';
@@ -309,10 +313,11 @@ export class SpecialBursts {
       });
     }
     // Each jewel lights up as the front passes.
-    const glints = reduced ? jewels.slice(0, 8) : jewels;
+    const glints = !lead ? [] : reduced ? jewels.slice(0, 8) : jewels;
     glints.forEach((at, i) => {
       const tint = kind === 'prism' ? (SPECTRUM[i % SPECTRUM.length] ?? color) : color;
-      const delay = arrival(sweep, origin, at) * travel;
+      // Every front eases out (Sine), so invert the easing to glint as the front arrives.
+      const delay = ((Math.asin(arrival(sweep, origin, at)) * 2) / Math.PI) * travel;
       this.flare(
         'dot',
         at,
@@ -346,6 +351,7 @@ export class SpecialBursts {
     this.board.add(g);
     this.live.add(g);
     const clock = { p: 0 };
+    this.clocks.add(clock);
     this.scene.tweens.add({
       targets: clock,
       p: 1,
@@ -364,6 +370,7 @@ export class SpecialBursts {
           g.lineStyle(width, c, alpha * fade).strokeCircle(at.x, at.y, Math.max(1, r - lag));
       },
       onComplete: () => {
+        this.clocks.delete(clock);
         this.live.delete(g);
         g.destroy();
       },
@@ -376,6 +383,7 @@ export class SpecialBursts {
     this.board.add(g);
     this.live.add(g);
     const clock = { p: 0 };
+    this.clocks.add(clock);
     this.scene.tweens.add({
       targets: clock,
       p: 1,
@@ -391,6 +399,7 @@ export class SpecialBursts {
           g.lineStyle(width, color, alpha * fade).strokeRect(0, 0, BOARD.w, BOARD.h);
       },
       onComplete: () => {
+        this.clocks.delete(clock);
         this.live.delete(g);
         g.destroy();
       },
@@ -555,6 +564,7 @@ export class SpecialBursts {
     this.board.add(g);
     this.live.add(g);
     const clock = { p: 0 };
+    this.clocks.add(clock);
     this.scene.tweens.add({
       targets: clock,
       p: 1,
@@ -580,6 +590,7 @@ export class SpecialBursts {
         }
       },
       onComplete: () => {
+        this.clocks.delete(clock);
         this.live.delete(g);
         g.destroy();
       },
@@ -645,6 +656,9 @@ export class SpecialBursts {
     this.settle();
     for (const timer of this.timers) timer.remove(false);
     this.timers.clear();
+    for (const clock of this.clocks) this.scene.tweens.killTweensOf(clock);
+    this.clocks.clear();
+    this.waveUntil = 0;
     this.freeze(false);
     for (const e of this.all) e.killAll();
     for (const item of this.live) {

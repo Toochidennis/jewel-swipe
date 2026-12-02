@@ -106,15 +106,21 @@ export function glassGem(output: Ctx, w: number, h: number, palette: Palette): v
       [x0 + fh * 1.1 + span, b],
       [x0 + span * 0.9, h - b],
     ]);
-    c.fillStyle = `${specular}${alpha}`;
+    // Soft edges: the plane fades in and out across its width, so it never draws a line.
+    const soft = c.createLinearGradient(x0, 0, x0 + span + fh * 0.5, 0);
+    soft.addColorStop(0, `${specular}00`);
+    soft.addColorStop(0.5, `${specular}${alpha}`);
+    soft.addColorStop(1, `${specular}00`);
+    c.fillStyle = soft;
     c.fill();
   };
   // One broad plane per ~1.5 cells, so long bars keep the same rhythm without tiling.
   const count = Math.max(1, Math.round(w / (h * 1.5)));
   for (let i = 0; i < count; i++) {
     const x0 = b + ((w - 2 * b) * (i + 0.15)) / count;
-    plane(x0, fh * 0.9, '22');
-    plane(x0 + fh * 0.25, fh * 0.35, '1c');
+    plane(x0, fh * 0.9, '30');
+    // Squares keep one clean plane; a second band would read as a cut facet.
+    if (w > h * 1.01) plane(x0 + fh * 0.25, fh * 0.35, '24');
   }
   c.restore();
   polygon(c, face);

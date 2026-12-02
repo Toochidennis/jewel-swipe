@@ -55,6 +55,7 @@ function fakeScene() {
       killTweensOf: vi.fn(),
     },
     time: {
+      now: 0,
       delayedCall: (_ms: number, callback: () => void) => {
         delayed.push(callback);
         const timer = { remove: vi.fn() };
@@ -281,5 +282,18 @@ describe('special particle layers', () => {
       false,
       1,
     );
+  });
+  it('specials in one wave share a single flash, and clear() stops every drawn clock', () => {
+    const f = fakeScene();
+    const bursts = new SpecialBursts(f.scene, f.board);
+    const jewels = [{ x: 40, y: 40 }];
+    bursts.boardWave('nova', { x: 320, y: 600 }, 0xff86c4, jewels, 360, false, 1);
+    const first = f.images.length;
+    bursts.boardWave('spark', { x: 100, y: 600 }, 0xffdb69, jewels, 360, false, 2);
+    // The follower adds only its drawn front: no flash, edge or glints.
+    expect(f.images.length).toBe(first);
+    bursts.clear();
+    const kill = vi.mocked(f.scene.tweens.killTweensOf);
+    expect(kill.mock.calls.filter(([target]) => 'p' in (target as object))).toHaveLength(3);
   });
 });
