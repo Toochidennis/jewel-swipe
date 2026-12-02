@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type * as Phaser from 'phaser';
-import { SpecialBursts } from '../src/fx/special-bursts';
+import { SWEEP, SpecialBursts, arrival } from '../src/fx/special-bursts';
 
 type Fn = ReturnType<typeof vi.fn>;
 function fakeScene() {
@@ -18,6 +18,8 @@ function fakeScene() {
     moveTo: vi.fn(() => graphics),
     lineTo: vi.fn(() => graphics),
     strokePath: vi.fn(() => graphics),
+    strokeRect: vi.fn(() => graphics),
+    strokeCircle: vi.fn(() => graphics),
     destroy: vi.fn(),
   };
   const scene = {
@@ -198,5 +200,86 @@ describe('special particle layers', () => {
     bursts.destroy();
     // The fired timer left the set; the other eleven were removed without firing.
     expect(f.timers.filter((t) => t.remove.mock.calls.length)).toHaveLength(11);
+  });
+  it('the board wave reaches each jewel in the direction of its special', () => {
+    const origin = { x: 320, y: 600 };
+    const near = { x: 320, y: 520 },
+      far = { x: 40, y: 40 };
+    expect(arrival('radial', origin, near)).toBeLessThan(arrival('radial', origin, far));
+    expect(arrival('implode', origin, near)).toBeGreaterThan(arrival('implode', origin, far));
+    expect(arrival('across', origin, { x: 0, y: 0 })).toBe(0);
+    expect(arrival('across', origin, { x: 640, y: 0 })).toBe(1);
+    expect(arrival('up', origin, { x: 0, y: 600 })).toBe(0);
+    expect(arrival('up', origin, { x: 0, y: 0 })).toBe(1);
+    expect(arrival('down', origin, { x: 0, y: 800 })).toBe(1);
+    expect(new Set(Object.values(SWEEP))).toEqual(
+      new Set(['radial', 'implode', 'across', 'up', 'down']),
+    );
+  });
+  it('the whole board answers: flash, edge glow, front, and a glint on every jewel', () => {
+    const f = fakeScene();
+    const jewels = [
+      { x: 40, y: 40 },
+      { x: 600, y: 760 },
+      { x: 320, y: 400 },
+    ];
+    const bursts = new SpecialBursts(f.scene, f.board);
+    bursts.boardWave('nova', { x: 320, y: 600 }, 0xff86c4, jewels, 360, false, 1);
+    // flash + 2 sprites per jewel; the edge and the circular front are drawn
+    expect(f.images).toHaveLength(1 + jewels.length * 2);
+    for (const t of f.tweens.filter((t) => t.onUpdate)) {
+      t.onUpdate?.();
+      t.onComplete?.();
+    }
+    expect(f.graphics.strokeRect).toHaveBeenCalled();
+    expect(f.graphics.strokeCircle).toHaveBeenCalled();
+    // Sweeping kinds move a straight front; reduced keeps the front, drops the flash and edge.
+    const g = fakeScene();
+    new SpecialBursts(g.scene, g.board).boardWave(
+      'comet',
+      { x: 0, y: 200 },
+      0xb3adff,
+      jewels,
+      360,
+      true,
+      2,
+    );
+    expect(g.images).toHaveLength(1 + jewels.length * 2);
+    new SpecialBursts(g.scene, g.board).boardWave(
+      'beam',
+      { x: 0, y: 600 },
+      0x72dfff,
+      [],
+      360,
+      true,
+      1,
+    );
+    new SpecialBursts(g.scene, g.board).boardWave(
+      'guardian',
+      { x: 0, y: 40 },
+      0x8fe8ff,
+      [],
+      360,
+      true,
+      1,
+    );
+    new SpecialBursts(g.scene, g.board).boardWave(
+      'magnet',
+      { x: 0, y: 40 },
+      0xff9bc1,
+      [],
+      360,
+      true,
+      1,
+    );
+    new SpecialBursts(g.scene, g.board).boardWave(
+      'prism',
+      { x: 0, y: 40 },
+      0xc7b1ff,
+      jewels,
+      360,
+      false,
+      1,
+    );
   });
 });

@@ -16,6 +16,7 @@ vi.mock('../src/fx/special-bursts', () => ({
     bonus = vi.fn();
     magnet = vi.fn();
     guardian = vi.fn();
+    boardWave = vi.fn();
     freeze = vi.fn();
     clear = vi.fn();
     destroy = vi.fn();

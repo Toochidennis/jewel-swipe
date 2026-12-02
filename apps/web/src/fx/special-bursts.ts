@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import type { SpecialKind } from '@prismline/game-contracts';
 import type { LightPoint } from './special-effects';
 
 type Emitter = Phaser.GameObjects.Particles.ParticleEmitter;
@@ -6,6 +7,40 @@ type Image = Phaser.GameObjects.Image;
 const CELL = 80;
 /** Refraction spectrum, red to violet (matches the Prism light). */
 const SPECTRUM = [0xff5a6e, 0xffad47, 0xfff26b, 0x6bff9e, 0x5ab8ff, 0xb57bff] as const;
+const BOARD = { w: 640, h: 800 };
+
+/** How each special's wave crosses the whole board. */
+export type Sweep = 'radial' | 'implode' | 'across' | 'up' | 'down';
+export const SWEEP: Record<SpecialKind, Sweep> = {
+  spark: 'radial',
+  surge: 'radial',
+  bounty: 'radial',
+  nova: 'radial',
+  prism: 'radial',
+  beam: 'up',
+  drill: 'up',
+  comet: 'across',
+  magnet: 'implode',
+  guardian: 'down',
+};
+
+/** 0..1: when the wave reaches `at` (0 = at once, 1 = last). */
+export function arrival(sweep: Sweep, origin: LightPoint, at: LightPoint): number {
+  const far = Math.max(
+    ...[
+      [0, 0],
+      [BOARD.w, 0],
+      [0, BOARD.h],
+      [BOARD.w, BOARD.h],
+    ].map(([x = 0, y = 0]) => Math.hypot(x - origin.x, y - origin.y)),
+  );
+  const radial = Math.min(1, Math.hypot(at.x - origin.x, at.y - origin.y) / far);
+  if (sweep === 'radial') return radial;
+  if (sweep === 'implode') return 1 - radial;
+  if (sweep === 'across') return Math.min(1, Math.max(0, at.x / BOARD.w));
+  if (sweep === 'up') return Math.min(1, Math.max(0, (origin.y - at.y) / Math.max(CELL, origin.y)));
+  return Math.min(1, Math.max(0, at.y / BOARD.h));
+}
 
 /**
  * Particle and sprite layers that give each special its own physical signature on top
@@ -213,6 +248,153 @@ export class SpecialBursts {
     if (this.jolt) this.scene.tweens.killTweensOf(this.jolt);
     this.jolt = null;
     this.offset(0, 0);
+  }
+
+  /**
+   * The whole board answers a special: a short coloured flash, a glowing board edge,
+   * a wave front crossing the board in the special's own direction, and every jewel
+   * catching the light as the front reaches it. A chained (depth-2) special is softer.
+   */
+  boardWave(
+    kind: SpecialKind,
+    origin: LightPoint,
+    color: number,
+    jewels: readonly LightPoint[],
+    d: number,
+    reduced: boolean,
+    depth: 1 | 2,
+  ): void {
+    const sweep = SWEEP[kind];
+    const travel = d * 1.25;
+    const strength = depth === 1 ? 1 : 0.6;
+    const centre = { x: BOARD.w / 2, y: BOARD.h / 2 };
+    if (!reduced) {
+      this.flare(
+        'dot',
+        centre,
+        color,
+        { sx: 22, sy: 26, alpha: 0.34 * strength },
+        { sx: 26, sy: 30 },
+        d,
+      );
+      this.edge(color, travel * 1.3, strength);
+    }
+    // The wave front.
+    if (sweep === 'radial' || sweep === 'implode') {
+      // A crisp, drawn front (a scaled ring texture blurs at board size).
+      const reach = Math.hypot(BOARD.w, BOARD.h);
+      this.front(origin, color, travel, strength, (p) =>
+        sweep === 'radial' ? 12 + p * reach : reach * (1 - p) + 12,
+      );
+    } else {
+      const across = sweep === 'across';
+      const start = across
+        ? { x: 0, y: centre.y }
+        : { x: centre.x, y: sweep === 'up' ? origin.y : 0 };
+      const front = this.flare(
+        'dot',
+        start,
+        color,
+        across
+          ? { sx: 1.4, sy: BOARD.h / 40, alpha: 0.8 * strength }
+          : { sx: BOARD.w / 40, sy: 1.4, alpha: 0.8 * strength },
+        across ? { sx: 1.4, sy: BOARD.h / 40 } : { sx: BOARD.w / 40, sy: 1.4 },
+        travel,
+      );
+      this.scene.tweens.add({
+        targets: front,
+        ...(across ? { x: BOARD.w } : { y: sweep === 'up' ? 0 : BOARD.h }),
+        duration: travel,
+        ease: 'Sine.easeOut',
+      });
+    }
+    // Each jewel lights up as the front passes.
+    const glints = reduced ? jewels.slice(0, 8) : jewels;
+    glints.forEach((at, i) => {
+      const tint = kind === 'prism' ? (SPECTRUM[i % SPECTRUM.length] ?? color) : color;
+      const delay = arrival(sweep, origin, at) * travel;
+      this.flare(
+        'dot',
+        at,
+        tint,
+        { sx: 0.5, sy: 0.4, alpha: 0.75 * strength },
+        { sx: 1.5, sy: 1 },
+        d * 0.9,
+        delay,
+      );
+      this.flare(
+        'glint',
+        { x: at.x - 18, y: at.y - 14 },
+        0xffffff,
+        { sx: 0.05, sy: 0.05, alpha: strength },
+        { sx: 0.4, sy: 0.4 },
+        d * 0.8,
+        delay,
+      );
+    });
+  }
+
+  /** An expanding (or collapsing) circular front with a soft trailing glow. */
+  private front(
+    at: LightPoint,
+    color: number,
+    duration: number,
+    strength: number,
+    radius: (p: number) => number,
+  ): void {
+    const g = this.scene.add.graphics().setBlendMode('SCREEN');
+    this.board.add(g);
+    this.live.add(g);
+    const clock = { p: 0 };
+    this.scene.tweens.add({
+      targets: clock,
+      p: 1,
+      duration,
+      ease: 'Sine.easeOut',
+      onUpdate: () => {
+        g.clear();
+        const r = radius(clock.p),
+          fade = (1 - clock.p * 0.7) * strength;
+        for (const [width, c, alpha, lag] of [
+          [34, color, 0.12, 22],
+          [14, color, 0.35, 8],
+          [5, color, 0.8, 0],
+          [2, 0xffffff, 0.9, 0],
+        ] as const)
+          g.lineStyle(width, c, alpha * fade).strokeCircle(at.x, at.y, Math.max(1, r - lag));
+      },
+      onComplete: () => {
+        this.live.delete(g);
+        g.destroy();
+      },
+    });
+  }
+
+  /** A glowing frame around the board that fades out. */
+  private edge(color: number, duration: number, strength: number): void {
+    const g = this.scene.add.graphics().setBlendMode('SCREEN');
+    this.board.add(g);
+    this.live.add(g);
+    const clock = { p: 0 };
+    this.scene.tweens.add({
+      targets: clock,
+      p: 1,
+      duration,
+      onUpdate: () => {
+        g.clear();
+        const fade = (1 - clock.p) * strength;
+        for (const [width, alpha] of [
+          [26, 0.18],
+          [12, 0.4],
+          [4, 0.9],
+        ] as const)
+          g.lineStyle(width, color, alpha * fade).strokeRect(0, 0, BOARD.w, BOARD.h);
+      },
+      onComplete: () => {
+        this.live.delete(g);
+        g.destroy();
+      },
+    });
   }
 
   /** Beam: a column of light per marked column, with sparks streaming up it. */

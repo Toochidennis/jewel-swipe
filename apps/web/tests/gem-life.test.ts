@@ -61,7 +61,7 @@ describe('living special stones', () => {
   it('ignition layers core, halo, ring and star, all removed when done', () => {
     const { scene, board, images, tweens } = fakeScene();
     const registry = new Set<Phaser.GameObjects.GameObject>();
-    ignite(scene, board, sprite('crystal-0-3-nova-0-960'), 'nova', 384, registry);
+    ignite(scene, board, { x: 200, y: 200 }, 'nova', 384, registry);
     expect(images).toHaveLength(4);
     // Registered, so an interrupted turn can remove them before their tweens complete.
     expect(registry.size).toBe(4);

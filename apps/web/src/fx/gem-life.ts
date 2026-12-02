@@ -68,12 +68,11 @@ export function shimmer(
 export function ignite(
   scene: Phaser.Scene,
   board: Phaser.GameObjects.Container,
-  sprite: Phaser.GameObjects.Image,
+  at: { x: number; y: number },
   kind: SpecialKind,
   duration: number,
   registry: Registry,
 ): void {
-  const at = gemPoint(sprite);
   const color = SPECIAL_ART[kind].color;
   const core = scene.add.image(at.x, at.y, 'dot').setBlendMode('SCREEN').setScale(0.4);
   const halo = scene.add
