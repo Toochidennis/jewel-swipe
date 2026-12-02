@@ -118,7 +118,7 @@ export class PlayScene extends Phaser.Scene {
     if (
       this.captureTarget ||
       this.session.isBusy ||
-      this.chosen.bar ||
+      this.hasSelection ||
       this.autoReduced ||
       prefs.effects === 'reduced' ||
       prefs.animation === 'reduced' ||
