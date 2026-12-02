@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import type { GameEvent, RowDefinition } from '@prismline/game-contracts';
+import type { EffectArea, GameEvent, RowDefinition } from '@prismline/game-contracts';
 import { CELL, jewel } from '../game/jewels';
 import { COLORS } from '../art/textures';
 import { Effects } from '../fx/effects';
@@ -8,6 +8,7 @@ import type { GameShell } from '../game/shell';
 import { specialTexture, SPECIAL_ART } from '../art/specials';
 import { drawTargetFrame, type LightPoint } from '../fx/special-effects';
 import { ignite } from '../fx/gem-life';
+import { SpecialBursts } from '../fx/special-bursts';
 type Values = Record<string, number>;
 export class PlaybackCancelled extends Error {}
 type Tween = (
@@ -19,6 +20,7 @@ type Tween = (
 /** Only combines adjacent transcript instructions. It never derives gameplay destinations. */
 export class Playback {
   private readonly fx: Effects;
+  private readonly bursts: SpecialBursts;
   private generation = 0;
   private readonly temporary = new Set<Phaser.GameObjects.GameObject>();
   private readonly departed = new Map<number, LightPoint>();
@@ -33,13 +35,16 @@ export class Playback {
     private readonly animate: Tween,
   ) {
     this.fx = new Effects(scene, board);
+    this.bursts = new SpecialBursts(scene, board);
   }
   freeze(value: boolean): void {
     this.fx.freeze(value);
+    this.bursts.freeze(value);
   }
   clear(): void {
     this.generation++;
     this.fx.clear();
+    this.bursts.clear();
     for (const item of this.temporary) item.destroy();
     this.temporary.clear();
     this.departed.clear();
@@ -48,6 +53,7 @@ export class Playback {
   destroy(): void {
     this.clear();
     this.fx.destroy();
+    this.bursts.destroy();
   }
   private async tween(
     targets: object | object[],
@@ -397,13 +403,15 @@ export class Playback {
         // The stone flares as its effect begins; overlapped, so turn timing is unchanged.
         const sprite = this.bars.get(event.payload.blockId);
         if (sprite && t !== TIMING.reduced)
-          ignite(this.scene, this.board, sprite, event.payload.kind, t.clear * 1.6);
+          ignite(this.scene, this.board, sprite, event.payload.kind, t.slide * 4);
         break;
       }
       case 'SpecialTargeted': {
         const p = event.payload;
         this.stage = `special-${p.kind}`;
         const targets = p.targetBarIds.map((id) => this.point(id));
+        if (t !== TIMING.reduced)
+          this.specialBurst(p.area, this.point(p.blockId), targets, t, reduced);
         await this.light(
           t,
           (g, progress) =>
@@ -424,6 +432,7 @@ export class Playback {
         this.stage = `special-${p.source}`;
         const origin = p.blockId === null ? { x: 320, y: 340 } : this.point(p.blockId);
         const color = p.source === 'resonance' ? 0xe7b7ff : SPECIAL_ART[p.source].color;
+        if (t !== TIMING.reduced) this.bursts.bonus(p.source, origin, color, t.slide * 3, reduced);
         const title =
           p.source === 'resonance'
             ? 'Resonance combo'
@@ -491,6 +500,13 @@ export class Playback {
       case 'BarsPulled': {
         this.stage = 'special-magnet';
         const p = event.payload;
+        if (t !== TIMING.reduced)
+          this.bursts.magnet(
+            { x: (p.anchorX + 0.5) * CELL, y: (p.row + 0.5) * CELL },
+            SPECIAL_ART.magnet.color,
+            p.moves.length * t.slide * 2,
+            reduced,
+          );
         // The event's move order is significant; no inferred packing or targets.
         for (const move of p.moves) {
           const bar = this.bars.get(move.blockId);
@@ -541,6 +557,14 @@ export class Playback {
       case 'GuardianCharged':
         this.stage = 'special-guardian-charge';
         this.shell.setGuardian(1);
+        if (t !== TIMING.reduced)
+          this.bursts.guardian(
+            this.point(event.payload.blockId),
+            SPECIAL_ART.guardian.color,
+            t.slide * 3,
+            reduced,
+            false,
+          );
         await this.pop(
           'Shield charged',
           this.point(event.payload.blockId),
@@ -552,6 +576,14 @@ export class Playback {
       case 'GuardianSpent':
         this.stage = 'special-guardian-save';
         this.shell.setGuardian(0);
+        if (t !== TIMING.reduced)
+          this.bursts.guardian(
+            { x: 320, y: 40 },
+            SPECIAL_ART.guardian.color,
+            t.slide * 3,
+            reduced,
+            true,
+          );
         await this.light(t, (g, progress) => {
           const gentle = t === TIMING.reduced,
             x = gentle ? 320 : progress * 680;
@@ -634,6 +666,69 @@ export class Playback {
         break;
     }
   }
+  /** The physical layer of a targeted special, matching its transcript geometry. */
+  private specialBurst(
+    area: EffectArea,
+    origin: LightPoint,
+    targets: readonly LightPoint[],
+    t: Timing,
+    reduced: boolean,
+  ): void {
+    const d = t.slide * 3 * SPECIAL_LIGHT_SCALE;
+    const fallback = 'fallback' in area && area.fallback !== null ? targets[0] : undefined;
+    switch (area.shape) {
+      case 'beam':
+        if (fallback)
+          this.bursts.drill([{ from: origin, to: fallback }], SPECIAL_ART.beam.color, d, reduced);
+        else
+          this.bursts.beam(
+            area.columns,
+            origin.y,
+            area.rows.length ? (Math.min(...area.rows) + 0.5) * CELL : origin.y - CELL,
+            SPECIAL_ART.beam.color,
+            d,
+            reduced,
+          );
+        break;
+      case 'box':
+        this.bursts.nova(
+          { x: (area.xFrom + area.xTo + 1) * 40, y: (area.yFrom + area.yTo + 1) * 40 },
+          (area.xTo - area.xFrom + 1) * CELL,
+          (area.yTo - area.yFrom + 1) * CELL,
+          SPECIAL_ART.nova.color,
+          d,
+          reduced,
+          t.shake,
+        );
+        break;
+      case 'row':
+        if (area.row !== null)
+          this.bursts.comet((area.row + 0.5) * CELL, SPECIAL_ART.comet.color, d, reduced);
+        break;
+      case 'drill':
+        this.bursts.drill(
+          fallback
+            ? [{ from: origin, to: fallback }]
+            : area.hits.flatMap((hit) =>
+                hit.row === null
+                  ? []
+                  : [
+                      {
+                        from: { x: (hit.column + 0.5) * CELL, y: origin.y },
+                        to: { x: (hit.column + 0.5) * CELL, y: (hit.row + 0.5) * CELL },
+                      },
+                    ],
+              ),
+          SPECIAL_ART.drill.color,
+          d,
+          reduced,
+        );
+        break;
+      case 'style':
+        this.bursts.prism(origin, targets, d, reduced);
+        break;
+    }
+  }
   private point(id: number): LightPoint {
     const bar = this.bars.get(id);
     return bar
@@ -648,7 +743,7 @@ export class Playback {
     draw: (g: Phaser.GameObjects.Graphics, p: number) => void,
     scale = 1,
   ): Promise<void> {
-    const g = this.scene.add.graphics().setBlendMode('ADD').setDepth(12);
+    const g = this.scene.add.graphics().setBlendMode('SCREEN').setDepth(12);
     this.temporary.add(g);
     const clock = { p: 0 };
     const update = () => draw(g, clock.p);

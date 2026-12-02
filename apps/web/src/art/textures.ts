@@ -194,9 +194,28 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
       c.lineWidth = 1;
       c.stroke();
     });
-  for (const key of ['shard', 'dot', 'ring', 'glint'])
+  for (const key of ['shard', 'dot', 'ring', 'glint', 'coin'])
     canvas(key, 64, 64, (c) => {
-      if (key === 'dot') {
+      if (key === 'coin') {
+        // A gold coin for the Bounty fountain: rim, face and one highlight.
+        const face = c.createRadialGradient(24, 22, 2, 32, 32, 30);
+        face.addColorStop(0, '#fff8d0');
+        face.addColorStop(0.45, '#ffd24a');
+        face.addColorStop(1, '#b07a10');
+        c.fillStyle = '#7a4f06';
+        c.beginPath();
+        c.arc(32, 32, 30, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = face;
+        c.beginPath();
+        c.arc(32, 32, 26, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#fff3b8';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(32, 32, 18, 0, Math.PI * 2);
+        c.stroke();
+      } else if (key === 'dot') {
         const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
         g.addColorStop(0, '#fff');
         g.addColorStop(0.25, '#ffffff80');

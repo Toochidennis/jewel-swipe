@@ -9,6 +9,21 @@ vi.mock('../src/art/textures', async (original) => ({
   bakeTextures: vi.fn(),
 }));
 
+vi.mock('../src/fx/special-bursts', () => ({
+  SpecialBursts: class {
+    nova = vi.fn();
+    beam = vi.fn();
+    comet = vi.fn();
+    drill = vi.fn();
+    prism = vi.fn();
+    bonus = vi.fn();
+    magnet = vi.fn();
+    guardian = vi.fn();
+    freeze = vi.fn();
+    clear = vi.fn();
+    destroy = vi.fn();
+  },
+}));
 vi.mock('../src/fx/effects', () => ({
   Effects: class {
     clear = vi.fn();
