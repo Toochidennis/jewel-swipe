@@ -50,4 +50,22 @@ The owner rejected the look: the blocks did not read as smooth glass, and the sp
 - The grid shows through the board less than before.
 - No 320×568 captures of the new look yet.
 
+## Round g5r17 — owner feedback (2026-12-02, second pass)
+The owner reviewed g5r16 on localhost: "not bad, but still not there". The jewels still looked poor and should be pure and glassy, with no cube-like marks; the owner asked for the recording to be examined closely. Special animations should show across the whole board.
+
+| Change | Commit |
+|---|---|
+| Jewel cut rebuilt from close-up reference frames: bright outer lip, dark outline, solid bevels in a hue-shifted rim colour, corner mitre facets (white top-left), an octagonal pane of pure colour glowing at its centre, soft light planes. The square table cut is removed. | `e41057a` |
+| Board-wide answer to every special: a coloured flash, a glowing board edge, a wave front in the special's own direction, and a glint on each jewel as the front reaches it; chained specials are softer | `e41057a` |
+| Fix: the ignition flare and the board wave looked up the activated bar's sprite, which `RowsCleared` has already removed, so neither ever played. They now use the replayed position. | `e41057a` |
+| Review follow-ups: soft-edged light planes, one flash per wave batch, glint timing matched to the eased front, drawn clocks cleared on interrupt | follow-up commit |
+
+**Evidence:**
+- web unit tests 99/99.
+- e2e (`specials`, `glass`, `reduced-motion` and `gameplay` specs, phone and desktop) on `e41057a`: 61/61 passed. Single clear took 1021 ms on phone and 988 ms on desktop.
+- Opus adversarial review: PASS with no blockers. Its 4 minors are fixed in the follow-up commit.
+- Research inputs:
+  - Match-3 special-candy conventions: board-wide row, column and colour clears.
+  - Game-feel literature: screen flash, shockwave, particles. Hit-stop was rejected because it would lengthen turns.
+
 **Owner verdict:** _pending_ (APPROVED | REWORK | BLOCKED). If APPROVED, `claude/cr004-specials` and `codex/gate5-visuals` merge into `main`.
