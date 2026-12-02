@@ -28,4 +28,26 @@
 4. Validator: tie `targetBarIds` to `[fallback]`. Oracle: check `area.fallback`. UI: resolve `area.fallback` rather than `targets[0]`.
 5. Gate 6 items unchanged: real devices, human sessions, assistive technology.
 
+## Round g5r16 — owner rework G5-O1 (2026-12-02)
+The owner rejected the look: the blocks did not read as smooth glass, and the specials and their animations did not look special. The owner said to use the Jewel Sliding recording as the target.
+
+| Change | Commit |
+|---|---|
+| Jewel glass rebuilt against the recording: lit mitred bevels, a face that glows from inside, soft curved reflections, a table cut on squares, one continuous body | `81e0d43` |
+| Specials become a faceted stone in their type's colour, set in a gold bezel, with an aura, an idle glint and an ignition flare | `81e0d43` |
+| A physical effect layer for each special (debris, light columns, embers, coins, arcs, spectrum, motes, shield bloom); fire-and-forget, so turn timing is unchanged | `499d44f` |
+| SCREEN blending for the effect layers (ADD darkened sprite bounds on the transparent canvas) | `499d44f` |
+| Review fixes: effect timers cancelled on clear; glints tracked and removed on interrupt; one-cell Bounty stacked; no shimmer during a turn, a selection or a drag | `c88490a`, `19203af` |
+
+**Evidence:**
+- web unit tests 96/96; lint, typecheck, format and build clean.
+- Playwright `specials`, `glass`, `reduced-motion` and `gameplay` specs, phone and desktop: 61 passed, 0 failed. Single clear took 1003 ms on phone and 1007 ms on desktop.
+- Before/after: `reports/logs/PHASE_5/g5r16/before-after.png` (UI worktree).
+- Opus adversarial review: FAIL with 2 lifecycle blockers, then PASS on the focused re-review.
+
+**Open minors:**
+- The NEXT-strip Bounty stone sits close to the NEXT label.
+- The grid shows through the board less than before.
+- No 320×568 captures of the new look yet.
+
 **Owner verdict:** _pending_ (APPROVED | REWORK | BLOCKED). If APPROVED, `claude/cr004-specials` and `codex/gate5-visuals` merge into `main`.
