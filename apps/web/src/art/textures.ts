@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
-export const COLORS = ['#19bfff', '#ff632d', '#ffcf26', '#f653c6', '#71e52e'] as const;
+import { GLASS, glassGem } from './glass';
+export const COLORS = GLASS.map((palette) => palette[1]);
 export const CELL = 80;
 export const jewelKey = (style: number, length: number) => `crystal-${style % 5}-${length}`;
 /** Straight cuts and planar reflections, shared by coloured and petrified bars. */
@@ -130,6 +131,7 @@ function cutGem(c: CanvasRenderingContext2D, w: number, color: string): void {
 }
 /** Baked at device pixel density, only at boot and resize. */
 export function bakeTextures(scene: Phaser.Scene, density: number): void {
+  density = Math.max(2, density);
   const canvas = (
     key: string,
     w: number,
@@ -148,22 +150,34 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
     paint(c);
     texture.refresh();
   };
-  for (const [style, color] of COLORS.entries())
+  for (const [style, palette] of GLASS.entries())
     for (let length = 1; length <= 4; length++) {
       canvas(jewelKey(style, length), length * CELL, CELL, (c) => {
         const w = length * CELL;
-        cutGem(c, w, color);
-        // Tiny colour-independent cut marks remain readable in monochrome.
-        for (let mark = 0; mark <= style; mark++) {
-          c.beginPath();
-          c.moveTo(w / 2 - style * 3 + mark * 6, 58);
-          c.lineTo(w / 2 - style * 3 + mark * 6 + 2, 55);
-          c.strokeStyle = '#ffffff65';
-          c.lineWidth = 1.5;
-          c.stroke();
-        }
+        glassGem(c, w, CELL, palette);
       });
     }
+  for (let length = 1; length <= 4; length++)
+    canvas(`cracks-${length}`, length * CELL, CELL, (c) => {
+      c.strokeStyle = '#ffffffcc';
+      c.lineWidth = 1.1;
+      const w = length * CELL;
+      // One asymmetric fracture network spans the body, including long bars.
+      for (let branch = 0; branch < 3; branch++) {
+        const x = w * (0.14 + branch * 0.27);
+        c.beginPath();
+        const y = 30 + ((branch * 17) % 23);
+        c.moveTo(x, y);
+        c.lineTo(x + w * 0.12, y + 8);
+        c.lineTo(x + w * 0.23, 29 + ((branch * 11) % 20));
+        c.lineTo(Math.min(w - 10, x + w * 0.32), 15 + branch * 18);
+        c.moveTo(x + w * 0.12, y + 8);
+        c.lineTo(x + w * 0.08, 12 + branch * 24);
+        c.moveTo(x + w * 0.23, 29 + ((branch * 11) % 20));
+        c.lineTo(x + w * 0.19, 66 - branch * 21);
+        c.stroke();
+      }
+    });
   for (let length = 1; length <= 4; length++)
     canvas(`stone-${length}`, length * CELL, CELL, (c) => {
       const w = length * CELL;
@@ -180,9 +194,28 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
       c.lineWidth = 1;
       c.stroke();
     });
-  for (const key of ['shard', 'dot', 'ring', 'glint'])
+  for (const key of ['shard', 'dot', 'ring', 'glint', 'coin'])
     canvas(key, 64, 64, (c) => {
-      if (key === 'dot') {
+      if (key === 'coin') {
+        // A gold coin for the Bounty fountain: rim, face and one highlight.
+        const face = c.createRadialGradient(24, 22, 2, 32, 32, 30);
+        face.addColorStop(0, '#fff8d0');
+        face.addColorStop(0.45, '#ffd24a');
+        face.addColorStop(1, '#b07a10');
+        c.fillStyle = '#7a4f06';
+        c.beginPath();
+        c.arc(32, 32, 30, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = face;
+        c.beginPath();
+        c.arc(32, 32, 26, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#fff3b8';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(32, 32, 18, 0, Math.PI * 2);
+        c.stroke();
+      } else if (key === 'dot') {
         const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
         g.addColorStop(0, '#fff');
         g.addColorStop(0.25, '#ffffff80');
@@ -196,7 +229,7 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
         c.arc(32, 32, 27, 0, Math.PI * 2);
         c.stroke();
       } else if (key === 'shard') {
-        c.fillStyle = '#fff';
+        c.fillStyle = '#999';
         c.beginPath();
         c.moveTo(12, 8);
         c.lineTo(48, 18);
@@ -204,7 +237,7 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
         c.lineTo(22, 56);
         c.closePath();
         c.fill();
-        c.fillStyle = '#ffffff88';
+        c.fillStyle = '#fff';
         c.beginPath();
         c.moveTo(12, 8);
         c.lineTo(32, 30);

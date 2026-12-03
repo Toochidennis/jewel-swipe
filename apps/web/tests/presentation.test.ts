@@ -19,6 +19,12 @@ describe('presentation preferences and clock', () => {
     expect(TIMING.reduced.shake).toBe(0);
     expect(TIMING.reduced.charge + TIMING.reduced.clear).toBeGreaterThan(400);
   });
+  it('compensates for frame boundaries to keep real Turbo turns near 0.6 normal', () => {
+    for (const key of ['slide', 'fallMin', 'charge', 'sweep', 'rise'] as const) {
+      expect(TIMING.turbo[key] / TIMING.normal[key]).toBeGreaterThanOrEqual(0.4);
+      expect(TIMING.turbo[key] / TIMING.normal[key]).toBeLessThanOrEqual(0.5);
+    }
+  });
   it('budgets transcript stages without replaying adjacent fall ticks separately', () => {
     const session = new GameSession(
       { getItem: () => null, setItem: () => {}, removeItem: () => {} },

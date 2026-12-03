@@ -1,7 +1,8 @@
+import { newRunProfile } from './helpers';
 import { createEngine } from '@prismline/game-engine';
 import { BALANCE_VERSION, RULES_VERSION, type GameState } from '@prismline/game-contracts';
 import type { Page } from '@playwright/test';
-import { test, expect, open, read, drag, idle, required, shot } from './helpers';
+import { test, expect, open, read, drag, idle, required, shot, seedPlayerProfile } from './helpers';
 
 const engine = createEngine();
 async function restore(page: Page, state: GameState) {
@@ -15,10 +16,15 @@ async function matchesEngine(page: Page) {
   expect(data.presentation.sort((a, b) => a.id - b.id)).toEqual(
     data.state.bars.map(({ id, x, y }) => ({ id, x, y })).sort((a, b) => a.id - b.id),
   );
-  await expect(page.locator('#level')).toHaveText(String(data.state.level));
+  const lifetimeRows = await page.evaluate(() =>
+    Number(
+      JSON.parse(localStorage.getItem('prismline.profile.v1') ?? '{"lifetimeRows":0}').lifetimeRows,
+    ),
+  );
+  await expect(page.locator('#level')).toHaveText(String(1 + Math.floor(lifetimeRows / 10)));
   await expect(page.locator('#score')).toHaveText(data.state.score.toLocaleString());
   expect(await page.locator('#level-progress').evaluate((n: HTMLProgressElement) => n.value)).toBe(
-    data.state.rowsClearedTotal % 10,
+    lifetimeRows % 10,
   );
 }
 
@@ -28,6 +34,7 @@ test('saved level initializes silently; progress waits for playback; pause settl
 }, info) => {
   await open(page);
   const initial = (await read(page)).state;
+  await seedPlayerProfile(page, 19);
   await restore(page, { ...initial, level: 2, rowsClearedTotal: 19, score: 152 });
   await expect(page.locator('#level')).toHaveText('2');
   expect(await page.locator('#level-banner').evaluate((n) => n.getAnimations().length)).toBe(0);
@@ -79,7 +86,7 @@ test('multi-wave turn shows exactly one summed popup with a bright hold above th
         seed,
         rulesVersion: RULES_VERSION,
         balanceVersion: BALANCE_VERSION,
-        unlockBaseRows: 0, // CR-004 WU1 stub until the UI profile lands (ADR-0020)
+        ...newRunProfile(),
       }).state,
     );
     const path = [];

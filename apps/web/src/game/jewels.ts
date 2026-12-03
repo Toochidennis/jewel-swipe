@@ -1,13 +1,15 @@
 import type * as Phaser from 'phaser';
 import type { Bar, RowDefinition } from '@prismline/game-contracts';
-import { CELL, jewelKey } from '../art/textures';
+import { CELL } from '../art/textures';
+import { specialTexture } from '../art/specials';
 export { CELL } from '../art/textures';
 export function jewel(
   scene: Phaser.Scene,
-  bar: Pick<Bar, 'length' | 'styleId'>,
+  bar: Pick<Bar, 'length' | 'styleId' | 'special' | 'bountyAge'>,
+  preview = false,
 ): Phaser.GameObjects.Image {
   return scene.add
-    .image(0, 0, jewelKey(bar.styleId, bar.length))
+    .image(0, 0, specialTexture(scene, bar, preview))
     .setOrigin(0)
     .setDisplaySize(bar.length * CELL, CELL);
 }
@@ -21,10 +23,9 @@ export function drawPreview(
   group.add(cells);
   for (const bar of row?.bars ?? [])
     group.add(
-      jewel(scene, bar)
+      jewel(scene, bar, true)
         .setPosition(bar.x * CELL, 0)
-        .setDisplaySize(bar.length * CELL, 28)
-        .setAlpha(0.8),
+        .setDisplaySize(bar.length * CELL, 28),
     );
   return group;
 }

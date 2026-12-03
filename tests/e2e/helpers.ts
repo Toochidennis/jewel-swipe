@@ -63,6 +63,21 @@ export const test = base.extend<{ cleanBrowser: undefined }>({
   ],
 });
 export { expect };
+/** Isolated engine fixtures default to a fresh profile; callers may seed lifetime progress. */
+export const newRunProfile = (lifetimeRows = 0) => ({ unlockBaseRows: Math.min(lifetimeRows, 27) });
+export async function seedPlayerProfile(page: Page, lifetimeRows: number) {
+  await page.evaluate(
+    (rows) =>
+      localStorage.setItem(
+        'prismline.profile.v1',
+        JSON.stringify({
+          lifetimeRows: rows,
+          lastCounted: { runId: 'fixture-profile', turnNumber: 0 },
+        }),
+      ),
+    lifetimeRows,
+  );
+}
 export async function open(page: Page) {
   await page.goto('/?seed=1');
   await expect(page.locator('canvas')).toBeVisible();

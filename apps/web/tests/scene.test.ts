@@ -9,6 +9,22 @@ vi.mock('../src/art/textures', async (original) => ({
   bakeTextures: vi.fn(),
 }));
 
+vi.mock('../src/fx/special-bursts', () => ({
+  SpecialBursts: class {
+    nova = vi.fn();
+    beam = vi.fn();
+    comet = vi.fn();
+    drill = vi.fn();
+    prism = vi.fn();
+    bonus = vi.fn();
+    magnet = vi.fn();
+    guardian = vi.fn();
+    boardWave = vi.fn();
+    freeze = vi.fn();
+    clear = vi.fn();
+    destroy = vi.fn();
+  },
+}));
 vi.mock('../src/fx/effects', () => ({
   Effects: class {
     clear = vi.fn();
@@ -18,6 +34,39 @@ vi.mock('../src/fx/effects', () => ({
 vi.mock('phaser', () => ({ Scene: vi.fn(), Scenes: { Events: { SHUTDOWN: 'shutdown' } } }));
 
 describe('scene boot timing', () => {
+  it('announces the sum of ScoreChanged deltas including special bonuses', async () => {
+    vi.stubGlobal('document', { hidden: false });
+    const session = new GameSession(
+      { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() },
+      1,
+    );
+    const result = session.submit(2, 4);
+    if (result.status !== 'accepted') throw Error('Expected teaching turn');
+    const events = [
+      ...result.events,
+      {
+        type: 'BonusAwarded',
+        payload: { source: 'spark', blockId: 1, waveIndex: 1, basis: 1, points: 16 },
+      },
+      { type: 'ScoreChanged', payload: { from: 8, to: 24, delta: 16 } },
+    ] as typeof result.events;
+    const shell = {
+      message: vi.fn(),
+      update: vi.fn(),
+      preferences: { value: { animation: 'normal' } },
+    } as unknown as GameShell;
+    const scene = new PlayScene(session, shell);
+    Reflect.set(scene, 'ready', true);
+    Reflect.set(scene, 'playback', { stages: () => [] });
+    vi.spyOn(scene, 'cancelSelection').mockImplementation(() => {});
+    vi.spyOn(scene, 'reconcile').mockImplementation(() => {});
+    await scene.play({ ...result, events });
+    const total = events.reduce(
+      (sum, e) => sum + (e.type === 'ScoreChanged' ? e.payload.delta : 0),
+      0,
+    );
+    expect(shell.message).toHaveBeenLastCalledWith(`Cleared 1 row, +${total}`);
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();

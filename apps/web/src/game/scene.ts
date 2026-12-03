@@ -6,6 +6,7 @@ import { bakeTextures } from '../art/textures';
 import { PointerController } from '../input/pointer';
 import { KeyboardController } from '../input/keyboard';
 import { TIMING, playbackBudget } from '../fx/timing';
+import { SHIMMER_EVERY_MS, shimmer, specialOf } from '../fx/gem-life';
 import { BarSelection } from './selection';
 import { CELL, drawPreview, jewel } from './jewels';
 import type { GameSession, SessionResult } from './session';
@@ -45,6 +46,7 @@ export class PlayScene extends Phaser.Scene {
       this.captureTarget = null;
       this.captureHeld = false;
       this.tweens.killAll();
+      this.clearGlints();
       for (const resolve of this.pending) resolve();
       this.pending.clear();
       this.pointerInput.returning = false;
@@ -73,6 +75,8 @@ export class PlayScene extends Phaser.Scene {
   private sampleIndex = 0;
   private sampleTotal = 0;
   private slowMs = 0;
+  private shimmerMs = 0;
+  private readonly glints = new Set<Phaser.GameObjects.GameObject>();
   autoReduced = false;
   fps(): number {
     return this.samples.length ? (1000 * this.samples.length) / this.sampleTotal : 0;
@@ -97,6 +101,34 @@ export class PlayScene extends Phaser.Scene {
     this.sampleIndex = (this.sampleIndex + 1) % 120;
     this.slowMs = delta > 20 ? this.slowMs + delta : 0;
     if (this.slowMs > TIMING.normal.demoteAfter) this.autoReduced = true;
+    this.shimmerMs += delta;
+    if (this.shimmerMs >= SHIMMER_EVERY_MS) {
+      this.shimmerMs = 0;
+      this.shimmerSpecials();
+    }
+  }
+  /** Killed tweens never complete, so interrupted glints are removed here. */
+  private clearGlints(): void {
+    for (const glint of this.glints) glint.destroy();
+    this.glints.clear();
+  }
+  /** Set stones catch the light in turn, so a special is visible before it is cleared. */
+  private shimmerSpecials(): void {
+    const prefs = this.shell.preferences.value;
+    if (
+      this.captureTarget ||
+      this.session.isBusy ||
+      this.hasSelection ||
+      this.autoReduced ||
+      prefs.effects === 'reduced' ||
+      prefs.animation === 'reduced' ||
+      this.session.state.phase === 'GAME_OVER'
+    )
+      return;
+    let order = 0;
+    for (const sprite of this.bars.values())
+      if (sprite.active && specialOf(sprite.texture.key))
+        shimmer(this, this.board, sprite, order++ * 180, this.glints);
   }
   lastEvents: readonly GameEvent[] = [];
   displayedPreview: RowDefinition | null = null;
@@ -231,6 +263,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.ready) return;
     for (const sprite of this.bars.values()) sprite.destroy();
     this.bars.clear();
+    this.clearGlints();
     for (const bar of this.session.state.bars) {
       const sprite = jewel(this, bar).setPosition(bar.x * CELL, bar.y * CELL);
       if (this.session.state.phase === 'GAME_OVER')
@@ -395,7 +428,10 @@ export class PlayScene extends Phaser.Scene {
       await this.clock.run(stages);
       const clears = result.events.filter((event) => event.type === 'RowsCleared');
       const rows = clears.reduce((sum, event) => sum + event.payload.rowIndices.length, 0);
-      const points = clears.reduce((sum, event) => sum + event.payload.pointsAwarded, 0);
+      const points = result.events.reduce(
+        (sum, event) => sum + (event.type === 'ScoreChanged' ? event.payload.delta : 0),
+        0,
+      );
       if (rows && this.session.state.phase !== 'GAME_OVER' && this.session.legalMoves().length)
         this.shell.message(`Cleared ${rows} ${rows === 1 ? 'row' : 'rows'}, +${points}`);
     } catch (error) {

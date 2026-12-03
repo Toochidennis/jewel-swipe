@@ -23,7 +23,8 @@ export type Timing = { readonly [K in keyof typeof normal]: number };
 export const TIMING: Readonly<Record<AnimationProfile, Timing>> = {
   normal,
   turbo: Object.fromEntries(
-    Object.entries(normal).map(([key, value]) => [key, value / 1.6]),
+    // Tween startup/completion still costs browser frames at either speed.
+    Object.entries(normal).map(([key, value]) => [key, value * 0.42]),
   ) as Timing,
   reduced: {
     ...normal,
@@ -45,6 +46,9 @@ export const TIMING: Readonly<Record<AnimationProfile, Timing>> = {
   },
 };
 
+/** Special targeting light runs longer than other lights so the motion can be read (B10). */
+export const SPECIAL_LIGHT_SCALE = 1.6;
+
 /** Conservative transcript budget, grouping adjacent synchronous fall ticks. */
 export function playbackBudget(events: readonly GameEvent[], t: Timing): number {
   return events.reduce((sum, event, index) => {
@@ -59,6 +63,20 @@ export function playbackBudget(events: readonly GameEvent[], t: Timing): number 
         return sum + t.rise;
       case 'GameEnded':
         return sum + t.over;
+      case 'SpecialTargeted':
+        return sum + t.slide * 3 * SPECIAL_LIGHT_SCALE;
+      case 'BonusAwarded':
+      case 'GuardianCharged':
+      case 'GuardianSpent':
+        return sum + t.slide * 3 + (event.type === 'GuardianSpent' ? t.clear + 30 : 0);
+      case 'BarsRemovedByEffect':
+        return sum + t.slide * 0.9 + t.clear + 30;
+      case 'BarsPulled':
+        return sum + event.payload.moves.length * t.slide * 2;
+      case 'BountiesAged':
+        return sum + t.slide;
+      case 'SpecialFizzled':
+        return sum + t.slide * 3;
       default:
         return sum;
     }
