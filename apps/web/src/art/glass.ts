@@ -14,100 +14,141 @@ export const GLASS = [
 type Palette = (typeof GLASS)[number];
 type Ctx = CanvasRenderingContext2D;
 
-/** Bevel width as a share of the cell height; the glowing face sits inside it. */
-export const BEVEL = 0.15;
+/** Bevel width as a share of the cell height; the lit face sits inside it. */
+export const BEVEL = 0.17;
 
 /**
- * A pure, polished glass jewel: a softly rounded body whose rim melts into a face
- * that glows from inside, a broad gloss across the top, one soft light sheen and a
- * single point of sparkle. Every transition is blurred (no facet lines, no mitres),
- * so the jewel reads as one smooth piece of glass. Long bars are one continuous body.
+ * A cut jewel as in the reference recording: a bright outer lip, a dark outline,
+ * four solid bevels lit from the top-left with corner mitre facets (the top-left
+ * one catches a white highlight), and a clean octagonal face of pure colour
+ * crossed by one soft light plane. Squares and long bars share the same cut;
+ * there is no table or inner square, and long bars are one continuous body.
  */
 export function glassGem(output: Ctx, w: number, h: number, palette: Palette): void {
   const [dark, mid, light, specular, rim] = palette;
   const c = output;
   const lip = 1,
-    r = h * 0.22,
-    b = h * BEVEL;
-  // The body: a rounded slab, lit from above and deepening below.
-  rounded(c, lip, lip, w - 2 * lip, h - 2 * lip, r);
-  const body = c.createLinearGradient(0, lip, 0, h - lip);
-  body.addColorStop(0, mix(rim, specular, 0.55));
-  body.addColorStop(0.3, mix(rim, light, 0.25));
-  body.addColorStop(0.75, rim);
-  body.addColorStop(1, mix(rim, dark, 0.55));
-  c.fillStyle = body;
+    o = 4.6,
+    b = h * BEVEL,
+    k = h * 0.085;
+  // Outer lip (a thin bright edge) and the dark outline inside it.
+  rounded(c, lip, lip, w - 2 * lip, h - 2 * lip, 3);
+  c.fillStyle = mix(rim, light, 0.6);
   c.fill();
+  rounded(c, lip + 1.6, lip + 1.6, w - 2 * lip - 3.2, h - 2 * lip - 3.2, 2);
+  c.fillStyle = mix(dark, '#000000', 0.45);
+  c.fill();
+  // Face octagon, then four bevels and four corner facets between them.
+  const face = [
+    [b + k, b],
+    [w - b - k, b],
+    [w - b, b + k],
+    [w - b, h - b - k],
+    [w - b - k, h - b],
+    [b + k, h - b],
+    [b, h - b - k],
+    [b, b + k],
+  ] as const;
+  const [t0, t1, r0, r1, b1, b0, l1, l0] = face;
+  const tl = [o, o] as const,
+    tr = [w - o, o] as const,
+    br = [w - o, h - o] as const,
+    bl = [o, h - o] as const;
+  const facets: [readonly (readonly number[])[], string | CanvasGradient][] = [
+    [[tl, tr, t1, t0], vertical(c, o, b, mix(light, specular, 0.15), mix(mid, light, 0.35))],
+    [[tr, br, r1, r0], vertical(c, o, h - o, rim, mix(rim, dark, 0.3))],
+    [[br, bl, b0, b1], vertical(c, h - b, h - o, mix(rim, dark, 0.35), mix(rim, dark, 0.6))],
+    [[bl, tl, l0, l1], vertical(c, o, h - o, mix(rim, mid, 0.45), rim)],
+    [[tl, t0, l0], specular],
+    [[tr, r0, t1], mix(light, specular, 0.35)],
+    [[br, b1, r1], mix(rim, dark, 0.5)],
+    [[bl, l1, b0], mix(rim, dark, 0.2)],
+  ];
+  for (const [points, fill] of facets) {
+    polygon(c, points);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  // A faint shimmer along the lower bevel, as light leaks through the glass.
   c.save();
-  rounded(c, lip, lip, w - 2 * lip, h - 2 * lip, r);
+  polygon(c, [br, bl, b0, b1]);
   c.clip();
-  // The face, blurred into the rim so the cut never shows as a line.
-  soft(c, b * 0.9, mix(mid, light, 0.2), () =>
-    rounded(c, b, b * 1.1, w - 2 * b, h - 2.1 * b, r * 0.6),
-  );
-  // Light gathers in the middle of the glass and fades toward the rim.
-  c.save();
-  c.translate(w / 2, h * 0.54);
-  c.scale((w - 2 * b) * 0.58, (h - 2 * b) * 0.62);
-  const glow = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-  glow.addColorStop(0, `${light}c0`);
-  glow.addColorStop(0.55, `${light}40`);
-  glow.addColorStop(1, `${light}00`);
-  c.fillStyle = glow;
-  c.fillRect(-1.2, -1.2, 2.4, 2.4);
+  const leak = c.createLinearGradient(o, 0, w - o, 0);
+  leak.addColorStop(0, `${light}00`);
+  leak.addColorStop(0.35, `${light}40`);
+  leak.addColorStop(0.6, `${light}00`);
+  c.fillStyle = leak;
+  c.fillRect(o, h - b, w - 2 * o, b);
   c.restore();
-  // A deeper tone settles along the bottom, as in thick glass.
-  soft(c, b * 0.8, `${mix(rim, dark, 0.4)}90`, () =>
-    rounded(c, b * 0.4, h - b * 1.1, w - 0.8 * b, b * 1.4, b * 0.6),
-  );
-  // One broad, soft sheen per ~1.5 cells, so long bars keep the rhythm without tiling.
+
+  // The face: saturated colour, a touch brighter at the top, deeper toward the bottom right.
+  polygon(c, face);
+  c.save();
+  c.clip();
+  const fill = c.createLinearGradient(b, b, w - b, h - b);
+  fill.addColorStop(0, mix(mid, light, 0.3));
+  fill.addColorStop(0.55, mid);
+  fill.addColorStop(1, mix(mid, rim, 0.35));
+  c.fillStyle = fill;
+  c.fillRect(b, b, w - 2 * b, h - 2 * b);
+  // Crystal reflections, as in the reference: a few faint flat facets of lighter and
+  // deeper tone inside the face. One set per ~1.5 cells, so long bars never tile.
   const fh = h - 2 * b;
   const count = Math.max(1, Math.round(w / (h * 1.5)));
+  const span = (w - 2 * b) / count;
   for (let i = 0; i < count; i++) {
-    const x0 = b + ((w - 2 * b) * (i + 0.2)) / count;
-    soft(c, fh * 0.22, `${specular}30`, () => {
-      c.beginPath();
-      c.moveTo(x0, h - b);
-      c.lineTo(x0 + fh * 1.1, b);
-      c.lineTo(x0 + fh * 1.5, b);
-      c.lineTo(x0 + fh * 0.4, h - b);
-      c.closePath();
-    });
+    const x = b + span * i;
+    const facets: [readonly (readonly number[])[], string][] = [
+      [
+        [
+          [x + span * 0.1, h - b],
+          [x + span * 0.55, b],
+          [x + span * 0.85, b],
+          [x + span * 0.35, h - b],
+        ],
+        `${light}40`,
+      ],
+      [
+        [
+          [x + span * 0.5, b + fh * 0.55],
+          [x + span * 0.8, b + fh * 0.2],
+          [x + span * 0.95, b + fh * 0.45],
+        ],
+        `${specular}30`,
+      ],
+      [
+        [
+          [x, b + fh * 0.6],
+          [x + span * 0.25, h - b],
+          [x, h - b],
+        ],
+        `${rim}38`,
+      ],
+    ];
+    for (const [points, tone] of facets) {
+      polygon(c, points);
+      c.fillStyle = tone;
+      c.fill();
+    }
   }
-  // The gloss: a broad, soft highlight across the top of the glass.
-  soft(c, b * 0.7, `${specular}b0`, () =>
-    rounded(c, b * 0.9, lip + b * 0.25, w - 1.8 * b, h * 0.2, h * 0.1),
-  );
-  // One point of sparkle where the light enters.
-  soft(c, 3, `${specular}`, () => {
-    c.beginPath();
-    c.ellipse(b * 1.25, b * 1.05, h * 0.05, h * 0.035, -0.5, 0, Math.PI * 2);
-  });
   c.restore();
-  // A fine, bright rim, so the silhouette reads crisp against the board.
-  rounded(c, lip + 0.6, lip + 0.6, w - 2 * lip - 1.2, h - 2 * lip - 1.2, r - 0.6);
-  c.strokeStyle = `${mix(light, specular, 0.4)}b0`;
-  c.lineWidth = 1.2;
+  polygon(c, face);
+  c.strokeStyle = `${mix(light, specular, 0.6)}f0`;
+  c.lineWidth = 1.4;
   c.stroke();
 }
 
-/**
- * Fills the shape built by `path` blurred by `blur` user-space pixels. Only the
- * shadow is drawn (the shape itself is offset far off-canvas), which blurs in every
- * browser without relying on `ctx.filter`.
- */
-function soft(c: Ctx, blur: number, color: string, path: () => void): void {
-  const scale = c.getTransform().a || 1;
-  const away = 4096;
-  c.save();
-  c.shadowColor = color;
-  c.shadowBlur = blur * scale;
-  c.shadowOffsetX = away * scale;
-  c.translate(-away, 0);
-  path();
-  c.fillStyle = '#000';
-  c.fill();
-  c.restore();
+function vertical(c: Ctx, y0: number, y1: number, from: string, to: string): CanvasGradient {
+  const gradient = c.createLinearGradient(0, y0, 0, y1);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  return gradient;
+}
+
+function polygon(c: Ctx, points: readonly (readonly number[])[]): void {
+  c.beginPath();
+  points.forEach(([x = 0, y = 0], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
 }
 
 function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: number): void {

@@ -26,20 +26,6 @@ export const SWEEP: Record<SpecialKind, Sweep> = {
 
 const REACH = Math.hypot(BOARD.w, BOARD.h);
 
-/** The name a special shouts as it fires. */
-export const CALLOUT: Record<SpecialKind, string> = {
-  spark: 'SPARK',
-  surge: 'SURGE',
-  bounty: 'BOUNTY',
-  nova: 'NOVA',
-  prism: 'PRISM',
-  beam: 'BEAM',
-  drill: 'DRILL',
-  comet: 'COMET',
-  magnet: 'MAGNET',
-  guardian: 'GUARDIAN',
-};
-
 /** 0..1: how far along its path the wave front must travel to reach `at`. */
 export function arrival(sweep: Sweep, origin: LightPoint, at: LightPoint): number {
   const radial = Math.min(
@@ -71,8 +57,6 @@ export class SpecialBursts {
   /** Progress clocks behind drawn effects; killed with the turn (Graphics have no tween). */
   private readonly clocks = new Set<{ p: number }>();
   private waveUntil = 0;
-  /** The callout of the wave in flight; a chained special joins its name to it. */
-  private called: { text: Phaser.GameObjects.Text; names: string[] } | null = null;
   private shift = { x: 0, y: 0 };
   constructor(
     private readonly scene: Phaser.Scene,
@@ -238,7 +222,7 @@ export class SpecialBursts {
   }
 
   /** A short board jolt (the camera would slide the canvas off the page backdrop). */
-  private kick(duration: number, amplitude = 5): void {
+  private kick(duration: number): void {
     this.settle();
     const jolt = { k: 0 };
     this.jolt = jolt;
@@ -249,10 +233,7 @@ export class SpecialBursts {
       onUpdate: () => {
         const fade = 1 - jolt.k;
         // Relative offsets, so a resize during the jolt keeps its own position.
-        this.offset(
-          Math.sin(jolt.k * 40) * amplitude * fade,
-          Math.cos(jolt.k * 33) * amplitude * 0.8 * fade,
-        );
+        this.offset(Math.sin(jolt.k * 40) * 5 * fade, Math.cos(jolt.k * 33) * 4 * fade);
       },
       onComplete: () => this.settle(),
     });
@@ -302,10 +283,7 @@ export class SpecialBursts {
         d,
       );
       this.edge(color, travel * 1.3, strength);
-      // Every special lands with a jolt; a Nova adds its own, stronger one.
-      if (kind !== 'nova') this.kick(d * 0.6, 3 * strength);
     }
-    this.callout(kind, color, d, reduced, lead);
     // The wave front.
     if (sweep === 'radial' || sweep === 'implode') {
       // A crisp, drawn front (a scaled ring texture blurs at board size).
@@ -668,128 +646,6 @@ export class SpecialBursts {
     this.burst(this.glints, this.n(8, reduced), at, 0xffffff, [240, 300]);
   }
 
-  /**
-   * The special's name punches onto the board in its colour. Specials fired in the
-   * same wave join one callout ("NOVA + COMET") instead of stacking labels.
-   */
-  private callout(
-    kind: SpecialKind,
-    color: number,
-    d: number,
-    reduced: boolean,
-    lead: boolean,
-  ): void {
-    const name = CALLOUT[kind];
-    const current = this.called;
-    if (!lead && current?.text.active) {
-      if (!current.names.includes(name) && current.names.length < 3) {
-        current.names.push(name);
-        current.text.setText(`${current.names.join(' + ')}!`);
-      }
-      return;
-    }
-    const hex = `#${color.toString(16).padStart(6, '0')}`;
-    const text = this.scene.add
-      .text(BOARD.w / 2, BOARD.h * 0.42, `${name}!`, {
-        fontFamily: 'Manrope, sans-serif',
-        fontSize: '58px',
-        fontStyle: '800',
-        color: '#ffffff',
-        stroke: hex,
-        strokeThickness: 9,
-        shadow: { color: hex, blur: 24, fill: true, stroke: true, offsetX: 0, offsetY: 0 },
-      })
-      .setOrigin(0.5)
-      .setScale(reduced ? 1 : 0.3)
-      .setAlpha(reduced ? 0 : 1);
-    this.board.add(text);
-    this.live.add(text);
-    this.called = { text, names: [name] };
-    this.scene.tweens.add({
-      targets: text,
-      ...(reduced ? { alpha: 1 } : { scale: 1 }),
-      duration: d * 0.45,
-      ease: reduced ? 'Linear' : 'Back.easeOut',
-    });
-    this.scene.tweens.add({
-      targets: text,
-      alpha: 0,
-      y: text.y - (reduced ? 0 : 36),
-      delay: d * 1.2,
-      duration: d * 0.7,
-      ease: 'Quad.easeIn',
-      onComplete: () => {
-        this.live.delete(text);
-        text.destroy();
-        if (this.called?.text === text) this.called = null;
-      },
-    });
-  }
-
-  /**
-   * A cleared jewel breaks into real pieces of its own glass, which spin away and
-   * fall under gravity. Pieces are crops of the jewel's texture, so they match it.
-   */
-  shatterGlass(sprite: Image, d: number, reduced: boolean): void {
-    const frame = sprite.frame;
-    const cells = Math.max(1, Math.round(sprite.displayWidth / CELL));
-    const cols = cells * (reduced ? 1 : 2),
-      rows = reduced ? 1 : 2;
-    const fw = frame.width / cols,
-      fh = frame.height / rows;
-    const sx = sprite.displayWidth / frame.width,
-      sy = sprite.displayHeight / frame.height;
-    const centre = sprite.x + sprite.displayWidth / 2;
-    const pieces: { image: Image; x: number; y: number; vx: number; vy: number; spin: number }[] =
-      [];
-    for (let col = 0; col < cols; col++)
-      for (let row = 0; row < rows; row++) {
-        const cx = (col + 0.5) * fw,
-          cy = (row + 0.5) * fh;
-        const image = this.scene.add
-          .image(sprite.x + cx * sx, sprite.y + cy * sy, sprite.texture.key)
-          .setOrigin(cx / frame.width, cy / frame.height)
-          .setScale(sx, sy)
-          .setCrop(col * fw, row * fh, fw, fh);
-        this.board.add(image);
-        this.live.add(image);
-        const x = image.x,
-          y = image.y;
-        const spread = (x - centre) / Math.max(CELL, sprite.displayWidth / 2);
-        pieces.push({
-          image,
-          x,
-          y,
-          vx: spread * 260 + (Math.random() - 0.5) * 160,
-          vy: -240 - Math.random() * 220 - (row === 0 ? 80 : 0),
-          spin: (Math.random() - 0.5) * 720,
-        });
-      }
-    const clock = { p: 0 };
-    this.clocks.add(clock);
-    const life = d * 1.9;
-    this.scene.tweens.add({
-      targets: clock,
-      p: 1,
-      duration: life,
-      onUpdate: () => {
-        const s = (clock.p * life) / 1000;
-        for (const piece of pieces)
-          piece.image
-            .setPosition(piece.x + piece.vx * s, piece.y + piece.vy * s + 900 * s * s)
-            .setAngle(piece.spin * s)
-            .setAlpha(1 - clock.p * clock.p);
-      },
-      onComplete: () => {
-        this.clocks.delete(clock);
-        for (const piece of pieces) {
-          this.live.delete(piece.image);
-          piece.image.destroy();
-        }
-      },
-    });
-  }
-
   freeze(value: boolean): void {
     for (const e of this.all)
       if (value) e.pause();
@@ -803,7 +659,6 @@ export class SpecialBursts {
     for (const clock of this.clocks) this.scene.tweens.killTweensOf(clock);
     this.clocks.clear();
     this.waveUntil = 0;
-    this.called = null;
     this.freeze(false);
     for (const e of this.all) e.killAll();
     for (const item of this.live) {

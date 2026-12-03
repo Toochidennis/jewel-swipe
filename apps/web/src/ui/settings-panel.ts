@@ -9,6 +9,7 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
   const musicVolume = dialog.querySelector<HTMLInputElement>('#music-volume');
   const musicMuted = dialog.querySelector<HTMLInputElement>('#music-muted');
   const muted = dialog.querySelector<HTMLInputElement>('#muted');
+  const vibration = dialog.querySelector<HTMLInputElement>('#vibration');
   if (!speed || !effects || !volume || !muted) return;
   speed.value = preferences.value.animation;
   effects.value = preferences.value.effects;
@@ -16,6 +17,7 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
   muted.checked = preferences.value.sound.muted;
   if (musicVolume) musicVolume.value = String(preferences.value.music.volume);
   if (musicMuted) musicMuted.checked = preferences.value.music.muted;
+  if (vibration) vibration.checked = preferences.value.vibration;
   document.querySelector('#settings')?.addEventListener('click', () => {
     pause(true);
     dialog.showModal();
@@ -28,6 +30,7 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
       effects: effects.value === 'reduced' ? 'reduced' : 'full',
       sound: { volume: Number(volume.value), muted: muted.checked },
       music: { volume: Number(musicVolume?.value ?? 0.35), muted: musicMuted?.checked ?? false },
+      vibration: vibration?.checked ?? true,
     });
     document.documentElement.dataset.motion = animation;
   };

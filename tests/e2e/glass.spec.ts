@@ -7,7 +7,7 @@ import type { DebugWindow } from './helpers';
 
 type Frame = { ms: number; positions: { id: number; x: number; y: number }[]; png: string };
 
-test('jewel glass: lit bevels, a face glowing from inside, rounded corners, one body', async ({
+test('jewel glass: lit bevels, a saturated face lit from the top left, rounded corners, one body', async ({
   page,
 }) => {
   await open(page);
@@ -29,6 +29,8 @@ test('jewel glass: lit bevels, a face glowing from inside, rounded corners, one 
         rightBevel: pixel(315, 40),
         centre: pixel(160, 44),
         faceEdge: pixel(20, 44),
+        faceLit: pixel(40, 22),
+        faceDeep: pixel(290, 62),
         innerRim: pixel(160, 13),
         seams: [79, 80, 81, 159, 160, 161, 239, 240, 241].map((x) => pixel(x, 52)),
       };
@@ -40,7 +42,7 @@ test('jewel glass: lit bevels, a face glowing from inside, rounded corners, one 
     expect(required(p.centre[3])).toBe(255);
     expect(light(p.topBevel), 'top bevel catches the light').toBeGreaterThan(light(p.bottomBevel));
     expect(light(p.centre), 'face glows from inside').toBeGreaterThan(light(p.rightBevel));
-    expect(light(p.centre), 'glow is brightest at the core').toBeGreaterThan(light(p.faceEdge));
+    expect(light(p.faceLit), 'face lit from the top left').toBeGreaterThan(light(p.faceDeep));
     expect(Math.max(...required(p.innerRim).slice(0, 3)), 'luminous inner rim').toBeGreaterThan(
       200,
     );

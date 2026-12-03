@@ -47,8 +47,15 @@ describe('presentation preferences and clock', () => {
     };
     const prefs = new Preferences(store, true);
     expect(prefs.value.animation).toBe('reduced');
-    prefs.set({ animation: 'turbo', effects: 'reduced', sound: { volume: 0.3, muted: true } });
+    expect(prefs.value.vibration).toBe(true);
+    prefs.set({
+      animation: 'turbo',
+      effects: 'reduced',
+      sound: { volume: 0.3, muted: true },
+      vibration: false,
+    });
     expect(new Preferences(store, false).value).toEqual(prefs.value);
+    expect(new Preferences(store, false).value.vibration).toBe(false);
     expect(data.get('prismline.save.v1')).toBe('untouched');
     expect(data.has(PREFS_KEY)).toBe(true);
   });

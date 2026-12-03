@@ -5,6 +5,8 @@ export interface PresentationPreferences {
   effects: 'full' | 'reduced';
   music: { volume: number; muted: boolean };
   sound: { volume: number; muted: boolean };
+  /** Short buzzes on phones when a special fires. */
+  vibration: boolean;
 }
 interface Store {
   getItem(key: string): string | null;
@@ -21,6 +23,7 @@ export class Preferences {
       effects: 'full',
       music: { volume: 0.35, muted: false },
       sound: { volume: 0.5, muted: false },
+      vibration: true,
     };
     try {
       const raw: unknown = JSON.parse(store.getItem(PREFS_KEY) ?? 'null');
@@ -32,6 +35,8 @@ export class Preferences {
           this.value.animation = raw.animation;
         if ('effects' in raw && (raw.effects === 'full' || raw.effects === 'reduced'))
           this.value.effects = raw.effects;
+        if ('vibration' in raw && typeof raw.vibration === 'boolean')
+          this.value.vibration = raw.vibration;
         if ('music' in raw && raw.music && typeof raw.music === 'object') {
           const m = raw.music;
           if ('volume' in m && typeof m.volume === 'number' && Number.isFinite(m.volume))
