@@ -6,7 +6,8 @@ type Fn = ReturnType<typeof vi.fn>;
 function fakeScene() {
   const emitters: Record<string, { explode: Fn; killAll: Fn; pause: Fn; resume: Fn; destroy: Fn }> =
     {};
-  const images: { destroy: Fn }[] = [];
+  const images: { destroy: Fn; setPosition: Fn; setCrop: Fn }[] = [];
+  const texts: { setText: Fn; destroy: Fn; active: boolean; y: number }[] = [];
   const tweens: { onComplete?: () => void; onUpdate?: () => void; targets: unknown }[] = [];
   const delayed: (() => void)[] = [];
   const timers: { remove: Fn }[] = [];
@@ -43,12 +44,31 @@ function fakeScene() {
           setTint: () => image,
           setScale: () => image,
           setAlpha: () => image,
+          setOrigin: () => image,
+          setAngle: () => image,
+          setCrop: vi.fn(() => image),
+          setPosition: vi.fn(() => image),
+          x: 0,
+          y: 0,
           destroy: vi.fn(),
         };
         images.push(image);
         return image;
       },
       graphics: () => graphics,
+      text: () => {
+        const text = {
+          setOrigin: () => text,
+          setScale: () => text,
+          setAlpha: () => text,
+          setText: vi.fn(() => text),
+          destroy: vi.fn(),
+          active: true,
+          y: 0,
+        };
+        texts.push(text);
+        return text;
+      },
     },
     tweens: {
       add: vi.fn((config: (typeof tweens)[number]) => tweens.push(config)),
@@ -84,6 +104,7 @@ function fakeScene() {
     delayed,
     timers,
     graphics,
+    texts,
   };
 }
 
@@ -295,5 +316,56 @@ describe('special particle layers', () => {
     bursts.clear();
     const kill = vi.mocked(f.scene.tweens.killTweensOf);
     expect(kill.mock.calls.filter(([target]) => 'p' in (target as object))).toHaveLength(3);
+  });
+  it('a special shouts its name; a chained special joins the same callout', () => {
+    const f = fakeScene();
+    const bursts = new SpecialBursts(f.scene, f.board);
+    bursts.boardWave('nova', { x: 320, y: 600 }, 0xff86c4, [], 360, false, 1);
+    bursts.boardWave('comet', { x: 0, y: 200 }, 0xb3adff, [], 360, false, 2);
+    expect(f.texts).toHaveLength(1);
+    expect(f.texts[0]?.setText).toHaveBeenCalledWith('NOVA + COMET!');
+    // Every non-Nova special jolts the board too.
+    const g = fakeScene();
+    new SpecialBursts(g.scene, g.board).boardWave(
+      'beam',
+      { x: 0, y: 600 },
+      0x72dfff,
+      [],
+      360,
+      false,
+      1,
+    );
+    expect(g.tweens.some((t) => t.onUpdate && 'k' in (t.targets as object))).toBe(true);
+    // The callout fades out and is released.
+    const fade = f.tweens.filter((t) => t.targets === f.texts[0]).at(-1);
+    fade?.onComplete?.();
+    expect(f.texts[0]?.destroy).toHaveBeenCalled();
+  });
+  it('a cleared jewel breaks into crops of its own glass that fly and fall', () => {
+    const f = fakeScene();
+    const bursts = new SpecialBursts(f.scene, f.board);
+    const sprite = {
+      x: 80,
+      y: 160,
+      displayWidth: 160,
+      displayHeight: 80,
+      frame: { width: 320, height: 160 },
+      texture: { key: 'crystal-1-2' },
+    } as unknown as Phaser.GameObjects.Image;
+    bursts.shatterGlass(sprite, 300, false);
+    // Two cells, 2×2 pieces each, cropped from the texture.
+    expect(f.images).toHaveLength(8);
+    expect(f.images[0]?.setCrop).toHaveBeenCalledWith(0, 0, 80, 80);
+    const clock = f.tweens.find((t) => t.onUpdate);
+    if (!clock?.onUpdate || !clock.onComplete) throw Error('No shatter clock');
+    (clock.targets as { p: number }).p = 0.5;
+    clock.onUpdate();
+    expect(f.images[0]?.setPosition).toHaveBeenCalled();
+    clock.onComplete();
+    expect(f.images.every((i) => i.destroy.mock.calls.length)).toBe(true);
+    // Reduced effects: one piece per cell.
+    const g = fakeScene();
+    new SpecialBursts(g.scene, g.board).shatterGlass(sprite, 300, true);
+    expect(g.images).toHaveLength(2);
   });
 });

@@ -373,6 +373,7 @@ export class Playback {
           );
           for (let cell = 0; cell < Math.round(bar.displayWidth / CELL); cell++)
             this.fx.burst(bar.x + (cell + 0.5) * CELL, bar.y + 40, tint, wave, t, reduced);
+          if (t !== TIMING.reduced) this.bursts.shatterGlass(bar, t.slide * 4, reduced);
         }
         await Promise.all([
           this.tween(lights, { alpha: 0 }, t.clear),
@@ -404,6 +405,8 @@ export class Playback {
         // already, so its last position comes from the transcript replay (point()).
         if (t !== TIMING.reduced) {
           const at = this.point(event.payload.blockId);
+          // A short buzz on phones that support it: a heavier one for a first-order special.
+          globalThis.navigator?.vibrate?.(event.payload.depth === 1 ? [18, 40, 28] : 14);
           ignite(this.scene, this.board, at, event.payload.kind, t.slide * 4, this.temporary);
           this.bursts.boardWave(
             event.payload.kind,
@@ -834,6 +837,7 @@ export class Playback {
       );
       for (let cell = 0; cell < Math.round(bar.displayWidth / CELL); cell++)
         this.fx.burst(bar.x + (cell + 0.5) * CELL, bar.y + 40, tint, 1, t, reduced);
+      if (t !== TIMING.reduced) this.bursts.shatterGlass(bar, t.slide * 4, reduced);
     }
     await this.tween(sprites, { alpha: 0 }, t === TIMING.reduced ? t.clear : t.clear + 30);
     for (const id of ids) {
