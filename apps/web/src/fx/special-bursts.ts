@@ -166,7 +166,9 @@ export class SpecialBursts {
   }
 
   private n(count: number, reduced: boolean): number {
-    return Math.max(1, Math.round(reduced ? count * 0.3 : count));
+    // Specials throw half as many again as the base counts, so each reads at phone size;
+    // Reduced effects keep their original density.
+    return Math.max(1, Math.round(reduced ? count * 0.3 : count * 1.5));
   }
 
   /** Nova: a white-hot flash, a filled shock disc, a ring front, debris and a camera kick. */
@@ -278,7 +280,7 @@ export class SpecialBursts {
         'dot',
         centre,
         color,
-        { sx: 22, sy: 26, alpha: 0.34 * strength },
+        { sx: 22, sy: 26, alpha: 0.5 * strength },
         { sx: 26, sy: 30 },
         d,
       );
@@ -362,10 +364,10 @@ export class SpecialBursts {
         const r = radius(clock.p),
           fade = (1 - clock.p * 0.7) * strength;
         for (const [width, c, alpha, lag] of [
-          [34, color, 0.12, 22],
-          [14, color, 0.35, 8],
-          [5, color, 0.8, 0],
-          [2, 0xffffff, 0.9, 0],
+          [48, color, 0.2, 26],
+          [20, color, 0.5, 10],
+          [8, color, 0.95, 0],
+          [3, 0xffffff, 1, 0],
         ] as const)
           g.lineStyle(width, c, alpha * fade).strokeCircle(at.x, at.y, Math.max(1, r - lag));
       },
@@ -392,9 +394,9 @@ export class SpecialBursts {
         g.clear();
         const fade = (1 - clock.p) * strength;
         for (const [width, alpha] of [
-          [26, 0.18],
-          [12, 0.4],
-          [4, 0.9],
+          [36, 0.28],
+          [16, 0.55],
+          [6, 1],
         ] as const)
           g.lineStyle(width, color, alpha * fade).strokeRect(0, 0, BOARD.w, BOARD.h);
       },

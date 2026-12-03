@@ -18,22 +18,25 @@ type Ctx = CanvasRenderingContext2D;
 export const BEVEL = 0.17;
 
 /**
- * A cut jewel as in the reference recording: a crisp dark edge (no bright lip,
- * which read as a cell border), four solid bevels lit from the top-left with corner
- * mitre facets (the top-left one catches a white highlight), and a clean octagonal
- * face of clear colour crossed by one crisp reflection. Squares and long bars share the same cut;
+ * A cut jewel as in the reference recording: a bright outer lip, a dark outline,
+ * four solid bevels lit from the top-left with corner mitre facets (the top-left
+ * one catches a white highlight), and a clean octagonal face of pure colour
+ * crossed by one soft light plane. Squares and long bars share the same cut;
  * there is no table or inner square, and long bars are one continuous body.
  */
 export function glassGem(output: Ctx, w: number, h: number, palette: Palette): void {
   const [dark, mid, light, specular, rim] = palette;
   const c = output;
   const lip = 1,
-    o = 2.8,
+    o = 4.6,
     b = h * BEVEL,
     k = h * 0.085;
-  // A crisp dark edge only: no bright outer lip, which read as a cell border line.
+  // Outer lip (a thin bright edge) and the dark outline inside it.
   rounded(c, lip, lip, w - 2 * lip, h - 2 * lip, 3);
-  c.fillStyle = mix(dark, '#000000', 0.4);
+  c.fillStyle = mix(rim, light, 0.6);
+  c.fill();
+  rounded(c, lip + 1.6, lip + 1.6, w - 2 * lip - 3.2, h - 2 * lip - 3.2, 2);
+  c.fillStyle = mix(dark, '#000000', 0.45);
   c.fill();
   // Face octagon, then four bevels and four corner facets between them.
   const face = [
@@ -82,26 +85,51 @@ export function glassGem(output: Ctx, w: number, h: number, palette: Palette): v
   polygon(c, face);
   c.save();
   c.clip();
-  // A clean, clear pane: light at the top settling into pure body colour.
-  const fill = c.createLinearGradient(0, b, 0, h - b);
-  fill.addColorStop(0, mix(mid, light, 0.45));
-  fill.addColorStop(0.45, mid);
-  fill.addColorStop(1, mix(mid, rim, 0.12));
+  const fill = c.createLinearGradient(b, b, w - b, h - b);
+  fill.addColorStop(0, mix(mid, light, 0.3));
+  fill.addColorStop(0.55, mid);
+  fill.addColorStop(1, mix(mid, rim, 0.35));
   c.fillStyle = fill;
   c.fillRect(b, b, w - 2 * b, h - 2 * b);
-  // One crisp crystal reflection per ~1.5 cells, so long bars never tile.
+  // Crystal reflections, as in the reference: a few faint flat facets of lighter and
+  // deeper tone inside the face. One set per ~1.5 cells, so long bars never tile.
+  const fh = h - 2 * b;
   const count = Math.max(1, Math.round(w / (h * 1.5)));
   const span = (w - 2 * b) / count;
   for (let i = 0; i < count; i++) {
     const x = b + span * i;
-    polygon(c, [
-      [x + span * 0.12, h - b],
-      [x + span * 0.55, b],
-      [x + span * 0.8, b],
-      [x + span * 0.37, h - b],
-    ]);
-    c.fillStyle = `${specular}38`;
-    c.fill();
+    const facets: [readonly (readonly number[])[], string][] = [
+      [
+        [
+          [x + span * 0.1, h - b],
+          [x + span * 0.55, b],
+          [x + span * 0.85, b],
+          [x + span * 0.35, h - b],
+        ],
+        `${light}40`,
+      ],
+      [
+        [
+          [x + span * 0.5, b + fh * 0.55],
+          [x + span * 0.8, b + fh * 0.2],
+          [x + span * 0.95, b + fh * 0.45],
+        ],
+        `${specular}30`,
+      ],
+      [
+        [
+          [x, b + fh * 0.6],
+          [x + span * 0.25, h - b],
+          [x, h - b],
+        ],
+        `${rim}38`,
+      ],
+    ];
+    for (const [points, tone] of facets) {
+      polygon(c, points);
+      c.fillStyle = tone;
+      c.fill();
+    }
   }
   c.restore();
   polygon(c, face);

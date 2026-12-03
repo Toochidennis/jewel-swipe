@@ -59,19 +59,19 @@ export function drawTargetFrame(
       : 1 - ((progress - 0.7) / 0.3) * 0.8;
   const glow = (a: LightPoint, b: LightPoint, color: number, width: number, strength = 1) => {
     for (const [w, c, k] of [
-      [width * 4, color, 0.1],
-      [width * 2, color, 0.3],
-      [width, color, 0.85],
-      [Math.max(1, width * 0.35), WHITE, 0.9],
+      [width * 5, color, 0.16],
+      [width * 2.6, color, 0.42],
+      [width * 1.4, color, 0.95],
+      [Math.max(1.5, width * 0.5), WHITE, 1],
     ] as const)
       g.lineStyle(w, c, alpha * k * strength).lineBetween(a.x, a.y, b.x, b.y);
   };
   const spot = (at: LightPoint, r: number, color: number, strength = 1) => {
     for (const [rr, c, k] of [
-      [r * 3, color, 0.08],
-      [r * 1.8, color, 0.22],
-      [r, color, 0.6],
-      [r * 0.45, WHITE, 0.95],
+      [r * 3.6, color, 0.14],
+      [r * 2.2, color, 0.32],
+      [r * 1.3, color, 0.75],
+      [r * 0.55, WHITE, 1],
     ] as const)
       g.fillStyle(c, alpha * k * strength).fillCircle(at.x, at.y, rr);
   };

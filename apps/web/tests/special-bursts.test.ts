@@ -145,7 +145,17 @@ describe('special particle layers', () => {
     expect(f.delayed).toHaveLength(10);
     bursts.drill([{ from: { x: 40, y: 600 }, to: { x: 40, y: 200 } }], 0xa7f0dc, 360, false);
     for (const callback of f.delayed) callback();
-    expect(pick(f.emitters, 'shard').explode).toHaveBeenCalledWith(16, 40, 200);
+    expect(pick(f.emitters, 'shard').explode).toHaveBeenCalledWith(24, 40, 200);
+    // Reduced effects keep their original density (30%).
+    const g = fakeScene();
+    new SpecialBursts(g.scene, g.board).drill(
+      [{ from: { x: 40, y: 600 }, to: { x: 40, y: 200 } }],
+      0xa7f0dc,
+      360,
+      true,
+    );
+    for (const callback of g.delayed) callback();
+    expect(pick(g.emitters, 'shard').explode).toHaveBeenCalledWith(5, 40, 200);
   });
   it('Prism fans the spectrum and lands a burst on every target', () => {
     const f = fakeScene();

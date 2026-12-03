@@ -89,10 +89,10 @@ export function ignite(
   for (const item of [halo, core, ring, star]) tracked(registry, item);
   board.add([halo, core, ring, star]);
   const parts = [
-    { targets: core, scale: 1.3, alpha: 0 },
-    { targets: halo, scale: 2.6, alpha: 0 },
-    { targets: ring, scale: 1.9, alpha: 0 },
-    { targets: star, scale: 1.1, angle: 45, alpha: 0 },
+    { targets: core, scale: 2.2, alpha: 0 },
+    { targets: halo, scale: 4.2, alpha: 0 },
+    { targets: ring, scale: 3.2, alpha: 0 },
+    { targets: star, scale: 1.8, angle: 60, alpha: 0 },
   ];
   for (const part of parts)
     scene.tweens.add({
