@@ -378,8 +378,14 @@ test('four-viewport layout and visual regression evidence; complete run and retr
   await expect(page.locator('#final-best')).toHaveText(over.state.score.toLocaleString());
   expect(over.state.bars.some((bar) => bar.y === 0)).toBe(true);
   expect(over.marked).toEqual(over.state.bars.filter((bar) => bar.y === 0).map((bar) => bar.id));
-  const panel = required(await page.locator('#game-over').boundingBox());
-  expect(panel.y).toBeGreaterThanOrEqual(over.board.y + over.board.height);
+  // The result card pops up centred over the dimmed board, as in other puzzle games.
+  const card = required(await page.locator('.over-panel').boundingBox());
+  const middle = card.y + card.height / 2;
+  expect(card.x).toBeGreaterThanOrEqual(over.board.x);
+  expect(card.x + card.width).toBeLessThanOrEqual(over.board.x + over.board.width + 1);
+  expect(Math.abs(middle - (over.board.y + over.board.height / 2))).toBeLessThan(
+    over.board.height * 0.1,
+  );
   await shot(page, info, 'game-over');
   await page.locator('#retry').click();
   const fresh = await read(page);

@@ -45,10 +45,33 @@ export function settingsPanel(preferences: Preferences, pause: (value: boolean) 
   dialog.addEventListener('cancel', () => pause(false));
 }
 const numberGeneration = new WeakMap<HTMLElement, number>();
+/** Scores read in full up to a million, then compactly ("1.25M"), so they always fit. */
+export function formatScore(value: number): string {
+  return value < 1_000_000
+    ? value.toLocaleString()
+    : new Intl.NumberFormat(undefined, {
+        notation: 'compact',
+        maximumFractionDigits: value < 10_000_000 ? 2 : 1,
+      }).format(value);
+}
+/** Shrinks a number's font until it fits its box; never grows it past the stylesheet size. */
+export function fitNumber(node: HTMLElement): void {
+  node.style.fontSize = '';
+  const room = node.parentElement?.clientWidth ?? 0;
+  const need = node.scrollWidth;
+  if (!room || need <= room) return;
+  const size = parseFloat(getComputedStyle(node).fontSize);
+  node.style.fontSize = `${Math.floor((size * room) / need)}px`;
+}
+/** Writes a score and keeps it inside its box. */
+export function showNumber(node: HTMLElement, value: number): void {
+  node.textContent = formatScore(value);
+  fitNumber(node);
+}
 export function settleNumber(node: HTMLElement, value: number): void {
   numberGeneration.set(node, (numberGeneration.get(node) ?? 0) + 1);
   node.dataset.value = String(value);
-  node.textContent = value.toLocaleString();
+  showNumber(node, value);
 }
 /** DOM animation duration also comes from the shared presentation clock. */
 export function animateNumber(node: HTMLElement, value: number, preferences: Preferences): void {
@@ -58,7 +81,7 @@ export function animateNumber(node: HTMLElement, value: number, preferences: Pre
   const duration = TIMING[preferences.value.animation].score;
   node.getAnimations().forEach((a) => a.cancel());
   if (!duration) {
-    node.textContent = value.toLocaleString();
+    showNumber(node, value);
     return;
   }
   const generation = (numberGeneration.get(node) ?? 0) + 1;
@@ -67,7 +90,7 @@ export function animateNumber(node: HTMLElement, value: number, preferences: Pre
   const draw = (time: number) => {
     if (node.dataset.value !== String(value) || numberGeneration.get(node) !== generation) return;
     const p = Math.min(1, (time - started) / duration);
-    node.textContent = Math.round(from + (value - from) * (1 - (1 - p) ** 3)).toLocaleString();
+    showNumber(node, Math.round(from + (value - from) * (1 - (1 - p) ** 3)));
     if (p < 1) requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);

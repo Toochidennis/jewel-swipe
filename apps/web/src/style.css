@@ -515,7 +515,7 @@ body::before,
 .level-stat {
   align-self: center;
   position: relative;
-  padding-bottom: 11px;
+  padding-bottom: 19px;
 }
 .level-emblem {
   width: 52px;
@@ -552,8 +552,9 @@ body::before,
   font-size: 11px;
   font-weight: 850;
   position: absolute;
-  bottom: 0;
+  bottom: 6px;
   z-index: 2;
+  line-height: 14px;
   text-shadow: 0 1px 3px #190d30;
 }
 .hud #level {
@@ -564,9 +565,9 @@ body::before,
 #level-progress {
   appearance: none;
   position: absolute;
-  bottom: -3px;
+  bottom: -2px;
   width: 84px;
-  height: 8px;
+  height: 7px;
   border: 1px solid #e9bdff88;
   border-radius: 8px;
   overflow: hidden;
@@ -614,6 +615,12 @@ body::before,
   font-size: 6px;
   color: #fff9;
   text-shadow: 0 1px 3px #000;
+}
+/* The NEXT tag sits on a dark chip, so it never reads as part of the first jewel. */
+.preview-label span {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #12082ad9;
 }
 .guidance {
   height: 34px;
@@ -838,6 +845,18 @@ html[data-motion='reduced'] #game-surface::before {
   }
 }
 
+/* Totals never wrap or spill; script shrinks them to fit (fitNumber). */
+.final-stats > div {
+  min-width: 0;
+}
+.hud output,
+.final-stats strong {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Keep the two run totals on the same numeric baseline. */
 .hud .label {
   height: 14px;
@@ -898,6 +917,11 @@ html[data-motion='reduced'] #game-surface::before {
 }
 #unlock-notice {
   display: block;
+  width: max-content;
+  max-width: 100%;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1.35;
   padding: 5px 8px;
   color: #ffe7ad;
   background: #1b1137df;
@@ -963,5 +987,132 @@ html[data-motion='reduced'] #game-surface::before {
     min-height: 24px;
     padding: 2px 8px;
     font-size: 10px;
+  }
+}
+
+/*
+ * Game over: like other casual puzzle games, a centred card pops over the dimmed
+ * board (the board stays visible behind it) with the score as the hero number,
+ * the best below it, a NEW BEST badge and one big Play again button.
+ */
+.game-over {
+  position: absolute;
+  inset: 0 0 auto;
+  top: 0;
+  height: calc(100% * 800 / 832);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 45%, #2a0f4fb3, #0c0420d9);
+  z-index: 20;
+  animation: over-dim 0.35s ease-out both;
+}
+.game-over[hidden] {
+  display: none;
+}
+.over-panel {
+  width: min(300px, 100%);
+  padding: 22px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  background: linear-gradient(180deg, #4a1f86f7, #2a1050f7);
+  border: 1px solid #d9a6ff88;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 2px 0 #f0d2ff44,
+    0 18px 48px #0a021ccc,
+    0 0 40px #b15cff44;
+  animation: over-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+.over-panel > .over-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: #ff9db4;
+}
+.over-panel h1 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #fff;
+}
+.final-stats {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.final-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.final-stats .label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #e3bedb;
+}
+.final-score-stat #final-score {
+  font-size: 46px;
+  line-height: 1.05;
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 3px 0 #37105a,
+    0 0 22px #df8fff88;
+}
+#final-best {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffe276;
+}
+.new-best {
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #3a1500;
+  background: linear-gradient(135deg, #ffc250, #fff0a0);
+  box-shadow: 0 0 14px #ffd36a99;
+}
+.new-best[hidden] {
+  display: none;
+}
+#retry {
+  width: 100%;
+  min-height: 48px;
+  font-size: 17px;
+  font-weight: 900;
+  border-radius: 14px;
+}
+.play-area:has(#game-over:not([hidden])) .loss-title {
+  opacity: 0;
+}
+@keyframes over-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes over-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(18px);
+  }
+}
+html[data-motion='reduced'] .game-over,
+html[data-motion='reduced'] .over-panel {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-over,
+  .over-panel {
+    animation: none;
   }
 }

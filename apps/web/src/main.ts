@@ -38,6 +38,8 @@ new Phaser.Game({
   banner: false,
   autoFocus: false,
   antialias: true,
+  // Jewel textures are baked 1:1 with the screen; whole-pixel placement keeps them sharp.
+  roundPixels: true,
   audio: { noAudio: true },
   input: { mouse: false, touch: false, keyboard: false },
   scene: [scene],

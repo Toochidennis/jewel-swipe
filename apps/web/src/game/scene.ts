@@ -291,11 +291,10 @@ export class PlayScene extends Phaser.Scene {
     for (let y = 0; y < 10; y++)
       for (let x = 0; x < 8; x++)
         this.grid
-          .fillStyle(0xb685ee, (x + y) % 2 ? 0.025 : 0.045)
-          .fillRoundedRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4, 7);
-    this.grid.lineStyle(1.2, 0xc4a6ff, 0.2);
-    for (let x = 1; x < 8; x++) this.grid.lineBetween(x * CELL, 0, x * CELL, 800);
-    for (let y = 1; y < 10; y++) this.grid.lineBetween(0, y * CELL, 640, y * CELL);
+          .fillStyle(0xb685ee, (x + y) % 2 ? 0.06 : 0.085)
+          .fillRoundedRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6, 8);
+    // No grid lines: as in the reference, cells read as slots, so no line ever
+    // outlines a jewel.
     this.shell.update(this.session.state, this.session.isBusy);
     if (keepSelection && this.chosen.bar) this.showSelection();
   }

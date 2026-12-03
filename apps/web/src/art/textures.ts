@@ -129,14 +129,19 @@ function cutGem(c: CanvasRenderingContext2D, w: number, color: string): void {
   c.fillStyle = '#f4ffff';
   c.fill();
 }
+/** Effect sprites are sized by their texture, and their scales were tuned at this density. */
+const EFFECT_DENSITY = 2;
 /** Baked at device pixel density, only at boot and resize. */
-export function bakeTextures(scene: Phaser.Scene, density: number): void {
-  density = Math.max(2, density);
+export function bakeTextures(scene: Phaser.Scene, board: number): void {
+  // Jewels, stones and cracks (always drawn with setDisplaySize) bake at exactly the
+  // board's pixel density, so they land 1:1 on screen and stay sharp.
+  const exact = Math.max(0.5, board);
   const canvas = (
     key: string,
     w: number,
     h: number,
     paint: (c: CanvasRenderingContext2D) => void,
+    density = exact,
   ) => {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     const texture = scene.textures.createCanvas(
@@ -195,68 +200,74 @@ export function bakeTextures(scene: Phaser.Scene, density: number): void {
       c.stroke();
     });
   for (const key of ['shard', 'dot', 'ring', 'glint', 'coin'])
-    canvas(key, 64, 64, (c) => {
-      if (key === 'coin') {
-        // A gold coin for the Bounty fountain: rim, face and one highlight.
-        const face = c.createRadialGradient(24, 22, 2, 32, 32, 30);
-        face.addColorStop(0, '#fff8d0');
-        face.addColorStop(0.45, '#ffd24a');
-        face.addColorStop(1, '#b07a10');
-        c.fillStyle = '#7a4f06';
-        c.beginPath();
-        c.arc(32, 32, 30, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = face;
-        c.beginPath();
-        c.arc(32, 32, 26, 0, Math.PI * 2);
-        c.fill();
-        c.strokeStyle = '#fff3b8';
-        c.lineWidth = 3;
-        c.beginPath();
-        c.arc(32, 32, 18, 0, Math.PI * 2);
-        c.stroke();
-      } else if (key === 'dot') {
-        const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-        g.addColorStop(0, '#fff');
-        g.addColorStop(0.25, '#ffffff80');
-        g.addColorStop(1, '#ffffff00');
-        c.fillStyle = g;
-        c.fillRect(0, 0, 64, 64);
-      } else if (key === 'ring') {
-        c.strokeStyle = '#fff';
-        c.lineWidth = 5;
-        c.beginPath();
-        c.arc(32, 32, 27, 0, Math.PI * 2);
-        c.stroke();
-      } else if (key === 'shard') {
-        c.fillStyle = '#999';
-        c.beginPath();
-        c.moveTo(12, 8);
-        c.lineTo(48, 18);
-        c.lineTo(55, 38);
-        c.lineTo(22, 56);
-        c.closePath();
-        c.fill();
-        c.fillStyle = '#fff';
-        c.beginPath();
-        c.moveTo(12, 8);
-        c.lineTo(32, 30);
-        c.lineTo(22, 56);
-        c.closePath();
-        c.fill();
-      } else {
-        c.fillStyle = '#fff';
-        c.beginPath();
-        c.moveTo(32, key === 'glint' ? 0 : 10);
-        c.lineTo(39, 27);
-        c.lineTo(64, 32);
-        c.lineTo(38, 38);
-        c.lineTo(32, 64);
-        c.lineTo(26, 39);
-        c.lineTo(0, 32);
-        c.lineTo(26, 26);
-        c.closePath();
-        c.fill();
-      }
-    });
+    canvas(
+      key,
+      64,
+      64,
+      (c) => {
+        if (key === 'coin') {
+          // A gold coin for the Bounty fountain: rim, face and one highlight.
+          const face = c.createRadialGradient(24, 22, 2, 32, 32, 30);
+          face.addColorStop(0, '#fff8d0');
+          face.addColorStop(0.45, '#ffd24a');
+          face.addColorStop(1, '#b07a10');
+          c.fillStyle = '#7a4f06';
+          c.beginPath();
+          c.arc(32, 32, 30, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = face;
+          c.beginPath();
+          c.arc(32, 32, 26, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = '#fff3b8';
+          c.lineWidth = 3;
+          c.beginPath();
+          c.arc(32, 32, 18, 0, Math.PI * 2);
+          c.stroke();
+        } else if (key === 'dot') {
+          const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+          g.addColorStop(0, '#fff');
+          g.addColorStop(0.25, '#ffffff80');
+          g.addColorStop(1, '#ffffff00');
+          c.fillStyle = g;
+          c.fillRect(0, 0, 64, 64);
+        } else if (key === 'ring') {
+          c.strokeStyle = '#fff';
+          c.lineWidth = 5;
+          c.beginPath();
+          c.arc(32, 32, 27, 0, Math.PI * 2);
+          c.stroke();
+        } else if (key === 'shard') {
+          c.fillStyle = '#999';
+          c.beginPath();
+          c.moveTo(12, 8);
+          c.lineTo(48, 18);
+          c.lineTo(55, 38);
+          c.lineTo(22, 56);
+          c.closePath();
+          c.fill();
+          c.fillStyle = '#fff';
+          c.beginPath();
+          c.moveTo(12, 8);
+          c.lineTo(32, 30);
+          c.lineTo(22, 56);
+          c.closePath();
+          c.fill();
+        } else {
+          c.fillStyle = '#fff';
+          c.beginPath();
+          c.moveTo(32, key === 'glint' ? 0 : 10);
+          c.lineTo(39, 27);
+          c.lineTo(64, 32);
+          c.lineTo(38, 38);
+          c.lineTo(32, 64);
+          c.lineTo(26, 39);
+          c.lineTo(0, 32);
+          c.lineTo(26, 26);
+          c.closePath();
+          c.fill();
+        }
+      },
+      EFFECT_DENSITY,
+    );
 }

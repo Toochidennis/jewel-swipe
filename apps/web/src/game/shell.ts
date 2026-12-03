@@ -1,7 +1,14 @@
 import { Sound } from '../audio/sound';
 import { Preferences } from '../settings';
 import { TIMING } from '../fx/timing';
-import { settingsPanel, animateNumber, settleNumber } from '../ui/settings-panel';
+import {
+  settingsPanel,
+  animateNumber,
+  settleNumber,
+  showNumber,
+  formatScore,
+  fitNumber,
+} from '../ui/settings-panel';
 import type { BarSelection } from './selection';
 import type { GameState } from '@prismline/game-contracts';
 import type { RowDefinition, SpecialKind } from '@prismline/game-contracts';
@@ -34,6 +41,8 @@ export class GameShell {
   private readonly confirm: HTMLDialogElement;
   private best = 0;
   private lastOver = false;
+  /** The run that beat the stored best; a tie is not a new best. */
+  private recordRun: string | null = null;
   private readonly unlocked = new Set<SpecialKind>();
   private readonly encountered = new Set<SpecialKind>();
   private readonly encounterQueue: SpecialKind[] = [];
@@ -63,7 +72,7 @@ export class GameShell {
             <p id="advance-note" class="consequence" hidden>Raises the board and inserts the next row. Top row occupied ends the run.</p>
           </section>
           <section id="game-over" class="game-over" aria-labelledby="over-title" hidden>
-            <div class="over-panel"><span class="label danger">RUN COMPLETE</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div><span class="label">FINAL SCORE</span><strong id="final-score">0</strong></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="retry" class="primary" type="button">Try again</button></div>
+            <div class="over-panel"><span class="label over-label">GAME OVER</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div class="final-score-stat"><span class="label">SCORE</span><strong id="final-score">0</strong><span id="new-best" class="new-best" hidden>NEW BEST!</span></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="retry" class="primary" type="button">Play again</button></div>
           </section>
           <span id="level-beam" class="level-beam" aria-hidden="true"></span><span id="level-banner" class="level-banner" aria-hidden="true"></span><span id="loss-title" class="loss-title" aria-hidden="true">TOP REACHED</span><span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
         </div>
@@ -89,6 +98,16 @@ export class GameShell {
     this.score = element('#score');
     this.level = element('#level');
     this.bestLabel = element('#best');
+    // A narrower screen can leave a total too wide for its box; refit on resize.
+    window.addEventListener('resize', () => {
+      for (const node of [
+        this.score,
+        this.bestLabel,
+        element('#final-score'),
+        element('#final-best'),
+      ])
+        fitNumber(node);
+    });
     this.advance = element('#advance');
     this.status = element('#status');
     this.overlay = element('#game-over');
@@ -230,7 +249,8 @@ export class GameShell {
     const over = !busy && state.phase === 'GAME_OVER';
     this.overlay.hidden = !over;
     if (over) animateNumber(element('#final-score'), state.score, this.preferences);
-    element('#final-best').textContent = this.best.toLocaleString();
+    showNumber(element('#final-best'), this.best);
+    element('#new-best').hidden = !(over && this.recordRun === state.runId);
     this.message(
       busy
         ? 'Settling…'
@@ -268,13 +288,14 @@ export class GameShell {
     animateNumber(this.score, score, this.preferences);
     if (score > this.best) {
       this.best = score;
+      this.recordRun = this.session.state.runId;
       try {
         localStorage.setItem('prismline.best.v1', String(this.best));
       } catch {
         /* Play on. */
       }
     }
-    this.bestLabel.textContent = this.best.toLocaleString();
+    showNumber(this.bestLabel, this.best);
   }
   settleMotion(): void {
     for (const selector of [
@@ -449,7 +470,7 @@ export class GameShell {
     occupied: readonly { x: number; y: number; displayWidth: number; displayHeight: number }[] = [],
   ): void {
     const reward = element('#reward');
-    reward.textContent = `+${points.toLocaleString()}`;
+    reward.textContent = `+${formatScore(points)}`;
     reward.dataset.popups = String(Number(reward.dataset.popups ?? 0) + 1);
     reward.style.fontSize = `${Math.min(56, 32 + Math.log2(Math.max(1, points / 8)) * 4)}px`;
     reward.getAnimations().forEach((animation) => animation.cancel());
