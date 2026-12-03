@@ -91,3 +91,33 @@ The owner reviewed g5r16 on localhost: "not bad, but still not there". The jewel
   - Shatter load in large cascades should be watched on low-end phones during Gate 6.
 
 **Owner decision (2026-12-03):** merge to main. `claude/cr004-specials` was fast-forwarded and `codex/gate5-visuals` merged as `f5c1412`. Gate 6 (real devices, playtests) needs the owner's go-ahead.
+
+## Rounds g5r19–g5r20 (2026-12-03, on `main`)
+
+**g5r19 (`c70b1af`):** the owner rejected g5r18 ("jewels are very bad now… those animations are not acceptable, they were better before").
+- The g5r17 cut is restored and refined against the recording.
+- The name callouts and the glass shatter are removed.
+- Phone vibration is kept, behind a Settings toggle.
+- Opus review: PASS.
+
+**g5r20 (`12c844d`):** owner feedback covered four things: a line around the jewels, blurred colours, score overflow (with a layout audit), and the game-over card placement.
+- Jewels:
+  - The bright outer lip is removed, and the jewel face is clean with one crisp reflection.
+  - The colour palette is lighter.
+  - Jewel textures are baked 1:1 with the screen, with `roundPixels`. Effect textures stay at a fixed density.
+- The grid lines are removed.
+- Scores:
+  - Shown in full below 1M and in compact form above.
+  - Shrunk to fit their box, and refitted on resize.
+- Layout fixes: the level caption no longer sits on the progress bar, the NEXT tag has a dark chip behind it, and the unlock notice is compact.
+- The game-over card is now centred over the dimmed board, with a NEW BEST badge (shown only when the record is beaten, not tied) and a Play again button.
+
+**Evidence:**
+- Opus review r1: FAIL. Blocker: effect textures shrank with the exact density. Fixed, then r2: PASS.
+- Web unit tests: 101/101. Lint and typecheck: clean.
+- e2e on phone and desktop (glass, visuals, gameplay, polish): 36 passed, 10 skipped.
+- Layout audit at 320, 390, 768 and 1366 px wide: no horizontal overflow.
+
+**Follow-ups:**
+- The showcase bakes at devicePixelRatio (dev-only page).
+- The old below-board game-over CSS is now dead and should be removed.
