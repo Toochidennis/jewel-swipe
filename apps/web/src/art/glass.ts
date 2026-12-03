@@ -102,6 +102,17 @@ export function glassGem(output: Ctx, w: number, h: number, palette: Palette): v
     ]);
     c.fillStyle = `${specular}38`;
     c.fill();
+    // Two short brushed streaks high in the pane, as on the reference glass.
+    const fh = h - 2 * b;
+    c.strokeStyle = `${specular}40`;
+    c.lineWidth = 1.2;
+    c.lineCap = 'round';
+    for (const shift of [0, 0.09]) {
+      c.beginPath();
+      c.moveTo(x + span * (0.2 + shift), b + fh * 0.45);
+      c.lineTo(x + span * (0.42 + shift), b + fh * 0.08);
+      c.stroke();
+    }
   }
   c.restore();
   polygon(c, face);

@@ -114,7 +114,7 @@ export class PointerController {
       .setPosition(sprite.x + (bar.length * CELL) / 2, bar.y * CELL + 40)
       .setDisplaySize(bar.length * CELL, CELL)
       .setTint(0xffffff)
-      .setAlpha(0.24)
+      .setAlpha(0.5)
       .setVisible(this.shell.preferences.value.animation !== 'reduced');
     this.shell.message('Release to slide. Escape to cancel.');
   };

@@ -5,28 +5,41 @@ export class Effects {
   private ringIndex = 0;
   private readonly shards: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly sparkles: Phaser.GameObjects.Particles.ParticleEmitter;
   constructor(
     private readonly scene: Phaser.Scene,
-    board: Phaser.GameObjects.Container,
+    private readonly board: Phaser.GameObjects.Container,
   ) {
     this.rings = Array.from({ length: 8 }, () =>
       scene.add.image(0, 0, 'ring').setVisible(false).setDepth(11),
     );
-    this.shards = scene.add.particles(0, 0, 'shard', {
+    // As in the reference: a cleared jewel bursts into faceted chunks of its own colour
+    // that fly up over the board, tumble and fall, with white star sparkles along the row.
+    this.shards = scene.add.particles(0, 0, 'gem', {
       emitting: false,
-      maxParticles: 128,
-      lifespan: (TIMING.normal.particleLife * 2) / 3,
-      speed: { min: 700, max: 1000 },
-      angle: { min: 200, max: 340 },
-      gravityY: 14000,
-      scale: { min: 0.2, max: 0.42 },
-      alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
+      maxParticles: 160,
+      lifespan: TIMING.normal.particleLife * 2.4,
+      speed: { min: 240, max: 620 },
+      angle: { min: 220, max: 320 },
+      gravityY: 1800,
+      scale: { min: 0.16, max: 0.32 },
+      alpha: { start: 1, end: 0, ease: 'Cubic.easeIn' },
       rotate: { start: -180, end: 540, random: true },
       blendMode: 'NORMAL',
     });
-    // Container children render in list order: grid, shards, then bar sprites.
-    // A scene depth cannot place shards between children of the board container.
-    board.addAt(this.shards, 1);
+    board.add(this.shards);
+    this.sparkles = scene.add.particles(0, 0, 'glint', {
+      emitting: false,
+      maxParticles: 48,
+      lifespan: TIMING.normal.particleLife * 1.6,
+      speed: { min: 30, max: 160 },
+      angle: { min: 200, max: 340 },
+      scale: { start: 0.38, end: 0 },
+      rotate: { start: 0, end: 90 },
+      alpha: { start: 1, end: 0 },
+      blendMode: 'SCREEN',
+    });
+    board.add(this.sparkles);
     this.dust = scene.add
       .particles(0, 0, 'dot', {
         emitting: false,
@@ -42,11 +55,15 @@ export class Effects {
   }
   burst(x: number, y: number, tint: number, wave: number, t: Timing, reduced: boolean): void {
     if (!t.particleLife) return;
-    this.shards.maxAliveParticles = reduced ? 24 : 128;
+    // Bars are re-added as the board settles; keep the chunks in front of them.
+    this.board.bringToTop(this.shards);
+    this.board.bringToTop(this.sparkles);
+    this.shards.maxAliveParticles = reduced ? 32 : 160;
     this.shards
-      .setParticleLifespan((t.particleLife * 2) / 3)
+      .setParticleLifespan(t.particleLife * 2.4)
       .setParticleTint(tint)
-      .explode(Math.round((reduced ? 3 : 10) * Math.min(1.2, 1 + (wave - 1) * 0.1)), x, y);
+      .explode(Math.round((reduced ? 4 : 12) * Math.min(1.2, 1 + (wave - 1) * 0.1)), x, y);
+    if (!reduced) this.sparkles.explode(2, x, y);
   }
   land(x: number, y: number, t: Timing, reduced: boolean): void {
     this.dust.maxAliveParticles = reduced ? 8 : 32;
@@ -76,15 +93,18 @@ export class Effects {
   freeze(value: boolean): void {
     if (value) {
       this.shards.pause();
+      this.sparkles.pause();
       this.dust.pause();
     } else {
       this.shards.resume();
+      this.sparkles.resume();
       this.dust.resume();
     }
   }
   clear(): void {
     this.freeze(false);
     this.shards.killAll();
+    this.sparkles.killAll();
     this.dust.killAll();
     for (const ring of this.rings) {
       this.scene.tweens.killTweensOf(ring);
@@ -94,6 +114,7 @@ export class Effects {
   destroy(): void {
     this.clear();
     this.shards.destroy();
+    this.sparkles.destroy();
     this.dust.destroy();
     for (const ring of this.rings) ring.destroy();
   }
