@@ -317,7 +317,7 @@ export class Playback {
             .setOrigin(0)
             .setDisplaySize(bar.displayWidth, bar.displayHeight)
             .setBlendMode('ADD')
-            .setTint(0xeee4ff)
+            .setTint(0xffe9bb)
             .setAlpha(0)
             .setDepth(8);
           const cracks = this.scene.add
@@ -337,14 +337,12 @@ export class Playback {
         }
         const gentle = t === TIMING.reduced;
         await this.tween(lights, { alpha: gentle ? 0.3 : 0.75 }, t.charge);
-        // As in the reference: the row frosts over and a violet mist glows along it.
         const sweeps = event.payload.rowIndices.map((row) => {
           const sweep = this.scene.add
-            .image(320, row * CELL + 40, 'dot')
-            .setDisplaySize(780, 150)
-            .setBlendMode('SCREEN')
-            .setTint(0x9a66ff)
-            .setAlpha(0)
+            .image(-40, row * CELL + 40, 'dot')
+            .setDisplaySize(100, 30)
+            .setBlendMode('ADD')
+            .setAlpha(t.sweep ? 1 : 0)
             .setDepth(10);
           this.temporary.add(sweep);
           return sweep;
@@ -354,11 +352,10 @@ export class Playback {
           const bar = this.bars.get(id);
           return bar ? [bar] : [];
         });
-        if (!gentle) for (const bar of removed) bar.setTint(0xd8ccff);
         await Promise.all([
           this.tween(lights, { alpha: gentle ? 0.15 : 0.08 }, t.sweep),
           this.tween(removed, { alpha: gentle ? 0.7 : 0.42 }, t.sweep),
-          this.tween(sweeps, { alpha: gentle || !t.sweep ? 0 : 0.85 }, t.sweep, 'Sine.easeOut'),
+          this.tween(sweeps, { x: 680, alpha: gentle ? 0 : 1 }, t.sweep, 'Linear'),
         ]);
         if (wave >= 2) {
           this.shell.combo(wave, event.payload.rowIndices[0]);
@@ -392,20 +389,10 @@ export class Playback {
           this.bars.get(id)?.destroy();
           this.bars.delete(id);
         }
-        for (const item of lights) {
+        for (const item of [...lights, ...sweeps]) {
           item.destroy();
           this.temporary.delete(item);
         }
-        // The mist lingers as the chunks fly, then fades on its own (turn timing unchanged).
-        void this.animate(sweeps, { alpha: 0 }, t.particleLife).then(
-          () => {
-            for (const mist of sweeps) {
-              mist.destroy();
-              this.temporary.delete(mist);
-            }
-          },
-          () => undefined,
-        );
         break;
       }
       case 'ScoreChanged':

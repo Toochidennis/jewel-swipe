@@ -23,13 +23,13 @@ function harness() {
           return this;
         },
       }),
-      particles: (_x: number, _y: number, key: string, config: Record<string, unknown>) => {
-        configs.push({ ...config, key });
+      particles: (_x: number, _y: number, _key: string, config: Record<string, unknown>) => {
+        configs.push(config);
         return emitter;
       },
     },
   };
-  const board = { addAt: vi.fn(), add: vi.fn(), bringToTop: vi.fn() };
+  const board = { addAt: vi.fn() };
   return {
     fx: new Effects(
       scene as unknown as Phaser.Scene,
@@ -54,35 +54,32 @@ describe('coloured glass fracture', () => {
       expect.objectContaining({ min: expect.any(Number), max: expect.any(Number) }),
     );
     h.fx.burst(40, 760, 0xff2a98, 1, TIMING.normal, false);
-    expect(h.emitter.setParticleLifespan).toHaveBeenCalledWith(TIMING.normal.particleLife * 2.4);
+    expect(h.emitter.setParticleLifespan).toHaveBeenCalledWith(200);
     expect(h.emitter.setParticleTint).toHaveBeenCalledWith(0xff2a98);
-    expect(h.emitter.explode).toHaveBeenCalledWith(12, 40, 760);
+    expect(h.emitter.explode).toHaveBeenCalledWith(10, 40, 760);
   });
   it('does not emit motion in reduced mode', () => {
     const h = harness();
     h.fx.burst(0, 0, 0xff2a98, 1, TIMING.reduced, true);
     expect(h.emitter.explode).not.toHaveBeenCalled();
   });
-  it('bursts into faceted gem chunks that fly up over the board and fall, with sparkles', () => {
+  it('throws shards beyond the cleared row and renders them behind settling glass', () => {
     const h = harness();
-    const chunks = h.configs.find((c) => c.key === 'gem');
-    const sparkles = h.configs.find((c) => c.key === 'glint');
-    if (!chunks || !sparkles) throw Error('Missing chunk or sparkle emitter');
-    // As in the reference, chunks fly in front of the settling jewels.
-    expect(h.board.add).toHaveBeenCalledWith(h.emitter);
-    expect(h.board.addAt).not.toHaveBeenCalled();
-    const speed = chunks.speed as { min: number; max: number };
-    const angle = chunks.angle as { min: number; max: number };
-    const gravity = chunks.gravityY as number;
-    // Mostly upward: every chunk leaves within 60 degrees of straight up.
-    expect(angle.min).toBeGreaterThanOrEqual(210);
-    expect(angle.max).toBeLessThanOrEqual(330);
-    // A fast chunk rises more than a cell, then gravity brings it back down within its life.
-    expect((speed.max * speed.max) / (2 * gravity)).toBeGreaterThan(CELL);
-    const life = (TIMING.normal.particleLife * 2.4) / 1000;
-    expect(-speed.max * life + 0.5 * gravity * life * life).toBeGreaterThan(0);
+    expect(h.board.addAt).toHaveBeenCalledWith(h.emitter, 1);
+    expect(h.emitter.setDepth).not.toHaveBeenCalledWith(-1);
+    const config = h.configs[0];
+    expect(config?.speed).toEqual({ min: 700, max: 1000 });
+    expect(config?.angle).toEqual({ min: 200, max: 340 });
+    expect(config?.gravityY).toBe(14000);
+    // At a still-visible 150 ms, side-facing facets travel beyond one cell.
+    const speed = config?.speed as { min: number; max: number };
+    const gravity = config?.gravityY as number;
+    expect(speed.min * Math.cos((20 * Math.PI) / 180) * 0.15).toBeGreaterThan(CELL);
+    // Even the fastest upward fragment turns and drops below the cleared row.
+    expect(speed.max / gravity).toBeLessThan(0.1);
+    expect(-speed.max * 0.2 + 0.5 * gravity * 0.2 ** 2).toBeGreaterThan(CELL / 2);
     h.fx.burst(40, 760, 0xff2a98, 1, TIMING.normal, false);
-    // Two sparkles per cell on top of the chunks.
-    expect(h.emitter.explode).toHaveBeenCalledWith(2, 40, 760);
+    const life = h.emitter.setParticleLifespan.mock.calls[0]?.[0] as number;
+    expect(life).toBeLessThan(TIMING.normal.fallMin * 3);
   });
 });

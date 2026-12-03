@@ -199,7 +199,7 @@ export function bakeTextures(scene: Phaser.Scene, board: number): void {
       c.lineWidth = 1;
       c.stroke();
     });
-  for (const key of ['shard', 'dot', 'ring', 'glint', 'coin', 'gem'])
+  for (const key of ['shard', 'dot', 'ring', 'glint', 'coin'])
     canvas(
       key,
       64,
@@ -237,37 +237,6 @@ export function bakeTextures(scene: Phaser.Scene, board: number): void {
           c.beginPath();
           c.arc(32, 32, 27, 0, Math.PI * 2);
           c.stroke();
-        } else if (key === 'gem') {
-          // A faceted crystal chunk in greys, so a tint gives it the jewel's own colour
-          // with lit and shaded facets, as in the reference burst.
-          const facet = (points: number[][], fill: string) => {
-            c.fillStyle = fill;
-            c.beginPath();
-            points.forEach(([x = 0, y = 0], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-            c.closePath();
-            c.fill();
-          };
-          const centre = [30, 30];
-          const rim = [
-            [20, 6],
-            [46, 10],
-            [58, 30],
-            [44, 54],
-            [18, 56],
-            [6, 32],
-          ];
-          const tones = ['#ffffff', '#e2e2e2', '#a4a4a4', '#7c7c7c', '#b8b8b8', '#f2f2f2'];
-          rim.forEach((point, i) =>
-            facet([centre, point, rim[(i + 1) % rim.length] ?? point], tones[i] ?? '#ccc'),
-          );
-          facet(
-            [
-              [22, 14],
-              [34, 16],
-              [26, 28],
-            ],
-            '#ffffff',
-          );
         } else if (key === 'shard') {
           c.fillStyle = '#999';
           c.beginPath();
