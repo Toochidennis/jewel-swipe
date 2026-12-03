@@ -68,4 +68,26 @@ The owner reviewed g5r16 on localhost: "not bad, but still not there". The jewel
   - Match-3 special-candy conventions: board-wide row, column and colour clears.
   - Game-feel literature: screen flash, shockwave, particles. Hit-stop was rejected because it would lengthen turns.
 
-**Owner verdict:** _pending_ (APPROVED | REWORK | BLOCKED). If APPROVED, `claude/cr004-specials` and `codex/gate5-visuals` merge into `main`.
+**Owner verdict on g5r17:** REWORK (2026-12-03): jewels still had sharp edges; special animations lacked a distinct, fun feature.
+
+## Round g5r18 (`f8862e2`)
+
+| Change | Commit |
+|---|---|
+| Jewel glass rebuilt as smooth, polished glass: rounded body, face blurred into the rim (shadow-based blur, works without `ctx.filter`), top gloss, soft sheen, one sparkle; no facet or mitre lines | `f8862e2` |
+| Every special shouts its name in its colour (chained specials join one callout, e.g. "NOVA + COMET!") and jolts the board | `f8862e2` |
+| Cleared jewels break into crops of their own glass that spin and fall | `f8862e2` |
+| Short vibration on phones when a special fires (skipped for reduced motion) | `f8862e2` |
+
+**Evidence:**
+- web unit tests 101/101.
+- e2e desktop: the jewel-material test and the nova, comet and prism replays, 4/4 passed. The frames show the callout, the board-wide front and the shatter.
+- On merged `main` (`f5c1412`): lint, typecheck, coverage gate (1054 tests) and build all passed. The only `format:check` warnings are in untracked simulation logs.
+- Opus adversarial review: PASS, no blockers.
+- Follow-ups:
+  - Callouts can overlap in long cascades.
+  - A later wave's light jolt can cut a Nova's jolt short.
+  - There is no separate vibration toggle.
+  - Shatter load in large cascades should be watched on low-end phones during Gate 6.
+
+**Owner decision (2026-12-03):** merge to main. `claude/cr004-specials` was fast-forwarded and `codex/gate5-visuals` merged as `f5c1412`. Gate 6 (real devices, playtests) needs the owner's go-ahead.
