@@ -1,0 +1,11 @@
+# Text files use LF in the working copy too (matches the repo, Linux CI and Prettier),
+# whatever core.autocrlf is set to.
+* text=auto eol=lf
+*.sh text eol=lf
+
+# Binary art
+*.png binary
+*.jpg binary
+*.ico binary
+*.wav binary
+*.woff2 binary

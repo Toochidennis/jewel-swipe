@@ -1,0 +1,19 @@
+{
+  "name": "@prismline/game-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript Prismline game engine. No Phaser, DOM or other browser APIs.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@prismline/game-contracts": "*"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
+  }
+}

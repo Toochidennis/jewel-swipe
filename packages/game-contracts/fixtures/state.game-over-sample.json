@@ -1,0 +1,103 @@
+{
+  "fixtureId": "state.game-over-sample",
+  "contractsVersion": "3.0.0",
+  "kind": "state",
+  "normative": false,
+  "specRefs": ["02 R08", "02 R10", "02 R11"],
+  "description": "SAMPLE terminal state: a resolved board whose top row (y=0) is occupied.",
+  "notes": "Schema sample only, not reached by a specified command sequence. A column of supported bars at x=0 reaches y=0; no row is full; nextRow is null because no preview is locked after game over (02 R09 step 9).",
+  "data": {
+    "schemaVersion": 2,
+    "rulesVersion": "2.2",
+    "balanceVersion": "2.2",
+    "runId": "fixture-game-over",
+    "seed": 7,
+    "prngState": {
+      "algorithm": "sfc32",
+      "words": [5, 6, 7, 8]
+    },
+    "phase": "GAME_OVER",
+    "turnNumber": 31,
+    "bars": [
+      {
+        "id": 40,
+        "x": 0,
+        "y": 9,
+        "length": 3,
+        "styleId": 0
+      },
+      {
+        "id": 41,
+        "x": 0,
+        "y": 8,
+        "length": 2,
+        "styleId": 1
+      },
+      {
+        "id": 42,
+        "x": 0,
+        "y": 7,
+        "length": 1,
+        "styleId": 2
+      },
+      {
+        "id": 43,
+        "x": 0,
+        "y": 6,
+        "length": 4,
+        "styleId": 3
+      },
+      {
+        "id": 44,
+        "x": 0,
+        "y": 5,
+        "length": 1,
+        "styleId": 4
+      },
+      {
+        "id": 45,
+        "x": 0,
+        "y": 4,
+        "length": 2,
+        "styleId": 0
+      },
+      {
+        "id": 46,
+        "x": 0,
+        "y": 3,
+        "length": 1,
+        "styleId": 1
+      },
+      {
+        "id": 47,
+        "x": 0,
+        "y": 2,
+        "length": 1,
+        "styleId": 2
+      },
+      {
+        "id": 48,
+        "x": 0,
+        "y": 1,
+        "length": 3,
+        "styleId": 3
+      },
+      {
+        "id": 49,
+        "x": 0,
+        "y": 0,
+        "length": 1,
+        "styleId": 4
+      }
+    ],
+    "nextRow": null,
+    "score": 192,
+    "rowsClearedTotal": 12,
+    "level": 2,
+    "gameOverReason": "TOP_ROW_OCCUPIED",
+    "nextBarId": 50,
+    "nextPreviewId": 33,
+    "unlockBaseRows": 0,
+    "guardianCharges": 0
+  }
+}

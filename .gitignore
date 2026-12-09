@@ -1,0 +1,29 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+.env.*.local
+!.env.example
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Test and tool output
+test-results/
+playwright-report/
+blob-report/
+reports/
+
+# AI agent tooling and session files are never committed
+.claude/
+.codex/
+.cursor/
+.metaswarm/
+.beads/
+.agents/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+SERVICE-INVENTORY.md
