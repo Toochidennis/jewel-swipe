@@ -9,6 +9,7 @@ import {
   SCHEMA_VERSION,
   validateCommand,
   type AdvanceRowCommand,
+  type ReviveCommand,
   type BarId,
   type GameEngineApi,
   type GameState,
@@ -23,14 +24,14 @@ const reject = (reason: RejectionReason, message: string): Rejection => ({ reaso
 
 /**
  * Checks shared by every turn command, in contract precedence order (CONTRACT_V0 §4):
- * MALFORMED_COMMAND, UNSUPPORTED_VERSION, WRONG_RUN, STALE_TURN, GAME_OVER.
- * Returns the parsed command when all pass.
+ * MALFORMED_COMMAND, UNSUPPORTED_VERSION, WRONG_RUN, STALE_TURN, then GAME_OVER — except for
+ * Revive, which runs only in GAME_OVER (CR-005 §2.1). Returns the parsed command when all pass.
  */
-function checkTurnCommand<T extends 'SubmitMove' | 'AdvanceRow'>(
+function checkTurnCommand<T extends 'SubmitMove' | 'AdvanceRow' | 'Revive'>(
   state: GameState,
   command: unknown,
   type: T,
-): Rejection | Extract<SubmitMoveCommand | AdvanceRowCommand, { type: T }> {
+): Rejection | Extract<SubmitMoveCommand | AdvanceRowCommand | ReviveCommand, { type: T }> {
   const parsed = validateCommand(command);
   if (!parsed.ok) return reject('MALFORMED_COMMAND', parsed.issues.join('; '));
   const value = parsed.value;
@@ -47,7 +48,10 @@ function checkTurnCommand<T extends 'SubmitMove' | 'AdvanceRow'>(
       `This engine supports schema ${SCHEMA_VERSION}, rules ${RULES_VERSION}, balance ${BALANCE_VERSION}.`,
     );
   }
-  const turnCommand = value as Extract<SubmitMoveCommand | AdvanceRowCommand, { type: T }>;
+  const turnCommand = value as Extract<
+    SubmitMoveCommand | AdvanceRowCommand | ReviveCommand,
+    { type: T }
+  >;
   if (turnCommand.runId !== state.runId) {
     return reject('WRONG_RUN', `Command is for run ${turnCommand.runId}, not ${state.runId}.`);
   }
@@ -57,7 +61,14 @@ function checkTurnCommand<T extends 'SubmitMove' | 'AdvanceRow'>(
       `Command expects turn ${turnCommand.expectedTurn}; the state is at turn ${state.turnNumber}.`,
     );
   }
-  if (state.phase === 'GAME_OVER') return reject('GAME_OVER', 'The run is over.');
+  if (type === 'Revive') {
+    if (state.phase !== 'GAME_OVER') {
+      return reject('NOT_GAME_OVER', 'A second chance is only available when the run is over.');
+    }
+    if (state.revived === true) {
+      return reject('ALREADY_REVIVED', 'This run has already used its second chance.');
+    }
+  } else if (state.phase === 'GAME_OVER') return reject('GAME_OVER', 'The run is over.');
   return turnCommand;
 }
 
@@ -89,6 +100,12 @@ export function validateAdvanceRow(state: GameState, command: AdvanceRowCommand)
     return reject('NOT_DEADLOCKED', 'Advance Row is only allowed when no bar can slide.');
   }
   return null;
+}
+
+/** The rejection revive would return, or null if the second chance is allowed (CR-005 §2.1). */
+export function validateRevive(state: GameState, command: ReviveCommand): Rejection | null {
+  const checked = checkTurnCommand(state, command, 'Revive');
+  return isRejection(checked) ? checked : null;
 }
 
 /** Compile-time check that the Gate 1 functions match the contract's API shape. */

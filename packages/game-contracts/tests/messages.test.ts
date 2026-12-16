@@ -67,6 +67,8 @@ describe('rejection precedence and status', () => {
       'OUT_OF_BOUNDS',
       'PATH_BLOCKED',
       'NOT_DEADLOCKED',
+      'NOT_GAME_OVER',
+      'ALREADY_REVIVED',
     ]);
   });
 
@@ -85,6 +87,8 @@ describe('rejection precedence and status', () => {
       OUT_OF_BOUNDS: 'invalid',
       PATH_BLOCKED: 'invalid',
       NOT_DEADLOCKED: 'invalid',
+      NOT_GAME_OVER: 'invalid',
+      ALREADY_REVIVED: 'invalid',
     });
   });
 });

@@ -618,6 +618,26 @@ export class Playback {
         });
         await this.shatter(event.payload.removedBarIds, t, reduced);
         break;
+      case 'RunRevived':
+        // CR-005: the second chance lifts the stone look and clears the top rows.
+        this.stage = 'revive';
+        this.shell.surface.classList.remove('petrified');
+        await this.light(t, (g, progress) => {
+          g.clear();
+          for (const [width, alpha] of [
+            [90, 0.06],
+            [40, 0.16],
+            [10, 0.7],
+          ] as const)
+            g.lineStyle(width, 0xb1edff, Math.sin(progress * Math.PI) * alpha).lineBetween(
+              0,
+              progress * 240,
+              640,
+              progress * 240,
+            );
+        });
+        await this.shatter(event.payload.removedBarIds, t, reduced);
+        break;
       case 'SpecialFizzled': {
         this.stage = `special-fizzle-${event.payload.reason}`;
         const labels = {
@@ -625,6 +645,7 @@ export class Playback {
           DEPTH_LIMIT: 'Chain limit',
           CAP_REACHED: 'Surge cap',
           GUARDIAN: 'Shield protected',
+          REVIVE: 'Cleared',
         };
         await this.pop(
           labels[event.payload.reason],
@@ -810,7 +831,7 @@ export class Playback {
             ? 4
             : signature === 'DEPTH_LIMIT'
               ? 12
-              : signature === 'GUARDIAN'
+              : signature === 'GUARDIAN' || signature === 'REVIVE'
                 ? -8
                 : -18;
       await this.tween(

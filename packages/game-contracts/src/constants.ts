@@ -23,7 +23,12 @@ export const REJECTION_PRECEDENCE: readonly RejectionReason[] = [
   'OUT_OF_BOUNDS',
   'PATH_BLOCKED',
   'NOT_DEADLOCKED',
+  'NOT_GAME_OVER',
+  'ALREADY_REVIVED',
 ];
+
+/** Rows a second chance clears, from the top (CR-005 §2.1). */
+export const REVIVE_ROWS = 3;
 
 /** The MoveResult status a rejection reason produces (04 D). */
 export function rejectionStatus(reason: RejectionReason): Exclude<CommandStatus, 'accepted'> {

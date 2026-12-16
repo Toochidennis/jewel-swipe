@@ -5,6 +5,7 @@ import { GameSession, type SaveStore } from './game/session';
 import { PlayScene } from './game/scene';
 import { GameShell } from './game/shell';
 import { registerServiceWorker } from './pwa';
+import { AdsBridge, browserAdsEnv, type HostWindow } from './ads/bridge';
 import type { GameEvent, GameState, LegalMove, RowDefinition } from '@prismline/game-contracts';
 
 function seed(): number {
@@ -27,9 +28,11 @@ const replay = import.meta.env.DEV
     )
   : undefined;
 const session = new GameSession(storage, seed(), replay?.engine);
-const shell = new GameShell(session, seed);
+const ads = new AdsBridge(browserAdsEnv(storage, window as unknown as HostWindow));
+const shell = new GameShell(session, seed, ads);
 const scene = new PlayScene(session, shell);
 shell.attach(scene);
+ads.start();
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: shell.surface,

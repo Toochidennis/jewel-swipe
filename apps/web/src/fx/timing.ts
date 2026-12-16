@@ -69,6 +69,8 @@ export function playbackBudget(events: readonly GameEvent[], t: Timing): number 
       case 'GuardianCharged':
       case 'GuardianSpent':
         return sum + t.slide * 3 + (event.type === 'GuardianSpent' ? t.clear + 30 : 0);
+      case 'RunRevived':
+        return sum + t.slide * 3 + t.clear + 30;
       case 'BarsRemovedByEffect':
         return sum + t.slide * 0.9 + t.clear + 30;
       case 'BarsPulled':

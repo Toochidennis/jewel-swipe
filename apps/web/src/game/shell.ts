@@ -16,6 +16,7 @@ import { unlockedKinds, unlockRows } from '@prismline/game-engine';
 import { SPECIAL_ART } from '../art/specials';
 import type { GameSession } from './session';
 import type { PlayScene } from './scene';
+import type { AdsBridge } from '../ads/bridge';
 function element<T extends HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
   if (!node) throw new Error(`Missing interface element: ${selector}`);
@@ -49,6 +50,7 @@ export class GameShell {
   constructor(
     private readonly session: GameSession,
     private readonly nextSeed: () => number,
+    private readonly ads: AdsBridge | null = null,
   ) {
     element('#app').innerHTML = `
       <main class="atelier" aria-label="Prismline puzzle game">
@@ -72,7 +74,7 @@ export class GameShell {
             <p id="advance-note" class="consequence" hidden>Raises the board and inserts the next row. Top row occupied ends the run.</p>
           </section>
           <section id="game-over" class="game-over" aria-labelledby="over-title" hidden>
-            <div class="over-panel"><span class="label over-label">GAME OVER</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div class="final-score-stat"><span class="label">SCORE</span><strong id="final-score">0</strong><span id="new-best" class="new-best" hidden>NEW BEST!</span></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="retry" class="primary" type="button">Play again</button></div>
+            <div class="over-panel"><span class="label over-label">GAME OVER</span><h1 id="over-title">Top row occupied</h1><div class="final-stats"><div class="final-score-stat"><span class="label">SCORE</span><strong id="final-score">0</strong><span id="new-best" class="new-best" hidden>NEW BEST!</span></div><div><span class="label">BEST</span><strong id="final-best">0</strong></div></div><button id="revive" class="primary revive" type="button" hidden><svg class="reward-video-icon" viewBox="0 0 32 26" role="img" aria-label="Rewarded video"><rect x="1.5" y="3" width="28" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m11 8 8 5-8 5Z" fill="currentColor"/><rect x="18" y="0" width="14" height="9" rx="2.5" fill="currentColor"/></svg><span>Continue</span></button><button id="retry" class="primary" type="button">Play again</button></div>
           </section>
           <span id="level-beam" class="level-beam" aria-hidden="true"></span><span id="level-banner" class="level-banner" aria-hidden="true"></span><span id="loss-title" class="loss-title" aria-hidden="true">TOP REACHED</span><span id="combo" class="combo" aria-hidden="true"></span><span id="reward" class="reward" aria-hidden="true"></span>
         </div>
@@ -150,6 +152,7 @@ export class GameShell {
     document.documentElement.dataset.motion = this.preferences.value.animation;
     settingsPanel(this.preferences, (value) => scene.setPaused(value));
     const restart = () => {
+      this.ads?.newRun();
       this.confirm.close();
       element<HTMLDialogElement>('#pause-dialog').close();
       scene.setPaused(false);
@@ -205,12 +208,54 @@ export class GameShell {
       this.surface.focus();
     });
     element('#restart').addEventListener('click', restart);
-    element('#retry').addEventListener('click', restart);
+    element('#retry').addEventListener('click', () => {
+      // CR-005 §4: the host may show an interstitial first; the run starts on any result.
+      if (this.ads?.requestBreak(() => restart())) {
+        this.update(this.session.state, this.session.isBusy);
+        this.message('Getting your game ready…');
+      } else restart();
+    });
+    element('#revive').addEventListener('click', () => {
+      const state = this.session.state;
+      if (this.ads?.requestRevive({ runId: state.runId, turnNumber: state.turnNumber })) {
+        this.update(state, this.session.isBusy);
+        this.message('Collecting…');
+      }
+    });
+    if (this.ads) {
+      const ads = this.ads;
+      ads.onEarned = (ticket) => {
+        const state = this.session.state;
+        if (
+          state.runId !== ticket.runId ||
+          state.turnNumber !== ticket.turnNumber ||
+          state.phase !== 'GAME_OVER' ||
+          state.revived === true ||
+          ads.breakPending
+        )
+          return 'ignored';
+        if (this.session.isBusy) return 'defer';
+        const result = this.session.revive();
+        // While a dialog has the scene paused, show the revived board without animation.
+        if (scene.paused) scene.interrupt();
+        else void scene.play(result);
+        this.message('Second chance! Top rows cleared.');
+        return 'applied';
+      };
+      // After the change listener has refreshed the panel.
+      ads.onNotEarned = () => queueMicrotask(() => this.message('Collection not completed.'));
+      ads.onChange(() => this.update(this.session.state, this.session.isBusy));
+    }
     this.advance.addEventListener('click', () => {
       if (!scene.paused) void scene.play(this.session.advance());
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) pause();
+      // A fullscreen ad hides the page: no Pause dialog over Game Over or a pending ad (CR-005 §4).
+      const quiet =
+        this.session.state.phase === 'GAME_OVER' || !!this.ads?.waiting || !!this.ads?.breakPending;
+      if (document.hidden) {
+        if (!quiet) pause();
+      } else if (!scene.paused) this.sound.pause(false);
     });
     document.addEventListener('keydown', (event) => {
       if (
@@ -248,6 +293,16 @@ export class GameShell {
     this.surface.setAttribute('aria-busy', String(busy));
     const over = !busy && state.phase === 'GAME_OVER';
     this.overlay.hidden = !over;
+    const ads = this.ads;
+    const revive = element<HTMLButtonElement>('#revive');
+    revive.hidden = !(
+      over &&
+      ads?.reviveAvailable &&
+      state.revived !== true &&
+      !ads.waiting &&
+      !ads.breakPending
+    );
+    element<HTMLButtonElement>('#retry').disabled = !!ads && (ads.waiting || ads.breakPending);
     if (over) animateNumber(element('#final-score'), state.score, this.preferences);
     showNumber(element('#final-best'), this.best);
     element('#new-best').hidden = !(over && this.recordRun === state.runId);
@@ -262,7 +317,9 @@ export class GameShell {
               'Slide a jewel. Let gravity make room.',
     );
     if (over && !this.lastOver) {
-      element<HTMLButtonElement>('#retry').focus({ preventScroll: true });
+      element<HTMLButtonElement>(revive.hidden ? '#retry' : '#revive').focus({
+        preventScroll: true,
+      });
       const duration = TIMING[this.preferences.value.animation].over;
       if (duration)
         element('#retry').animate(
@@ -274,6 +331,8 @@ export class GameShell {
         );
     }
     this.lastOver = over;
+    // After rendering, so a deferred revive never races this update.
+    if (!busy && this.ads) queueMicrotask(() => this.ads?.retryDeferred());
   }
   selectionChanged(selection: BarSelection): void {
     element('#selection-controls').hidden = !selection.bar;

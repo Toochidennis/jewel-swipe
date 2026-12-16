@@ -19,9 +19,15 @@ import {
   type RestoreResult,
 } from '@prismline/game-contracts';
 import { seededPreviewSource } from './generator';
-import { enumerateLegalMoves, validateAdvanceRow, validateSubmitMove } from './movement';
+import {
+  enumerateLegalMoves,
+  validateAdvanceRow,
+  validateRevive,
+  validateSubmitMove,
+} from './movement';
 import type { PreviewSource } from './preview';
 import { seedPrng } from './prng';
+import { revive } from './revive';
 import { Transcript } from './transcript';
 import { advanceRow, nextPreview, submitMove } from './turn';
 
@@ -156,6 +162,8 @@ export function createEngine(source: PreviewSource = seededPreviewSource): Engin
     validateAdvanceRow,
     submitMove: (state, command) => submitMove(state, command, source),
     advanceRow: (state, command) => advanceRow(state, command, source),
+    validateRevive,
+    revive: (state, command) => revive(state, command, source),
     newRun: (command) => newRun(command, source),
     restoreRun,
     getStateSnapshot,

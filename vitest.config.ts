@@ -17,7 +17,7 @@ export default defineConfig({
     testTimeout: 30_000,
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**/*.ts'],
+      include: ['packages/*/src/**/*.ts', 'apps/web/src/ads/**/*.ts'],
       reporter: ['text', 'json-summary'],
       thresholds: { lines, branches, functions, statements },
     },

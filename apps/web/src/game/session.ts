@@ -121,6 +121,18 @@ export class GameSession {
     );
   }
 
+  /** The rewarded second chance (CR-005); the bridge calls it only for an earned result. */
+  revive(): SessionResult {
+    if (this.busy) return this.busyResult();
+    return this.accept(
+      this.engine.revive(this.current, {
+        type: 'Revive',
+        runId: this.current.runId,
+        expectedTurn: this.current.turnNumber,
+      }),
+    );
+  }
+
   finishPlayback(): void {
     this.busy = false;
   }

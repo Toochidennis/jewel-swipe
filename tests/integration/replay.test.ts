@@ -45,7 +45,9 @@ function replay(data: ReplayData, saveAndRestore: boolean): void {
         ? engine.newRun(command)
         : command.type === 'SubmitMove'
           ? engine.submitMove(state as GameState, command)
-          : engine.advanceRow(state as GameState, command);
+          : command.type === 'Revive'
+            ? engine.revive(state as GameState, command)
+            : engine.advanceRow(state as GameState, command);
     expect(canonicalJson({ status: result.status, events: result.events })).toBe(
       canonicalJson({ status: step.status, events: step.events }),
     );

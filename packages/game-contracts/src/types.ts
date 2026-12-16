@@ -90,6 +90,8 @@ export interface GameState {
   readonly unlockBaseRows: number;
   /** Banked Guardian charge (CR-004 §5.10). */
   readonly guardianCharges: 0 | 1;
+  /** Present (always true) once the run used its second chance (CR-005); absent otherwise. */
+  readonly revived?: true;
 }
 
 // ---------------------------------------------------------------- commands
@@ -120,7 +122,14 @@ export interface AdvanceRowCommand {
   readonly expectedTurn: number;
 }
 
-export type GameCommand = NewRunCommand | SubmitMoveCommand | AdvanceRowCommand;
+/** The rewarded second chance (CR-005): only in GAME_OVER, once per run. */
+export interface ReviveCommand {
+  readonly type: 'Revive';
+  readonly runId: RunId;
+  readonly expectedTurn: number;
+}
+
+export type GameCommand = NewRunCommand | SubmitMoveCommand | AdvanceRowCommand | ReviveCommand;
 
 export interface LegalMove {
   readonly blockId: BarId;
@@ -142,7 +151,9 @@ export type RejectionReason =
   | 'NO_OP'
   | 'OUT_OF_BOUNDS'
   | 'PATH_BLOCKED'
-  | 'NOT_DEADLOCKED';
+  | 'NOT_DEADLOCKED'
+  | 'NOT_GAME_OVER'
+  | 'ALREADY_REVIVED';
 
 export interface Rejection {
   readonly reason: RejectionReason;
@@ -213,6 +224,10 @@ export interface GameEngineApi {
   validateAdvanceRow(state: GameState, command: AdvanceRowCommand): Rejection | null;
   submitMove(state: GameState, command: SubmitMoveCommand): MoveResult;
   advanceRow(state: GameState, command: AdvanceRowCommand): MoveResult;
+  /** The rejection `revive` would return, or null if the second chance would be accepted (CR-005). */
+  validateRevive(state: GameState, command: ReviveCommand): Rejection | null;
+  /** Clears rows 0..REVIVE_ROWS-1 of a GAME_OVER run and locks the next preview (CR-005 §2.2). */
+  revive(state: GameState, command: ReviveCommand): MoveResult;
   newRun(command: NewRunCommand): NewRunResult;
   restoreRun(snapshot: unknown): RestoreResult;
   getStateSnapshot(state: GameState): GameState;
@@ -284,7 +299,7 @@ export interface BountyAging {
 }
 
 export type BonusSource = 'spark' | 'surge' | 'bounty' | 'resonance';
-export type FizzleReason = 'NO_TARGET' | 'DEPTH_LIMIT' | 'CAP_REACHED' | 'GUARDIAN';
+export type FizzleReason = 'NO_TARGET' | 'DEPTH_LIMIT' | 'CAP_REACHED' | 'GUARDIAN' | 'REVIVE';
 
 export interface EventPayloads {
   TurnStarted: { readonly turnNumber: number };
@@ -357,6 +372,8 @@ export interface EventPayloads {
   };
   BountiesAged: { readonly bars: readonly BountyAging[] };
   GuardianSpent: { readonly removedBarIds: readonly BarId[] };
+  /** CR-005: the second chance removed every bar on `rows` (always [0, 1, 2]). */
+  RunRevived: { readonly rows: readonly number[]; readonly removedBarIds: readonly BarId[] };
 }
 
 export type GameEventType = keyof EventPayloads;

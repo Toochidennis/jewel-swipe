@@ -541,7 +541,7 @@ const SPECS: Record<string, { valid: Json[]; cases: Case[] }> = {
       [
         'unknown reason',
         (p) => (p.reason = 'TIMEOUT'),
-        'payload.reason: expected NO_TARGET, DEPTH_LIMIT, CAP_REACHED or GUARDIAN',
+        'payload.reason: expected NO_TARGET, DEPTH_LIMIT, CAP_REACHED, GUARDIAN or REVIVE',
       ],
       [
         'GUARDIAN with a depth',

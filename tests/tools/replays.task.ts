@@ -70,7 +70,9 @@ export function apply(
   const result =
     command.type === 'SubmitMove'
       ? engine.submitMove(state, command)
-      : engine.advanceRow(state, command);
+      : command.type === 'Revive'
+        ? engine.revive(state, command)
+        : engine.advanceRow(state, command);
   return {
     step: {
       command,
@@ -102,7 +104,11 @@ function write(fixture: ContractFixture): void {
 it('rewrites the fixture-preview replays (physics unchanged)', () => {
   // The CR-004 goldens are built from scratch below, not regenerated from an older file.
   const files = readdirSync(dir).filter(
-    (f) => f.startsWith('replay.') && f.endsWith('.json') && !f.startsWith('replay.cr004-'),
+    (f) =>
+      f.startsWith('replay.') &&
+      f.endsWith('.json') &&
+      !f.startsWith('replay.cr004-') &&
+      !f.startsWith('replay.cr005-'),
   );
   for (const file of files) {
     const old = JSON.parse(readFileSync(join(dir, file), 'utf8')) as Json;

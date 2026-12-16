@@ -14,6 +14,7 @@ export {
   validateFixture,
   validateGameState,
   validateRowDefinition,
+  validateReviveTranscript,
   validateRunStart,
   validateTranscript,
 } from './validate';

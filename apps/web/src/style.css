@@ -1116,3 +1116,27 @@ html[data-motion='reduced'] .over-panel {
     animation: none;
   }
 }
+
+/* CR-005: second chance, styled like Number Merge's rewarded button */
+#revive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#revive[hidden] {
+  display: none;
+}
+.reward-video-icon {
+  display: inline-block;
+  width: 30px;
+  height: 26px;
+  flex: 0 0 30px;
+  overflow: visible;
+}
+#retry:disabled,
+#revive:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

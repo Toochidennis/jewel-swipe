@@ -18,6 +18,7 @@ import {
   sparkBonus,
   SPECIAL_KINDS,
   specialClass,
+  REVIVE_ROWS,
   UNLOCK_ROWS_CAP,
 } from './constants';
 import type {
@@ -251,7 +252,10 @@ function stateImpl(value: unknown): ValidationResult<GameState> {
   if (!isRecord(value)) return { ok: false, issues: ['state: expected object'] };
   const s = value;
   const issues: Issues = [];
-  checkKeys(s, STATE_KEYS, 'state', issues);
+  checkKeys(s, STATE_KEYS, 'state', issues, ['revived']);
+  // CR-005: the second-chance flag is absent or true
+  if (Object.hasOwn(s, 'revived'))
+    check(s.revived === true, 'revived: expected true when present', issues);
   check(s.schemaVersion === SCHEMA_VERSION, `schemaVersion: expected ${SCHEMA_VERSION}`, issues);
   check(isText(s.rulesVersion), 'rulesVersion: expected non-empty string', issues);
   check(isText(s.balanceVersion), 'balanceVersion: expected non-empty string', issues);
@@ -411,6 +415,7 @@ const COMMAND_KEYS: Readonly<Record<GameCommand['type'], readonly string[]>> = {
   NewRun: ['type', 'runId', 'seed', 'rulesVersion', 'balanceVersion', 'unlockBaseRows'],
   SubmitMove: ['type', 'runId', 'expectedTurn', 'blockId', 'targetX'],
   AdvanceRow: ['type', 'runId', 'expectedTurn'],
+  Revive: ['type', 'runId', 'expectedTurn'],
 };
 
 const hasKey = <T extends object>(obj: T, key: unknown): key is keyof T =>
@@ -421,7 +426,10 @@ function commandImpl(value: unknown): ValidationResult<GameCommand> {
   if (!isRecord(value)) return { ok: false, issues: ['command: expected object'] };
   const type = value.type;
   if (!hasKey(COMMAND_KEYS, type)) {
-    return { ok: false, issues: ['command.type: expected "NewRun", "SubmitMove" or "AdvanceRow"'] };
+    return {
+      ok: false,
+      issues: ['command.type: expected "NewRun", "SubmitMove", "AdvanceRow" or "Revive"'],
+    };
   }
   const issues: Issues = [];
   checkKeys(value, COMMAND_KEYS[type], 'command', issues);
@@ -776,14 +784,16 @@ const PAYLOAD_CHECKS: Readonly<
       kindOf(p, i);
       const reason = p.reason;
       check(
-        ['NO_TARGET', 'DEPTH_LIMIT', 'CAP_REACHED', 'GUARDIAN'].includes(reason as string),
-        'payload.reason: expected NO_TARGET, DEPTH_LIMIT, CAP_REACHED or GUARDIAN',
+        ['NO_TARGET', 'DEPTH_LIMIT', 'CAP_REACHED', 'GUARDIAN', 'REVIVE'].includes(
+          reason as string,
+        ),
+        'payload.reason: expected NO_TARGET, DEPTH_LIMIT, CAP_REACHED, GUARDIAN or REVIVE',
         i,
       );
-      if (reason === 'GUARDIAN') {
+      if (reason === 'GUARDIAN' || reason === 'REVIVE') {
         check(
           p.depth === null && p.waveIndex === null,
-          'payload: depth and waveIndex are null for GUARDIAN',
+          `payload: depth and waveIndex are null for ${String(reason)}`,
           i,
         );
       } else {
@@ -822,6 +832,23 @@ const PAYLOAD_CHECKS: Readonly<
           true,
         ),
         'payload.bars: blockIds must be strictly ascending positive integers',
+        i,
+      );
+    },
+  },
+  RunRevived: {
+    keys: ['rows', 'removedBarIds'],
+    check: (p, i) => {
+      check(
+        isList(p.rows) &&
+          p.rows.length === REVIVE_ROWS &&
+          p.rows.every((row: unknown, k) => row === k),
+        `payload.rows: expected [0..${REVIVE_ROWS - 1}]`,
+        i,
+      );
+      check(
+        isAscending(p.removedBarIds, 1, Number.MAX_SAFE_INTEGER, true),
+        'payload.removedBarIds: expected non-empty strictly ascending positive integers',
         i,
       );
     },
@@ -1055,6 +1082,14 @@ function transcriptImpl(value: unknown): ValidationResult<readonly GameEvent[]> 
   if (first.type !== 'TurnStarted') issues.push('events[0] must be TurnStarted');
   else
     check(first.payload.turnNumber === turn, 'TurnStarted.turnNumber must equal the turn', issues);
+  check(
+    !events.some(
+      (e) =>
+        e.type === 'RunRevived' || (e.type === 'SpecialFizzled' && e.payload.reason === 'REVIVE'),
+    ),
+    'RunRevived and REVIVE fizzles belong only to a Revive (validateReviveTranscript)',
+    issues,
+  );
   const action = events[1]?.type;
   check(
     action === 'MoveCommitted' || action === 'RowAdvanced',
@@ -1504,6 +1539,61 @@ function runStartImpl(value: unknown): ValidationResult<readonly GameEvent[]> {
   return done(value, issues);
 }
 
+const REVIVE_GRAMMAR =
+  'revive: expected TurnStarted, RunRevived, SpecialFizzled(REVIVE)*, PreviewLocked, optionally DeadlockDetected';
+
+/** A Revive command's events (CR-005 §2.3). */
+function reviveImpl(value: unknown): ValidationResult<readonly GameEvent[]> {
+  if (!isList(value) || value.length === 0) {
+    return { ok: false, issues: ['revive: expected non-empty array'] };
+  }
+  const issues: Issues = [];
+  value.forEach((e: unknown, i) => {
+    const r = eventImpl(e);
+    if (!r.ok) issues.push(...r.issues.map((m) => `events[${i}]: ${m}`));
+  });
+  if (issues.length > 0) return done(value, issues);
+  const events = value as [GameEvent, ...GameEvent[]];
+  const turn = events[0].turn;
+  events.forEach((e, i) => {
+    check(e.turn === turn, `events[${i}]: turn must be ${turn}`, issues);
+    check(e.sequence === i, `events[${i}]: sequence must be ${i}`, issues);
+  });
+  const shape = events
+    .map((e) =>
+      e.type === 'SpecialFizzled' ? (e.payload.reason === 'REVIVE' ? 'F' : 'X') : e.type,
+    )
+    .join(',');
+  check(
+    /^TurnStarted,RunRevived(,F)*,PreviewLocked(,DeadlockDetected)?$/.test(shape),
+    REVIVE_GRAMMAR,
+    issues,
+  );
+  const [first, second] = events;
+  if (first.type === 'TurnStarted') {
+    check(first.payload.turnNumber === turn, 'TurnStarted.turnNumber must equal the turn', issues);
+  }
+  if (second?.type === 'RunRevived') {
+    const removed = second.payload.removedBarIds;
+    const fizzled: number[] = [];
+    events.forEach((e, i) => {
+      if (e.type !== 'SpecialFizzled' || e.payload.reason !== 'REVIVE') return;
+      fizzled.push(e.payload.blockId);
+      check(
+        removed.includes(e.payload.blockId),
+        `events[${i}]: a REVIVE fizzle must reference a bar removed by RunRevived`,
+        issues,
+      );
+    });
+    check(
+      isAscending(fizzled, 1, Number.MAX_SAFE_INTEGER, false),
+      'REVIVE fizzles must be in id order',
+      issues,
+    );
+  }
+  return done(value, issues);
+}
+
 /** Ids an event refers to as existing bars (they must not have been removed earlier). */
 function referencedIds(e: GameEvent): readonly number[] {
   switch (e.type) {
@@ -1524,6 +1614,7 @@ function referencedIds(e: GameEvent): readonly number[] {
     case 'BountiesAged':
       return e.payload.bars.map((b) => b.blockId);
     case 'GuardianSpent':
+    case 'RunRevived':
       return e.payload.removedBarIds;
     default:
       return [];
@@ -1538,6 +1629,7 @@ function removedIds(e: GameEvent): readonly number[] {
     case 'BarsRemovedByEffect':
       return e.payload.removals.map((r) => r.blockId);
     case 'GuardianSpent':
+    case 'RunRevived':
       return e.payload.removedBarIds;
     default:
       return [];
@@ -1740,7 +1832,12 @@ function stepIssues(step: unknown, path: string, index: number): readonly string
     issues,
   );
   if (step.status === 'accepted') {
-    const events = isNewRun ? runStartImpl(step.events) : transcriptImpl(step.events);
+    const isRevive = isRecord(step.command) && step.command.type === 'Revive';
+    const events = isNewRun
+      ? runStartImpl(step.events)
+      : isRevive
+        ? reviveImpl(step.events)
+        : transcriptImpl(step.events);
     issues.push(...issuesOf(events).map((m) => `${path}: ${m}`));
   } else {
     check(
@@ -1805,4 +1902,5 @@ export const validateCommand = guarded('command', commandImpl);
 export const validateEvent = guarded('event', eventImpl);
 export const validateTranscript = guarded('transcript', transcriptImpl);
 export const validateRunStart = guarded('run start', runStartImpl);
+export const validateReviveTranscript = guarded('revive', reviveImpl);
 export const validateFixture = guarded('fixture', fixtureImpl);

@@ -18,7 +18,14 @@ export function getEngineInfo(): EngineInfo {
   return { name: ENGINE_NAME, contractsVersion: CONTRACTS_VERSION };
 }
 
-export { enumerateLegalMoves, gate1Api, validateAdvanceRow, validateSubmitMove } from './movement';
+export {
+  enumerateLegalMoves,
+  gate1Api,
+  validateAdvanceRow,
+  validateRevive,
+  validateSubmitMove,
+} from './movement';
+export { revive } from './revive';
 export { advanceRow, EngineStateError, submitMove } from './turn';
 export {
   createEngine,
