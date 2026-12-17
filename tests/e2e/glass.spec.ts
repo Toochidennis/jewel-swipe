@@ -25,6 +25,7 @@ test('jewel glass: lit bevels, a saturated face lit from the top left, rounded c
       return {
         corner: pixel(1, 1),
         topBevel: pixel(160, 6),
+        topEdge: pixel(160, 3),
         bottomBevel: pixel(160, 74),
         rightBevel: pixel(315, 40),
         centre: pixel(160, 44),
@@ -41,6 +42,9 @@ test('jewel glass: lit bevels, a saturated face lit from the top left, rounded c
     expect(required(p.corner[3]), 'rounded, cut-free corner').toBeLessThan(60);
     expect(required(p.centre[3])).toBe(255);
     expect(light(p.topBevel), 'top bevel catches the light').toBeGreaterThan(light(p.bottomBevel));
+    expect(light(p.topEdge), 'edge blends into the bevel without a dark outline').toBeGreaterThan(
+      light(p.topBevel) * 0.75,
+    );
     expect(light(p.centre), 'face glows from inside').toBeGreaterThan(light(p.rightBevel));
     expect(light(p.faceLit), 'face lit from the top left').toBeGreaterThan(light(p.faceDeep));
     expect(Math.max(...required(p.innerRim).slice(0, 3)), 'luminous inner rim').toBeGreaterThan(

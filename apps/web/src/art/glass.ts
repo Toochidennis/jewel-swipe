@@ -18,7 +18,7 @@ type Ctx = CanvasRenderingContext2D;
 export const BEVEL = 0.17;
 
 /**
- * A cut jewel as in the reference recording: a bright outer lip, a dark outline,
+ * A cut jewel with a continuous coloured edge instead of a contrasting outline,
  * four solid bevels lit from the top-left with corner mitre facets (the top-left
  * one catches a white highlight), and a clean octagonal face of pure colour
  * crossed by one soft light plane. Squares and long bars share the same cut;
@@ -27,16 +27,14 @@ export const BEVEL = 0.17;
 export function glassGem(output: Ctx, w: number, h: number, palette: Palette): void {
   const [dark, mid, light, specular, rim] = palette;
   const c = output;
-  const lip = 1,
-    o = 4.6,
+  const o = 1,
     b = h * BEVEL,
     k = h * 0.085;
-  // Outer lip (a thin bright edge) and the dark outline inside it.
-  rounded(c, lip, lip, w - 2 * lip, h - 2 * lip, 3);
-  c.fillStyle = mix(rim, light, 0.6);
-  c.fill();
-  rounded(c, lip + 1.6, lip + 1.6, w - 2 * lip - 3.2, h - 2 * lip - 3.2, 2);
-  c.fillStyle = mix(dark, '#000000', 0.45);
+  // Carry the bevel colour to the rounded silhouette, without a separate frame.
+  c.save();
+  rounded(c, o, o, w - 2 * o, h - 2 * o, 3);
+  c.clip();
+  c.fillStyle = vertical(c, o, h - o, mix(light, specular, 0.15), mix(rim, dark, 0.35));
   c.fill();
   // Face octagon, then four bevels and four corner facets between them.
   const face = [
@@ -132,10 +130,7 @@ export function glassGem(output: Ctx, w: number, h: number, palette: Palette): v
     }
   }
   c.restore();
-  polygon(c, face);
-  c.strokeStyle = `${mix(light, specular, 0.6)}f0`;
-  c.lineWidth = 1.4;
-  c.stroke();
+  c.restore();
 }
 
 function vertical(c: Ctx, y0: number, y1: number, from: string, to: string): CanvasGradient {
