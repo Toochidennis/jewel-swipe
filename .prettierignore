@@ -1,0 +1,13 @@
+# Generated or tool-managed files
+package-lock.json
+**/node_modules/
+**/dist/
+**/coverage/
+.github/
+scripts/
+# Prose documents are reviewed by hand
+*.md
+# Tool output
+test-results/
+playwright-report/
+reports/

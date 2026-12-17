@@ -1,0 +1,22 @@
+{
+  "name": "@prismline/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prismline browser client: Phaser rendering and input. Renders engine events; never computes gameplay outcomes.",
+  "scripts": {
+    "dev": "vite --configLoader runner",
+    "build": "vite build --configLoader runner",
+    "preview": "vite preview --configLoader runner",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@prismline/game-contracts": "*",
+    "@prismline/game-engine": "*",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "vite": "^8.3.8"
+  }
+}

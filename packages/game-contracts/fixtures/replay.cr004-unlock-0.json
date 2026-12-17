@@ -1,0 +1,2599 @@
+{
+  "fixtureId": "replay.cr004-unlock-0",
+  "contractsVersion": "3.0.0",
+  "kind": "replay",
+  "normative": false,
+  "specRefs": ["CR-004 §1.6", "CR-004 §7", "ADR-0020", "02 R10", "03 C", "03 D"],
+  "description": "Seed 11 from NewRun with unlockBaseRows 0: only Spark at first; kinds unlock every 3 cleared rows of this run. First legal move (or Advance Row) every turn until GAME_OVER or 60 turns; ends at turn 12, GAME_OVER.",
+  "notes": "CR-004 WU7 seeded golden replay: regression baseline for decoration and unlocks (unlockBaseRows recorded in NewRun). The writer checks that every decorated preview uses only unlocked kinds; all other values are engine output, not spec-derived.",
+  "data": {
+    "previewSource": "seeded",
+    "initialState": null,
+    "previews": [],
+    "steps": [
+      {
+        "command": {
+          "type": "NewRun",
+          "runId": "cr004-unlock-0",
+          "seed": 11,
+          "rulesVersion": "2.2",
+          "balanceVersion": "2.2",
+          "unlockBaseRows": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "PreviewLocked",
+            "turn": 0,
+            "sequence": 0,
+            "payload": {
+              "previewId": 1,
+              "rowDefinition": {
+                "previewId": 1,
+                "bars": [
+                  {
+                    "x": 1,
+                    "length": 1,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 3,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 5,
+                    "length": 2,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 7,
+                    "length": 1,
+                    "styleId": 4
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "2bdaf0c3"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 0,
+          "blockId": 2,
+          "targetX": 3
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 1,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 1
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 1,
+            "sequence": 1,
+            "payload": {
+              "blockId": 2,
+              "fromX": 2,
+              "toX": 3
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 1,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 2, 3, 4, 5, 6],
+              "fromRows": [9, 9, 9, 8, 8, 7],
+              "toRows": [8, 8, 8, 7, 7, 6]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 1,
+            "sequence": 3,
+            "payload": {
+              "previewId": 1,
+              "bars": [
+                {
+                  "id": 7,
+                  "x": 1,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                },
+                {
+                  "id": 8,
+                  "x": 3,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 9,
+                  "x": 5,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 3
+                },
+                {
+                  "id": 10,
+                  "x": 7,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 4
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 1,
+            "sequence": 4,
+            "payload": {
+              "previewId": 2,
+              "rowDefinition": {
+                "previewId": 2,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 2,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 4,
+                    "length": 1,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 5,
+                    "length": 2,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 7,
+                    "length": 1,
+                    "styleId": 0
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "6e64f0fb"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 1,
+          "blockId": 1,
+          "targetX": 1
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 2,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 2
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 2,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 0,
+              "toX": 1
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 2,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+              "fromRows": [8, 8, 8, 7, 7, 6, 9, 9, 9, 9],
+              "toRows": [7, 7, 7, 6, 6, 5, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 2,
+            "sequence": 3,
+            "payload": {
+              "previewId": 2,
+              "bars": [
+                {
+                  "id": 11,
+                  "x": 0,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 2
+                },
+                {
+                  "id": 12,
+                  "x": 4,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                },
+                {
+                  "id": 13,
+                  "x": 5,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 4
+                },
+                {
+                  "id": 14,
+                  "x": 7,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 2,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 8,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 2,
+            "sequence": 5,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 2,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 2,
+            "sequence": 6,
+            "payload": {
+              "previewId": 3,
+              "rowDefinition": {
+                "previewId": 3,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 2,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 2,
+                    "length": 1,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 4,
+                    "length": 1,
+                    "styleId": 0
+                  },
+                  {
+                    "x": 6,
+                    "length": 2,
+                    "styleId": 1
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "390f369c"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 2,
+          "blockId": 1,
+          "targetX": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 3,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 3
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 3,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 1,
+              "toX": 0
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 3,
+            "sequence": 2,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 3,
+            "sequence": 3,
+            "payload": {
+              "barIds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+              "fromRows": [7, 8, 7, 7, 6, 5, 8, 9, 8, 8, 9, 9, 9, 9],
+              "toRows": [6, 7, 6, 6, 5, 4, 7, 8, 7, 7, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 3,
+            "sequence": 4,
+            "payload": {
+              "previewId": 3,
+              "bars": [
+                {
+                  "id": 15,
+                  "x": 0,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 3
+                },
+                {
+                  "id": 16,
+                  "x": 2,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 4
+                },
+                {
+                  "id": 17,
+                  "x": 4,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0
+                },
+                {
+                  "id": 18,
+                  "x": 6,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 3,
+            "sequence": 5,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 8,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 3,
+            "sequence": 6,
+            "payload": {
+              "previewId": 4,
+              "rowDefinition": {
+                "previewId": 4,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 2,
+                    "length": 1,
+                    "styleId": 0
+                  },
+                  {
+                    "x": 4,
+                    "length": 1,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 5,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 6,
+                    "length": 1,
+                    "styleId": 3
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "7bb33e92"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 3,
+          "blockId": 2,
+          "targetX": 2
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 4,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 4
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 4,
+            "sequence": 1,
+            "payload": {
+              "blockId": 2,
+              "fromX": 3,
+              "toX": 2
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 2,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 2,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 3,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "RowsCleared",
+            "turn": 4,
+            "sequence": 4,
+            "payload": {
+              "waveIndex": 1,
+              "rowIndices": [8],
+              "removedBarIds": [2, 11, 12, 13, 14],
+              "pointsAwarded": 8,
+              "specials": []
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 4,
+            "sequence": 5,
+            "payload": {
+              "from": 0,
+              "to": 8,
+              "delta": 8
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 6,
+            "payload": {
+              "tickNumber": 3,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 7,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 9,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 10,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 7,
+            "payload": {
+              "tickNumber": 4,
+              "moves": [
+                {
+                  "blockId": 1,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 3,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 8,
+            "payload": {
+              "tickNumber": 5,
+              "moves": [
+                {
+                  "blockId": 5,
+                  "fromY": 5,
+                  "toY": 6
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 9,
+            "payload": {
+              "tickNumber": 6,
+              "moves": [
+                {
+                  "blockId": 6,
+                  "fromY": 4,
+                  "toY": 5
+                }
+              ]
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 4,
+            "sequence": 10,
+            "payload": {
+              "barIds": [1, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18],
+              "fromRows": [7, 7, 8, 6, 5, 8, 9, 8, 8, 9, 9, 9, 9],
+              "toRows": [6, 6, 7, 5, 4, 7, 8, 7, 7, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 4,
+            "sequence": 11,
+            "payload": {
+              "previewId": 4,
+              "bars": [
+                {
+                  "id": 19,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 4
+                },
+                {
+                  "id": 20,
+                  "x": 2,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0
+                },
+                {
+                  "id": 21,
+                  "x": 4,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                },
+                {
+                  "id": 22,
+                  "x": 5,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 23,
+                  "x": 6,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 4,
+            "sequence": 12,
+            "payload": {
+              "tickNumber": 7,
+              "moves": [
+                {
+                  "blockId": 8,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 4,
+            "sequence": 13,
+            "payload": {
+              "previewId": 5,
+              "rowDefinition": {
+                "previewId": 5,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 0,
+                    "special": "spark"
+                  },
+                  {
+                    "x": 1,
+                    "length": 1,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 3,
+                    "length": 4,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 7,
+                    "length": 1,
+                    "styleId": 3
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "a06ccb56"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 4,
+          "blockId": 1,
+          "targetX": 1
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 5,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 5
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 5,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 0,
+              "toX": 1
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 5,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+              "fromRows": [6, 6, 7, 5, 4, 7, 9, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 9],
+              "toRows": [5, 5, 6, 4, 3, 6, 8, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 5,
+            "sequence": 3,
+            "payload": {
+              "previewId": 5,
+              "bars": [
+                {
+                  "id": 24,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0,
+                  "special": "spark"
+                },
+                {
+                  "id": 25,
+                  "x": 1,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                },
+                {
+                  "id": 26,
+                  "x": 3,
+                  "y": 9,
+                  "length": 4,
+                  "styleId": 2
+                },
+                {
+                  "id": 27,
+                  "x": 7,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 20,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 5,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 16,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 6,
+            "payload": {
+              "tickNumber": 3,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "RowsCleared",
+            "turn": 5,
+            "sequence": 7,
+            "payload": {
+              "waveIndex": 1,
+              "rowIndices": [9],
+              "removedBarIds": [20, 24, 25, 26, 27],
+              "pointsAwarded": 8,
+              "specials": [
+                {
+                  "blockId": 24,
+                  "kind": "spark"
+                }
+              ]
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 5,
+            "sequence": 8,
+            "payload": {
+              "from": 8,
+              "to": 16,
+              "delta": 8
+            }
+          },
+          {
+            "type": "SpecialActivated",
+            "turn": 5,
+            "sequence": 9,
+            "payload": {
+              "blockId": 24,
+              "kind": "spark",
+              "depth": 1,
+              "waveIndex": 1,
+              "byBlockId": null
+            }
+          },
+          {
+            "type": "BonusAwarded",
+            "turn": 5,
+            "sequence": 10,
+            "payload": {
+              "source": "spark",
+              "blockId": 24,
+              "waveIndex": 1,
+              "basis": 1,
+              "points": 16
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 5,
+            "sequence": 11,
+            "payload": {
+              "from": 16,
+              "to": 32,
+              "delta": 16
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 12,
+            "payload": {
+              "tickNumber": 4,
+              "moves": [
+                {
+                  "blockId": 8,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 16,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 19,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 21,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 22,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 23,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 13,
+            "payload": {
+              "tickNumber": 5,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 15,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 17,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 18,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 14,
+            "payload": {
+              "tickNumber": 6,
+              "moves": [
+                {
+                  "blockId": 7,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 9,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 10,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 15,
+            "payload": {
+              "tickNumber": 7,
+              "moves": [
+                {
+                  "blockId": 1,
+                  "fromY": 5,
+                  "toY": 6
+                },
+                {
+                  "blockId": 3,
+                  "fromY": 5,
+                  "toY": 6
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 16,
+            "payload": {
+              "tickNumber": 8,
+              "moves": [
+                {
+                  "blockId": 5,
+                  "fromY": 4,
+                  "toY": 5
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 5,
+            "sequence": 17,
+            "payload": {
+              "tickNumber": 9,
+              "moves": [
+                {
+                  "blockId": 6,
+                  "fromY": 3,
+                  "toY": 4
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 5,
+            "sequence": 18,
+            "payload": {
+              "previewId": 6,
+              "rowDefinition": {
+                "previewId": 6,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 1,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 3,
+                    "length": 1,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 4,
+                    "length": 2,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 6,
+                    "length": 2,
+                    "styleId": 0
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "88e21d5e"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 5,
+          "blockId": 1,
+          "targetX": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 6,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 6
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 6,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 1,
+              "toX": 0
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 6,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 21, 22, 23],
+              "fromRows": [6, 6, 8, 5, 4, 7, 9, 7, 7, 8, 9, 8, 8, 9, 9, 9, 9],
+              "toRows": [5, 5, 7, 4, 3, 6, 8, 6, 6, 7, 8, 7, 7, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 6,
+            "sequence": 3,
+            "payload": {
+              "previewId": 6,
+              "bars": [
+                {
+                  "id": 28,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                },
+                {
+                  "id": 29,
+                  "x": 1,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 30,
+                  "x": 3,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                },
+                {
+                  "id": 31,
+                  "x": 4,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 4
+                },
+                {
+                  "id": 32,
+                  "x": 6,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 0
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 16,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "RowsCleared",
+            "turn": 6,
+            "sequence": 5,
+            "payload": {
+              "waveIndex": 1,
+              "rowIndices": [9],
+              "removedBarIds": [16, 28, 29, 30, 31, 32],
+              "pointsAwarded": 8,
+              "specials": []
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 6,
+            "sequence": 6,
+            "payload": {
+              "from": 32,
+              "to": 40,
+              "delta": 8
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 7,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 8,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 19,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 21,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 22,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 23,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 8,
+            "payload": {
+              "tickNumber": 3,
+              "moves": [
+                {
+                  "blockId": 4,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 15,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 17,
+                  "fromY": 7,
+                  "toY": 8
+                },
+                {
+                  "blockId": 18,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 9,
+            "payload": {
+              "tickNumber": 4,
+              "moves": [
+                {
+                  "blockId": 7,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 9,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 10,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 10,
+            "payload": {
+              "tickNumber": 5,
+              "moves": [
+                {
+                  "blockId": 1,
+                  "fromY": 5,
+                  "toY": 6
+                },
+                {
+                  "blockId": 3,
+                  "fromY": 5,
+                  "toY": 6
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 11,
+            "payload": {
+              "tickNumber": 6,
+              "moves": [
+                {
+                  "blockId": 5,
+                  "fromY": 4,
+                  "toY": 5
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 6,
+            "sequence": 12,
+            "payload": {
+              "tickNumber": 7,
+              "moves": [
+                {
+                  "blockId": 6,
+                  "fromY": 3,
+                  "toY": 4
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 6,
+            "sequence": 13,
+            "payload": {
+              "previewId": 7,
+              "rowDefinition": {
+                "previewId": 7,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 1,
+                    "length": 1,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 3,
+                    "length": 1,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 4,
+                    "length": 2,
+                    "styleId": 0
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "7149745d"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 6,
+          "blockId": 1,
+          "targetX": 1
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 7,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 7
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 7,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 0,
+              "toX": 1
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 7,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 3, 4, 5, 6, 7, 8, 9, 10, 15, 17, 18, 19, 21, 22, 23],
+              "fromRows": [6, 6, 8, 5, 4, 7, 9, 7, 7, 8, 8, 8, 9, 9, 9, 9],
+              "toRows": [5, 5, 7, 4, 3, 6, 8, 6, 6, 7, 7, 7, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 7,
+            "sequence": 3,
+            "payload": {
+              "previewId": 7,
+              "bars": [
+                {
+                  "id": 33,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 34,
+                  "x": 1,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                },
+                {
+                  "id": 35,
+                  "x": 3,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 4
+                },
+                {
+                  "id": 36,
+                  "x": 4,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 0
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 23,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 5,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 18,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 6,
+            "payload": {
+              "tickNumber": 3,
+              "moves": [
+                {
+                  "blockId": 9,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 10,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 7,
+            "payload": {
+              "tickNumber": 4,
+              "moves": [
+                {
+                  "blockId": 3,
+                  "fromY": 5,
+                  "toY": 6
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 8,
+            "payload": {
+              "tickNumber": 5,
+              "moves": [
+                {
+                  "blockId": 5,
+                  "fromY": 4,
+                  "toY": 5
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 9,
+            "payload": {
+              "tickNumber": 6,
+              "moves": [
+                {
+                  "blockId": 6,
+                  "fromY": 3,
+                  "toY": 4
+                }
+              ]
+            }
+          },
+          {
+            "type": "RowsCleared",
+            "turn": 7,
+            "sequence": 10,
+            "payload": {
+              "waveIndex": 1,
+              "rowIndices": [7],
+              "removedBarIds": [4, 9, 10, 15, 17],
+              "pointsAwarded": 8,
+              "specials": []
+            }
+          },
+          {
+            "type": "ScoreChanged",
+            "turn": 7,
+            "sequence": 11,
+            "payload": {
+              "from": 40,
+              "to": 48,
+              "delta": 8
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 12,
+            "payload": {
+              "tickNumber": 7,
+              "moves": [
+                {
+                  "blockId": 3,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 7,
+                  "fromY": 6,
+                  "toY": 7
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 13,
+            "payload": {
+              "tickNumber": 8,
+              "moves": [
+                {
+                  "blockId": 1,
+                  "fromY": 5,
+                  "toY": 6
+                },
+                {
+                  "blockId": 5,
+                  "fromY": 5,
+                  "toY": 6
+                },
+                {
+                  "blockId": 7,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 7,
+            "sequence": 14,
+            "payload": {
+              "tickNumber": 9,
+              "moves": [
+                {
+                  "blockId": 1,
+                  "fromY": 6,
+                  "toY": 7
+                },
+                {
+                  "blockId": 6,
+                  "fromY": 4,
+                  "toY": 5
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 7,
+            "sequence": 15,
+            "payload": {
+              "previewId": 8,
+              "rowDefinition": {
+                "previewId": 8,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 1,
+                    "length": 2,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 4,
+                    "length": 2,
+                    "styleId": 0,
+                    "special": "beam"
+                  },
+                  {
+                    "x": 6,
+                    "length": 1,
+                    "styleId": 1
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "85f73aba"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 7,
+          "blockId": 1,
+          "targetX": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 8,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 8
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 8,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 1,
+              "toX": 0
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 8,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 3, 5, 6, 7, 8, 18, 19, 21, 22, 23, 33, 34, 35, 36],
+              "fromRows": [7, 7, 6, 5, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9],
+              "toRows": [6, 6, 5, 4, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 8,
+            "sequence": 3,
+            "payload": {
+              "previewId": 8,
+              "bars": [
+                {
+                  "id": 37,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                },
+                {
+                  "id": 38,
+                  "x": 1,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 4
+                },
+                {
+                  "id": 39,
+                  "x": 4,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 0,
+                  "special": "beam"
+                },
+                {
+                  "id": 40,
+                  "x": 6,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 8,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 35,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 8,
+            "sequence": 5,
+            "payload": {
+              "tickNumber": 2,
+              "moves": [
+                {
+                  "blockId": 8,
+                  "fromY": 7,
+                  "toY": 8
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 8,
+            "sequence": 6,
+            "payload": {
+              "previewId": 9,
+              "rowDefinition": {
+                "previewId": 9,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 2,
+                    "length": 3,
+                    "styleId": 0
+                  },
+                  {
+                    "x": 5,
+                    "length": 1,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 6,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 7,
+                    "length": 1,
+                    "styleId": 3
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "b6948554"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 8,
+          "blockId": 1,
+          "targetX": 1
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 9,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 9
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 9,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 0,
+              "toX": 1
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 9,
+            "sequence": 2,
+            "payload": {
+              "barIds": [1, 3, 5, 6, 7, 8, 18, 19, 21, 22, 23, 33, 34, 35, 36, 37, 38, 39, 40],
+              "fromRows": [6, 6, 5, 4, 7, 8, 7, 7, 7, 7, 8, 8, 8, 9, 8, 9, 9, 9, 9],
+              "toRows": [5, 5, 4, 3, 6, 7, 6, 6, 6, 6, 7, 7, 7, 8, 7, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 9,
+            "sequence": 3,
+            "payload": {
+              "previewId": 9,
+              "bars": [
+                {
+                  "id": 41,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 4
+                },
+                {
+                  "id": 42,
+                  "x": 2,
+                  "y": 9,
+                  "length": 3,
+                  "styleId": 0
+                },
+                {
+                  "id": 43,
+                  "x": 5,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                },
+                {
+                  "id": 44,
+                  "x": 6,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 45,
+                  "x": 7,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 3
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 9,
+            "sequence": 4,
+            "payload": {
+              "previewId": 10,
+              "rowDefinition": {
+                "previewId": 10,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 0
+                  },
+                  {
+                    "x": 2,
+                    "length": 1,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 4,
+                    "length": 1,
+                    "styleId": 2,
+                    "special": "spark"
+                  },
+                  {
+                    "x": 6,
+                    "length": 2,
+                    "styleId": 3
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "11eaaa73"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 9,
+          "blockId": 1,
+          "targetX": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 10,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 10
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 10,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 1,
+              "toX": 0
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 10,
+            "sequence": 2,
+            "payload": {
+              "barIds": [
+                1, 3, 5, 6, 7, 8, 18, 19, 21, 22, 23, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
+                44, 45
+              ],
+              "fromRows": [5, 5, 4, 3, 6, 7, 6, 6, 6, 6, 7, 7, 7, 8, 7, 8, 8, 8, 8, 9, 9, 9, 9, 9],
+              "toRows": [4, 4, 3, 2, 5, 6, 5, 5, 5, 5, 6, 6, 6, 7, 6, 7, 7, 7, 7, 8, 8, 8, 8, 8]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 10,
+            "sequence": 3,
+            "payload": {
+              "previewId": 10,
+              "bars": [
+                {
+                  "id": 46,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0
+                },
+                {
+                  "id": 47,
+                  "x": 2,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 1
+                },
+                {
+                  "id": 48,
+                  "x": 4,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2,
+                  "special": "spark"
+                },
+                {
+                  "id": 49,
+                  "x": 6,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 3
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 10,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 43,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 10,
+            "sequence": 5,
+            "payload": {
+              "previewId": 11,
+              "rowDefinition": {
+                "previewId": 11,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 2,
+                    "styleId": 1
+                  },
+                  {
+                    "x": 2,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 6,
+                    "length": 2,
+                    "styleId": 3
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "0945e069"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 10,
+          "blockId": 1,
+          "targetX": 1
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 11,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 11
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 11,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 0,
+              "toX": 1
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 11,
+            "sequence": 2,
+            "payload": {
+              "barIds": [
+                1, 3, 5, 6, 7, 8, 18, 19, 21, 22, 23, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
+                44, 45, 46, 47, 48, 49
+              ],
+              "fromRows": [
+                4, 4, 3, 2, 5, 6, 5, 5, 5, 5, 6, 6, 6, 7, 6, 7, 7, 7, 7, 8, 8, 9, 8, 8, 9, 9, 9, 9
+              ],
+              "toRows": [
+                3, 3, 2, 1, 4, 5, 4, 4, 4, 4, 5, 5, 5, 6, 5, 6, 6, 6, 6, 7, 7, 8, 7, 7, 8, 8, 8, 8
+              ]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 11,
+            "sequence": 3,
+            "payload": {
+              "previewId": 11,
+              "bars": [
+                {
+                  "id": 50,
+                  "x": 0,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 1
+                },
+                {
+                  "id": 51,
+                  "x": 2,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 52,
+                  "x": 6,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 3
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 11,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 43,
+                  "fromY": 8,
+                  "toY": 9
+                },
+                {
+                  "blockId": 48,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "PreviewLocked",
+            "turn": 11,
+            "sequence": 5,
+            "payload": {
+              "previewId": 12,
+              "rowDefinition": {
+                "previewId": 12,
+                "bars": [
+                  {
+                    "x": 0,
+                    "length": 1,
+                    "styleId": 2
+                  },
+                  {
+                    "x": 2,
+                    "length": 2,
+                    "styleId": 3
+                  },
+                  {
+                    "x": 5,
+                    "length": 2,
+                    "styleId": 4
+                  },
+                  {
+                    "x": 7,
+                    "length": 1,
+                    "styleId": 0
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "stateChecksum": "5178b050"
+      },
+      {
+        "command": {
+          "type": "SubmitMove",
+          "runId": "cr004-unlock-0",
+          "expectedTurn": 11,
+          "blockId": 1,
+          "targetX": 0
+        },
+        "status": "accepted",
+        "events": [
+          {
+            "type": "TurnStarted",
+            "turn": 12,
+            "sequence": 0,
+            "payload": {
+              "turnNumber": 12
+            }
+          },
+          {
+            "type": "MoveCommitted",
+            "turn": 12,
+            "sequence": 1,
+            "payload": {
+              "blockId": 1,
+              "fromX": 1,
+              "toX": 0
+            }
+          },
+          {
+            "type": "BoardShiftedUp",
+            "turn": 12,
+            "sequence": 2,
+            "payload": {
+              "barIds": [
+                1, 3, 5, 6, 7, 8, 18, 19, 21, 22, 23, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
+                44, 45, 46, 47, 48, 49, 50, 51, 52
+              ],
+              "fromRows": [
+                3, 3, 2, 1, 4, 5, 4, 4, 4, 4, 5, 5, 5, 6, 5, 6, 6, 6, 6, 7, 7, 9, 7, 7, 8, 8, 9, 8,
+                9, 9, 9
+              ],
+              "toRows": [
+                2, 2, 1, 0, 3, 4, 3, 3, 3, 3, 4, 4, 4, 5, 4, 5, 5, 5, 5, 6, 6, 8, 6, 6, 7, 7, 8, 7,
+                8, 8, 8
+              ]
+            }
+          },
+          {
+            "type": "RowInserted",
+            "turn": 12,
+            "sequence": 3,
+            "payload": {
+              "previewId": 12,
+              "bars": [
+                {
+                  "id": 53,
+                  "x": 0,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 2
+                },
+                {
+                  "id": 54,
+                  "x": 2,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 3
+                },
+                {
+                  "id": 55,
+                  "x": 5,
+                  "y": 9,
+                  "length": 2,
+                  "styleId": 4
+                },
+                {
+                  "id": 56,
+                  "x": 7,
+                  "y": 9,
+                  "length": 1,
+                  "styleId": 0
+                }
+              ]
+            }
+          },
+          {
+            "type": "BarsFell",
+            "turn": 12,
+            "sequence": 4,
+            "payload": {
+              "tickNumber": 1,
+              "moves": [
+                {
+                  "blockId": 48,
+                  "fromY": 8,
+                  "toY": 9
+                }
+              ]
+            }
+          },
+          {
+            "type": "GameEnded",
+            "turn": 12,
+            "sequence": 5,
+            "payload": {
+              "reason": "TOP_ROW_OCCUPIED"
+            }
+          }
+        ],
+        "stateChecksum": "8c3230dd"
+      }
+    ],
+    "finalState": {
+      "schemaVersion": 2,
+      "rulesVersion": "2.2",
+      "balanceVersion": "2.2",
+      "runId": "cr004-unlock-0",
+      "seed": 11,
+      "prngState": {
+        "algorithm": "sfc32",
+        "words": [1857618559, 608637561, 2787938843, 3984030618]
+      },
+      "phase": "GAME_OVER",
+      "turnNumber": 12,
+      "bars": [
+        {
+          "id": 1,
+          "x": 0,
+          "y": 2,
+          "length": 2,
+          "styleId": 1
+        },
+        {
+          "id": 3,
+          "x": 6,
+          "y": 2,
+          "length": 2,
+          "styleId": 3
+        },
+        {
+          "id": 5,
+          "x": 6,
+          "y": 1,
+          "length": 2,
+          "styleId": 0
+        },
+        {
+          "id": 6,
+          "x": 6,
+          "y": 0,
+          "length": 1,
+          "styleId": 1
+        },
+        {
+          "id": 7,
+          "x": 1,
+          "y": 3,
+          "length": 1,
+          "styleId": 1
+        },
+        {
+          "id": 8,
+          "x": 3,
+          "y": 4,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 18,
+          "x": 6,
+          "y": 3,
+          "length": 2,
+          "styleId": 1
+        },
+        {
+          "id": 19,
+          "x": 0,
+          "y": 3,
+          "length": 1,
+          "styleId": 4
+        },
+        {
+          "id": 21,
+          "x": 4,
+          "y": 3,
+          "length": 1,
+          "styleId": 1
+        },
+        {
+          "id": 22,
+          "x": 5,
+          "y": 3,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 23,
+          "x": 6,
+          "y": 4,
+          "length": 1,
+          "styleId": 3
+        },
+        {
+          "id": 33,
+          "x": 0,
+          "y": 4,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 34,
+          "x": 1,
+          "y": 4,
+          "length": 1,
+          "styleId": 3
+        },
+        {
+          "id": 35,
+          "x": 3,
+          "y": 5,
+          "length": 1,
+          "styleId": 4
+        },
+        {
+          "id": 36,
+          "x": 4,
+          "y": 4,
+          "length": 2,
+          "styleId": 0
+        },
+        {
+          "id": 37,
+          "x": 0,
+          "y": 5,
+          "length": 1,
+          "styleId": 3
+        },
+        {
+          "id": 38,
+          "x": 1,
+          "y": 5,
+          "length": 2,
+          "styleId": 4
+        },
+        {
+          "id": 39,
+          "x": 4,
+          "y": 5,
+          "length": 2,
+          "styleId": 0,
+          "special": "beam"
+        },
+        {
+          "id": 40,
+          "x": 6,
+          "y": 5,
+          "length": 1,
+          "styleId": 1
+        },
+        {
+          "id": 41,
+          "x": 0,
+          "y": 6,
+          "length": 1,
+          "styleId": 4
+        },
+        {
+          "id": 42,
+          "x": 2,
+          "y": 6,
+          "length": 3,
+          "styleId": 0
+        },
+        {
+          "id": 43,
+          "x": 5,
+          "y": 8,
+          "length": 1,
+          "styleId": 1
+        },
+        {
+          "id": 44,
+          "x": 6,
+          "y": 6,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 45,
+          "x": 7,
+          "y": 6,
+          "length": 1,
+          "styleId": 3
+        },
+        {
+          "id": 46,
+          "x": 0,
+          "y": 7,
+          "length": 1,
+          "styleId": 0
+        },
+        {
+          "id": 47,
+          "x": 2,
+          "y": 7,
+          "length": 1,
+          "styleId": 1
+        },
+        {
+          "id": 48,
+          "x": 4,
+          "y": 9,
+          "length": 1,
+          "styleId": 2,
+          "special": "spark"
+        },
+        {
+          "id": 49,
+          "x": 6,
+          "y": 7,
+          "length": 2,
+          "styleId": 3
+        },
+        {
+          "id": 50,
+          "x": 0,
+          "y": 8,
+          "length": 2,
+          "styleId": 1
+        },
+        {
+          "id": 51,
+          "x": 2,
+          "y": 8,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 52,
+          "x": 6,
+          "y": 8,
+          "length": 2,
+          "styleId": 3
+        },
+        {
+          "id": 53,
+          "x": 0,
+          "y": 9,
+          "length": 1,
+          "styleId": 2
+        },
+        {
+          "id": 54,
+          "x": 2,
+          "y": 9,
+          "length": 2,
+          "styleId": 3
+        },
+        {
+          "id": 55,
+          "x": 5,
+          "y": 9,
+          "length": 2,
+          "styleId": 4
+        },
+        {
+          "id": 56,
+          "x": 7,
+          "y": 9,
+          "length": 1,
+          "styleId": 0
+        }
+      ],
+      "nextRow": null,
+      "score": 48,
+      "rowsClearedTotal": 4,
+      "level": 1,
+      "gameOverReason": "TOP_ROW_OCCUPIED",
+      "nextBarId": 57,
+      "nextPreviewId": 13,
+      "unlockBaseRows": 0,
+      "guardianCharges": 0
+    }
+  }
+}

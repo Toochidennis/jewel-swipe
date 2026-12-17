@@ -1,0 +1,39 @@
+{
+  "name": "prismline",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @prismline/web",
+    "build": "npm run build --workspace @prismline/web",
+    "preview": "npm run preview --workspace @prismline/web",
+    "art": "node apps/web/tools/render-art.ts",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:replay": "vitest run tests/integration/replay.test.ts",
+    "fixtures:replays": "vitest run --config tests/tools/vitest.config.ts tests/tools/replays.task.ts",
+    "simulate:seeds": "bash scripts/simulate-seeds.sh",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.1.1",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  }
+}
